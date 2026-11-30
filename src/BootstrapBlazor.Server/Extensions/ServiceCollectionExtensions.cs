@@ -68,6 +68,9 @@ static class ServiceCollectionExtensions
         // 增加通用服务
         services.AddBootstrapBlazorServices();
 
+        // 增加 MediaMtx 服务
+        services.AddMediaMtxService();
+
         return services;
     }
 }
