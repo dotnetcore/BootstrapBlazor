@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <IsWebProject>true</IsWebProject>
@@ -72,7 +72,6 @@
     <PackageReference Include="BootstrapBlazor.Player" Version="11.0.1" />
     <PackageReference Include="BootstrapBlazor.RDKit" Version="11.0.1" />
     <PackageReference Include="BootstrapBlazor.Region" Version="11.0.1" />
-    <PackageReference Include="BootstrapBlazor.MediaMtx" Version="11.0.0-beta01" />
     <PackageReference Include="BootstrapBlazor.SignaturePad" Version="11.0.1" />
     <PackageReference Include="BootstrapBlazor.SmilesDrawer" Version="11.0.2" />
     <PackageReference Include="BootstrapBlazor.Sortable" Version="11.0.1" />
