@@ -118,5 +118,5 @@
     <Using Include="System.ComponentModel.DataAnnotations" />
     <Using Include="System.Net.Http.Json" />
   </ItemGroup>
-  
+
 </Project>
