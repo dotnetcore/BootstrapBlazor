@@ -12,14 +12,123 @@
 <PackageTips Name="BootstrapBlazor.HikVision" />
 
 <DemoBlock Title="@Localizer["WebRtcTitle"]" Introduction="@Localizer["WebRtcIntro"]" Name="WebRtc">
-    <section ignore>
-    </section>
-    <Button OnClick="ToggleWebRtc" class="mb-3">@Localizer[_showWebRtc ? "WebRtcDisconnect" : "WebRtcConnect"]</Button>
-    @if (_showWebRtc)
+    @if (_webRtcConnected)
     {
-        <HikVisionWebRtc GatewayUrl="http://127.0.0.1:8889/hikvision/" Title="@Localizer["WebRtcTitle"]"
-                         class="mb-3" style="max-width: 960px;" />
+        <HikVisionWebRtc WebRtcUrl="@_webRtcUrl" Title="HikVision" style="max-width: 960px;" />
     }
+
+    <section ignore>
+        <div class="row g-3 mt-3">
+            <div class="col-12 col-sm-6">
+                <BootstrapInput Value="_webRtcUrl" DisplayText="@Localizer["WebRtcPlayerUrl"]" ShowLabel="true" Readonly="true" />
+            </div>
+            <div class="col-12 col-sm-6">
+                <BootstrapInput @bind-Value="_camera.Url" DisplayText="@Localizer["WebRtcRtspUrl"]" ShowLabel="true" />
+            </div>
+            <div class="col-12 col-sm-6">
+                <BootstrapInput @bind-Value="_camera.UserName" DisplayText="@Localizer["UserName"]" ShowLabel="true" autocomplete="off" />
+            </div>
+            <div class="col-12 col-sm-6">
+                <BootstrapPassword @bind-Value="_camera.Password" DisplayText="@Localizer["Password"]" ShowLabel="true" autocomplete="new-password" />
+            </div>
+            <div class="col-12">
+                <Button Color="@(_webRtcConnected ? Color.Danger : Color.Primary)"
+                        Text="@Localizer[_webRtcConnected ? "WebRtcDisconnect" : "WebRtcConnect"]" IsAsync="true"
+                        IsDisabled="_cameraBusy" OnClick="ToggleCameraAsync" />
+            </div>
+        </div>
+
+        <p class="code-label mt-3">@Localizer["WebRtcOverviewTitle"]</p>
+        <p>@((MarkupString)Localizer["WebRtcOverviewNote"].Value)</p>
+        <Pre class="no-highlight">@Localizer["WebRtcPreparationFlow"]
+@Localizer["WebRtcMediaFlow"]</Pre>
+
+        <p class="code-label mt-3">@Localizer["WebRtcRolesTitle"]</p>
+        <ul class="ul-demo">
+            <li>@((MarkupString)Localizer["WebRtcCliRoleNote"].Value)</li>
+            <li>@((MarkupString)Localizer["WebRtcBuildRoleNote"].Value)</li>
+            <li>@((MarkupString)Localizer["WebRtcRegistrationRoleNote"].Value)</li>
+            <li>@((MarkupString)Localizer["WebRtcGatewayRoleNote"].Value)</li>
+            <li>@((MarkupString)Localizer["WebRtcControlRoleNote"].Value)</li>
+            <li>@((MarkupString)Localizer["WebRtcSampleRoleNote"].Value)</li>
+            <li>@((MarkupString)Localizer["WebRtcPlayerRoleNote"].Value)</li>
+            <li>@((MarkupString)Localizer["WebRtcMediaRoleNote"].Value)</li>
+        </ul>
+
+        <p class="code-label">@Localizer["WebRtcDependenciesTitle"]</p>
+        <p>@((MarkupString)Localizer["WebRtcDependenciesNote"].Value)</p>
+        <Pre class="no-highlight">dotnet add package BootstrapBlazor.MediaMtx</Pre>
+
+        <p class="code-label mt-3">@Localizer["WebRtcCliTitle"]</p>
+        <p>@((MarkupString)Localizer["WebRtcCliNote"].Value)</p>
+        <Pre class="no-highlight">dotnet build</Pre>
+        <p>@((MarkupString)Localizer["WebRtcCliLocalNote"].Value)</p>
+        <Pre class="no-highlight">dotnet tool install -g BootstrapBlazor.MediaMtx.Cli --prerelease
+bb-mediamtx</Pre>
+        <Pre class="no-highlight">dotnet tool install -g BootstrapBlazor.MediaMtx.Cli --prerelease --add-source &lt;local-package-directory&gt;</Pre>
+        <ul class="ul-demo">
+            <li>@((MarkupString)Localizer["WebRtcCliPlatformsNote"].Value)</li>
+            <li>@((MarkupString)Localizer["WebRtcCliFilesNote"].Value)</li>
+            <li>@((MarkupString)Localizer["WebRtcCliDownloadNote"].Value)</li>
+        </ul>
+
+        <p>@((MarkupString)Localizer["WebRtcCliForceNote"].Value)</p>
+        <Pre class="no-highlight">Push-Location .\src\BootstrapBlazor.Server\bin\Debug\net11.0
+dotnet bb-mediamtx --force
+Pop-Location</Pre>
+
+        <p class="code-label mt-3">@Localizer["WebRtcRegistrationTitle"]</p>
+        <p>@((MarkupString)Localizer["WebRtcRegistrationNote"].Value)</p>
+        <Pre class="no-highlight">builder.Services.AddMediaMtxService();</Pre>
+        <p>@((MarkupString)Localizer["WebRtcConfigurationNote"].Value)</p>
+        <Pre>{
+  "MediaMtx": {
+    "WebRtcPort": 8889,
+    "WebRtcIcePort": 8189,
+    "ApiPort": 9997,
+    "Cameras": {
+      "hikvision": {
+        "Url": "rtsp://192.0.2.1:554/Streaming/Channels/101",
+        "UserName": "camera"
+      }
+    }
+  }
+}</Pre>
+        <p>@((MarkupString)Localizer["WebRtcCredentialsNote"].Value)</p>
+        <Pre>dotnet user-secrets init
+dotnet user-secrets set "MediaMtx:Cameras:hikvision:Password" "&lt;camera-password&gt;"</Pre>
+
+        <p class="code-label mt-3">@Localizer["WebRtcPublishTitle"]</p>
+        <p>@((MarkupString)Localizer["WebRtcPublishNote"].Value)</p>
+        <Pre>dotnet publish -r linux-x64 --self-contained false</Pre>
+        <ul class="ul-demo">
+            <li>@((MarkupString)Localizer["WebRtcPublishFilesNote"].Value)</li>
+            <li>@((MarkupString)Localizer["WebRtcPublishPermissionsNote"].Value)</li>
+        </ul>
+
+        <p class="code-label mt-3">@Localizer["WebRtcFlowTitle"]</p>
+        <ol class="ul-demo">
+            <li>@((MarkupString)Localizer["WebRtcStartupFlowNote"].Value)</li>
+            <li>@((MarkupString)Localizer["WebRtcRegistrationFlowNote"].Value)</li>
+            <li>@((MarkupString)Localizer["WebRtcPlayerFlowNote"].Value)</li>
+            <li>@((MarkupString)Localizer["WebRtcStreamFlowNote"].Value)</li>
+        </ol>
+
+        <p class="code-label mt-3">@Localizer["WebRtcPlaybackTitle"]</p>
+        <ul class="ul-demo">
+            <li>@((MarkupString)Localizer["WebRtcPlaybackNote"].Value)</li>
+            <li>@((MarkupString)Localizer["WebRtcGatewayNote"].Value)</li>
+            <li>@((MarkupString)Localizer["WebRtcRemoteNote"].Value)</li>
+            <li>@((MarkupString)Localizer["WebRtcAudioNote"].Value)</li>
+        </ul>
+
+        <p class="code-label mt-3">@Localizer["WebRtcLifecycleTitle"]</p>
+        <ul class="ul-demo">
+            <li>@((MarkupString)Localizer["WebRtcDisconnectNote"].Value)</li>
+            <li>@((MarkupString)Localizer["WebRtcShutdownNote"].Value)</li>
+            <li>@((MarkupString)Localizer["WebRtcRestartNote"].Value)</li>
+        </ul>
+    </section>
 </DemoBlock>
 
 <DemoBlock Title="@Localizer["BasicUsageTitle"]" Introduction="@Localizer["BasicUsageIntro"]" Name="Normal">
