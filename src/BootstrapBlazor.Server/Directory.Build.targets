@@ -1,5 +1,19 @@
 <Project>
 
+  <PropertyGroup>
+    <MediaMtxRidArgument Condition="'$(RuntimeIdentifier)' != ''">--rid $(RuntimeIdentifier)</MediaMtxRidArgument>
+  </PropertyGroup>
+
+  <Target Name="CopyMediaMtxToolsToOutput" AfterTargets="Build">
+    <Exec Command="dotnet tool restore" />
+    <Exec WorkingDirectory="$(TargetDir)" Command="dotnet bb-mediamtx $(MediaMtxRidArgument)" />
+  </Target>
+
+  <Target Name="CopyMediaMtxToolsToPublish" AfterTargets="Publish">
+    <Exec Command="dotnet tool restore" />
+    <Exec WorkingDirectory="$(PublishDir)" Command="dotnet bb-mediamtx $(MediaMtxRidArgument)" />
+  </Target>
+
   <Target Name="CollectXmlDocs">
     <ItemGroup>
       <XmlDocsToCopy Include="%(Reference.RelativeDir)BootstrapBlazor*.xml" />
