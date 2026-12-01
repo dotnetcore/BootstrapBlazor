@@ -1,5 +1,5 @@
 ---
-name: github-issue-pr
+name: bb-pr
 description: 根据当前分支的已推送改动复用或创建 GitHub Issue，并创建关联的新 PR。
 ---
 

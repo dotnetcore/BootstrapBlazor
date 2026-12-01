@@ -1,5 +1,5 @@
 ---
-name: release-notes
+name: bb-release
 description: Create, curate, or translate BootstrapBlazor release notes in English and Chinese from GitHub-generated notes or user-provided change data. Use for versioned release-note tasks in this repository.
 ---
 
