@@ -12,18 +12,13 @@
 <PackageTips Name="BootstrapBlazor.HikVision" />
 
 <DemoBlock Title="@Localizer["WebRtcTitle"]" Introduction="@Localizer["WebRtcIntro"]" Name="WebRtc">
-    @if (_webRtcConnected)
-    {
-        <HikVisionWebRtc WebRtcUrl="@_webRtcUrl" Title="HikVision" style="max-width: 960px;" />
-    }
-
     <section ignore>
-        <div class="row g-3 mt-3">
+        <div class="row g-3">
             <div class="col-12 col-sm-6">
-                <BootstrapInput Value="_webRtcUrl" DisplayText="@Localizer["WebRtcPlayerUrl"]" ShowLabel="true" Readonly="true" />
+                <BootstrapInput Value="_camera.PlayUrl" DisplayText="@Localizer["WebRtcPlayerUrl"]" ShowLabel="true" Readonly />
             </div>
             <div class="col-12 col-sm-6">
-                <BootstrapInput @bind-Value="_camera.Url" DisplayText="@Localizer["WebRtcRtspUrl"]" ShowLabel="true" />
+                <BootstrapInput @bind-Value="_camera.RtspUrl" DisplayText="@Localizer["WebRtcRtspUrl"]" ShowLabel="true" />
             </div>
             <div class="col-12 col-sm-6">
                 <BootstrapInput @bind-Value="_camera.UserName" DisplayText="@Localizer["UserName"]" ShowLabel="true" autocomplete="off" />
@@ -34,10 +29,17 @@
             <div class="col-12">
                 <Button Color="@(_webRtcConnected ? Color.Danger : Color.Primary)"
                         Text="@Localizer[_webRtcConnected ? "WebRtcDisconnect" : "WebRtcConnect"]" IsAsync="true"
-                        IsDisabled="_cameraBusy" OnClick="ToggleCameraAsync" />
+                        OnClick="ToggleCameraAsync" />
             </div>
         </div>
+    </section>
 
+    @if (_webRtcConnected)
+    {
+        <HikVisionWebRtc Options="@_camera" Title="HikVision" style="max-width: 960px;" />
+    }
+    
+    <section ignore>
         <p class="code-label mt-3">@Localizer["WebRtcOverviewTitle"]</p>
         <p>@((MarkupString)Localizer["WebRtcOverviewNote"].Value)</p>
         <Pre class="no-highlight">@Localizer["WebRtcPreparationFlow"]
