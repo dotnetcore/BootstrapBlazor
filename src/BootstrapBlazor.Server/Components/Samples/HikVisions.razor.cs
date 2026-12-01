@@ -36,7 +36,6 @@ public partial class HikVisions
     private const string CameraPath = "hikvision";
     private readonly HikVisionCameraOptions _camera = new() { Path = CameraPath };
     private bool _webRtcConnected;
-    private string _webRtcUrl = "";
 
     private bool IsDisabledLoginButton => _loginStatus || _loginInProgress;
 
