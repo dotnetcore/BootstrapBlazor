@@ -1,6 +1,25 @@
 # 组件规范与自检
 
-修改组件、参数、样式、本地化或组件示例前必须读取本文件，并遵守根 `AGENTS.md`。
+修改组件、参数及相关代码、样式、本地化或示例前必须读取本文件，并遵守根 `AGENTS.md`。
+
+## 编码规范
+
+### C#
+
+- 异步方法加 `Async` 后缀
+- 优先早期返回
+- 不提交 `Console.WriteLine` 到生产代码
+
+### Razor
+
+- `@code` 放末尾
+- 业务逻辑不写 UI 层
+- WASM 中的 JSInterop 使用异步 API
+
+### JavaScript 与 DOM
+
+- 不直接操作 DOM（用 JSInterop）
+- 不提交 `console.log` 到生产代码
 
 ## 参数与 API
 
@@ -11,6 +30,7 @@
 
 ## 样式与本地化
 
+- 不改 Bootstrap 原始 CSS（覆盖除外）
 - 样式基于 Bootstrap 5，优先使用 CSS Variables，兼容现有主题。
 - 所有用户可见文本必须使用 `IStringLocalizer`，禁止硬编码中文/英文 UI 文本。
 - 增删资源键时同步检查 `src/BootstrapBlazor/Locales/` 和 `localization/`，保留其他组件仍使用的资源。
