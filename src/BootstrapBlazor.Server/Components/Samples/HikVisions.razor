@@ -63,9 +63,8 @@
         <p>@((MarkupString)Localizer["WebRtcCliNote"].Value)</p>
         <Pre class="no-highlight">dotnet build</Pre>
         <p>@((MarkupString)Localizer["WebRtcCliLocalNote"].Value)</p>
-        <Pre class="no-highlight">dotnet tool install -g BootstrapBlazor.MediaMtx.Cli --prerelease
+        <Pre class="no-highlight">dotnet tool install -g BootstrapBlazor.MediaMtx.Cli
 bb-mediamtx</Pre>
-        <Pre class="no-highlight">dotnet tool install -g BootstrapBlazor.MediaMtx.Cli --prerelease --add-source &lt;local-package-directory&gt;</Pre>
         <ul class="ul-demo">
             <li>@((MarkupString)Localizer["WebRtcCliPlatformsNote"].Value)</li>
             <li>@((MarkupString)Localizer["WebRtcCliFilesNote"].Value)</li>
@@ -89,7 +88,8 @@ Pop-Location</Pre>
     "Cameras": {
       "hikvision": {
         "Url": "rtsp://192.0.2.1:554/Streaming/Channels/101",
-        "UserName": "camera"
+        "UserName": "admin",
+        "Password": ""
       }
     }
   }
