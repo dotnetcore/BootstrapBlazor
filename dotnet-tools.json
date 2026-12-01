@@ -15,6 +15,12 @@
         "llms-docs"
       ],
       "rollForward": false
+    },
+    "bootstrapblazor.mediamtx.cli": {
+      "version": "11.0.0",
+      "commands": [
+        "bb-mediamtx"
+      ]
     }
   }
 }
