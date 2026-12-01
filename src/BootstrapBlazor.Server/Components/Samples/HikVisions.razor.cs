@@ -20,9 +20,6 @@ public partial class HikVisions
     private ToastService? ToastService { get; set; }
 
     [Inject, NotNull]
-    private IMediaMtxService? MediaMtxService { get; set; }
-
-    [Inject, NotNull]
     private IOptions<MediaMtxOptions>? MediaMtxOptions { get; set; }
 
     private HikVisionWebPlugin _hikVision = default!;
@@ -34,8 +31,10 @@ public partial class HikVisions
     private bool _inited;
     private bool _loginInProgress;
     private const string CameraPath = "hikvision";
-    private readonly HikVisionCameraOptions _camera = new() { Path = CameraPath };
+    private readonly MediaMtxCameraOptions _camera = new() { Path = CameraPath };
     private bool _webRtcConnected;
+
+    private string DefaultPlayerUrl => $"{MediaMtxOptions.Value.WebRtcPublicUrl?.TrimEnd('/') ?? $"http://127.0.0.1:{MediaMtxOptions.Value.WebRtcPort}"}/{CameraPath}/";
 
     private bool IsDisabledLoginButton => _loginStatus || _loginInProgress;
 
@@ -73,6 +72,7 @@ public partial class HikVisions
         if (MediaMtxOptions.Value.Cameras.TryGetValue(CameraPath, out var camera))
         {
             _camera.RtspUrl = camera.RtspUrl;
+            _camera.PlayUrl = camera.PlayUrl;
             _camera.UserName = camera.UserName;
             _camera.Password = camera.Password;
         }
@@ -88,6 +88,24 @@ public partial class HikVisions
 
     private async Task ToggleCameraAsync()
     {
+        if (!_webRtcConnected)
+        {
+            if (!Uri.TryCreate(_camera.RtspUrl, UriKind.Absolute, out var source) ||
+                source.Scheme is not ("rtsp" or "rtsps") || source.Host.Length == 0 || source.UserInfo.Length != 0)
+            {
+                await ToastService.Error(Localizer["NotificationTitle"], Localizer["WebRtcInvalidSource"]);
+                return;
+            }
+
+            if (!string.IsNullOrEmpty(_camera.PlayUrl) &&
+                (!Uri.TryCreate(_camera.PlayUrl, UriKind.Absolute, out var player) ||
+                player.Scheme is not ("http" or "https") || player.UserInfo.Length != 0))
+            {
+                await ToastService.Error(Localizer["NotificationTitle"], Localizer["WebRtcInvalidPlayerUrl"]);
+                return;
+            }
+        }
+
         _webRtcConnected = !_webRtcConnected;
     }
 
