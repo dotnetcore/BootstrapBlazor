@@ -36,6 +36,6 @@
 - 建分支、提交、推送或创建、更新 Issue / PR 前，读 [提交与 PR 指南](docs/agents/pr-guide.md)。
 - 修改组件、参数及相关代码、样式、本地化或示例前，必须读取并遵守 [组件规范与自检](docs/agents/component-checklist.md)。
 - 用户提示去除首尾空白后恰为 `review`、`代码审查` 或 `审查代码` 时，按 [快捷代码审查流程](.agents/skills/bb-review/SKILL.md) 执行。
-- 生成、翻译或校对 release notes 时，按 [发布说明 skill](.agents/skills/release-notes/SKILL.md) 执行。
-- 按仓库约定创建或更新 Issue 和关联 PR 时，按 [GitHub Issue 和 PR skill](.agents/skills/github-issue-pr/SKILL.md) 执行。
+- 生成、翻译或校对 release notes 时，按 [发布说明 skill](.agents/skills/bb-release/SKILL.md) 执行。
+- 按仓库约定创建或更新 Issue 和关联 PR 时，按 [GitHub Issue 和 PR skill](.agents/skills/bb-pr/SKILL.md) 执行。
 - 配置新的 AI 工具或仓库级 skill 时，读 [各工具接入方式](docs/agents/skills.md)。

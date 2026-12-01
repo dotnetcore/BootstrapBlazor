@@ -1,5 +1,5 @@
 ---
-name: update-extension-dependency
+name: bb-update
 description: 按组件名将 BootstrapBlazor.Server 的 BB.Extensions NuGet 引用同步到包含最新稳定依赖的已发布版本。用于更新 dom2image 的 SnapDOM、driverjs 的 DriverJs、tableexport 的 MiniExcel，或通过 upstream 模式在 BB.Extensions 中更新依赖源码和组件版本。
 ---
 
@@ -8,10 +8,10 @@ description: 按组件名将 BootstrapBlazor.Server 的 BB.Extensions NuGet 引�
 开始前读 [根 AGENTS.md](../../../AGENTS.md) 和 [依赖说明](../../../docs/agents/dependencies.md)。组件名和模式大小写不敏感。默认同步 BB 主仓库的示例站点引用。添加 `upstream` 时，在 BB.Extensions 中执行上游依赖更新。缺少组件名、组件未知或模式无效时，列出可用调用方式。
 
 ```text
-$update-extension-dependency dom2image
-$update-extension-dependency driverjs
-$update-extension-dependency tableexport
-$update-extension-dependency driverjs upstream
+$bb-update dom2image
+$bb-update driverjs
+$bb-update tableexport
+$bb-update driverjs upstream
 ```
 
 ## 组件映射
@@ -39,4 +39,4 @@ $update-extension-dependency driverjs upstream
 
 ## 交付结果
 
-报告组件、上游依赖和组件包的版本变化，以及实际执行的验证。需要提交或发布时，按用户已授权的范围和目标仓库约定执行。BB 主仓库涉及 Issue 或 PR 时，使用 [github-issue-pr](../github-issue-pr/SKILL.md)。上游依赖实际升级时，标题沿用近期格式，例如 `feat(Dom2Image): update SnapDOM to vX.Y.Z`，版本号取上游依赖版本。
+报告组件、上游依赖和组件包的版本变化，以及实际执行的验证。需要提交或发布时，按用户已授权的范围和目标仓库约定执行。BB 主仓库涉及 Issue 或 PR 时，使用 [bb-pr](../bb-pr/SKILL.md)。上游依赖实际升级时，标题沿用近期格式，例如 `feat(Dom2Image): update SnapDOM to vX.Y.Z`，版本号取上游依赖版本。
