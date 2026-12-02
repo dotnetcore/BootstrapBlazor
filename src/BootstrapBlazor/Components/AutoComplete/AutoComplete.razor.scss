@@ -12,7 +12,16 @@
     }
 
     .dropdown-menu {
+        top: 100%;
         width: 100%;
+    }
+
+    .row > & {
+        --bb-select-append-right: calc(var(--bs-gutter-x) * .5);
+
+        > .dropdown-menu {
+            width: calc(100% - var(--bs-gutter-x));
+        }
     }
 
     .ac-loading {
