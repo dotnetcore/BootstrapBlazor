@@ -28,7 +28,7 @@
             </div>
             <div class="col-12 col-sm-auto">
                 <Button class="w-100" Color="@(_webRtcConnected ? Color.Danger : Color.Primary)"
-                        Text="@Localizer[_webRtcConnected ? "WebRtcDisconnect" : "WebRtcConnect"]" IsAsync="true"
+                        Text="@WebRtcButtonText" IsAsync="true"
                         OnClick="ToggleCameraAsync" />
             </div>
         </div>

@@ -63,6 +63,8 @@ public partial class HikVisions
 
     private string _iWndType = "1";
 
+    private string WebRtcButtonText => _webRtcConnected ? Localizer["WebRtcDisconnect"] : Localizer["WebRtcConnect"];
+
     /// <inheritdoc />
     protected override void OnInitialized()
     {

@@ -30,7 +30,7 @@ public partial class NavMenu
 
     private bool IsCollapsedPopup => IsCollapsed && !_isSmallScreen;
 
-    private string SidebarToggleText => Localizer[IsCollapsedPopup ? "ExpandSidebar" : "CollapseSidebar"];
+    private string SidebarToggleText => IsCollapsedPopup ? Localizer["ExpandSidebar"] : Localizer["CollapseSidebar"];
 
     private Task ToggleSidebarAsync() => IsCollapsedChanged.InvokeAsync(!IsCollapsed);
 
