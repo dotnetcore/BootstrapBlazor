@@ -12,8 +12,6 @@
     <File Path="localization/zh-TW.json" />
   </Folder>
   <Folder Name="/src/">
-    <Project Path="../BootstrapBlazor.Extensions/src/components/BootstrapBlazor.HikVision/BootstrapBlazor.HikVision.csproj" />
-    <Project Path="../BootstrapBlazor.Extensions/src/extensions/BootstrapBlazor.MediaMtx/BootstrapBlazor.MediaMtx.csproj" />
     <Project Path="src/BootstrapBlazor.Server/BootstrapBlazor.Server.csproj" />
     <Project Path="src/BootstrapBlazor/BootstrapBlazor.csproj" />
   </Folder>
