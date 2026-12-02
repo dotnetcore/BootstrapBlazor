@@ -26,8 +26,8 @@
             <div class="col-12 col-sm-6">
                 <BootstrapPassword @bind-Value="_camera.Password" DisplayText="@Localizer["Password"]" ShowLabel="true" autocomplete="new-password" />
             </div>
-            <div class="col-12">
-                <Button Color="@(_webRtcConnected ? Color.Danger : Color.Primary)"
+            <div class="col-12 col-sm-auto">
+                <Button class="w-100" Color="@(_webRtcConnected ? Color.Danger : Color.Primary)"
                         Text="@Localizer[_webRtcConnected ? "WebRtcDisconnect" : "WebRtcConnect"]" IsAsync="true"
                         OnClick="ToggleCameraAsync" />
             </div>
@@ -36,7 +36,7 @@
 
     @if (_webRtcConnected)
     {
-        <HikVisionWebRtc Options="@_camera" Title="HikVision" style="max-width: 960px;" />
+        <HikVisionWebRtc Options="@_camera" Title="HikVision" style="width: 100%; max-width: 960px;" />
     }
     
     <section ignore>
