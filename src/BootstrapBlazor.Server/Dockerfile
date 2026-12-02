@@ -21,11 +21,14 @@ ADD https://github.com/BootstrapBlazor/BootstrapBlazor.Extensions.git#8b45930635
 
 WORKDIR /repo/src/BootstrapBlazor.Server
 FROM build AS publish
+RUN dotnet tool restore && dotnet bb-mediamtx --download
 RUN dotnet build
-RUN dotnet publish -c Release -o /app
+RUN dotnet publish -c Release -o /repo/publish \
+    && test -x /repo/publish/mediamtx-tools/linux-*/mediamtx \
+    && test -s /repo/publish/mediamtx-tools/linux-*/LICENSE.MediaMTX
 
 FROM base AS final
 ENV LANG=zh_CN.utf8
 WORKDIR /app
-COPY --from=publish /app .
+COPY --from=publish /repo/publish .
 ENTRYPOINT ["dotnet", "BootstrapBlazor.Server.dll"]
