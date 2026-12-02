@@ -76,8 +76,8 @@ public partial class HikVisions
             _camera.UserName = camera.UserName;
             _camera.Password = camera.Password;
 
-#if !DEBUG
-            _camera.PlayUrl = $"https://live.blazor.zone/{CameraPath}";
+#if DEBUG
+            _camera.PlayUrl = null;
 #endif
         }
 
