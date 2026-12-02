@@ -75,6 +75,10 @@ public partial class HikVisions
             _camera.PlayUrl = camera.PlayUrl;
             _camera.UserName = camera.UserName;
             _camera.Password = camera.Password;
+
+#if !DEBUG
+            _camera.PlayUrl = $"https://live.blazor.zone/{CameraPath}";
+#endif
         }
 
         _streamTypes.AddRange(
