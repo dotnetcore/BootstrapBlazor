@@ -50,12 +50,11 @@
 
         <p class="code-label mt-3">@Localizer["WebRtcCliTitle"]</p>
         <p>@((MarkupString)Localizer["WebRtcCliNote"].Value)</p>
+        <Pre class="no-highlight">dotnet tool install -g BootstrapBlazor.MediaMtx.Cli</Pre>
         <p>@((MarkupString)Localizer["WebRtcCliLocalNote"].Value)</p>
         <p>@((MarkupString)Localizer["WebRtcCliPlatformsNote"].Value)</p>
-        <Pre class="no-highlight">Push-Location .\src\BootstrapBlazor.Server\bin\Debug\net11.0
-dotnet tool install BootstrapBlazor.MediaMtx.Cli --tool-path .\mediamtx-tools\cli
-.\mediamtx-tools\cli\bb-mediamtx --rid win-x64
-Pop-Location</Pre>
+        <Pre class="no-highlight">dotnet tool restore
+dotnet bb-mediamtx --copy --rid win-x64</Pre>
 
         <p class="code-label mt-3">@Localizer["WebRtcRegistrationTitle"]</p>
         <p>@((MarkupString)Localizer["WebRtcRegistrationNote"].Value)</p>
@@ -82,33 +81,6 @@ dotnet user-secrets set "MediaMtxOptions:Cameras:hikvision:Password" "&lt;camera
 
         <p class="code-label mt-3">@Localizer["WebRtcUsageTitle"]</p>
         <p>@((MarkupString)Localizer["WebRtcUsageNote"].Value)</p>
-        <Pre>@@using BootstrapBlazor.Components
-@@using Microsoft.Extensions.Options
-@@inject IOptions&lt;MediaMtxOptions&gt; MediaMtxOptions
-
-@@if (_camera is not null)
-{
-    &lt;HikVisionWebRtc Options="@@_camera" Title="HikVision" /&gt;
-}
-
-@@code {
-    private MediaMtxCameraOptions? _camera;
-
-    protected override void OnInitialized()
-    {
-        if (MediaMtxOptions.Value.Cameras.TryGetValue("hikvision", out var camera))
-        {
-            _camera = new()
-            {
-                Path = "hikvision",
-                RtspUrl = camera.RtspUrl,
-                PlayUrl = camera.PlayUrl,
-                UserName = camera.UserName,
-                Password = camera.Password
-            };
-        }
-    }
-}</Pre>
 
         <p class="code-label mt-3">@Localizer["WebRtcFlowTitle"]</p>
         <ol class="ul-demo">
