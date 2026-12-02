@@ -96,6 +96,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\BootstrapBlazor\BootstrapBlazor.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="BootstrapBlazor.Components" />
     <Using Include="BootstrapBlazor.Server.Components.Components" />
     <Using Include="BootstrapBlazor.Server.Components.Layout" />
