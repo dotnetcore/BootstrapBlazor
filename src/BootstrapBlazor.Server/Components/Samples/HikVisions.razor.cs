@@ -20,13 +20,7 @@ public partial class HikVisions
     private ToastService? ToastService { get; set; }
 
     [Inject, NotNull]
-    private IMediaMtxService? MediaMtxService { get; set; }
-
-    [Inject, NotNull]
     private IOptions<MediaMtxOptions>? MediaMtxOptions { get; set; }
-
-    [Inject, NotNull]
-    private ILogger<HikVisions>? Logger { get; set; }
 
     private HikVisionWebPlugin _hikVision = default!;
 
@@ -39,8 +33,8 @@ public partial class HikVisions
     private const string CameraPath = "hikvision";
     private readonly MediaMtxCameraOptions _camera = new() { Path = CameraPath };
     private bool _webRtcConnected;
-    private bool _cameraBusy;
-    private string _webRtcUrl = "";
+
+    private string DefaultPlayerUrl => $"{MediaMtxOptions.Value.WebRtcPublicUrl?.TrimEnd('/') ?? $"http://127.0.0.1:{MediaMtxOptions.Value.WebRtcPort}"}/{CameraPath}/";
 
     private bool IsDisabledLoginButton => _loginStatus || _loginInProgress;
 
@@ -74,9 +68,11 @@ public partial class HikVisions
     {
         base.OnInitialized();
 
+        // 从配置文件中根据 Path 获取摄像头设备配置信息
         if (MediaMtxOptions.Value.Cameras.TryGetValue(CameraPath, out var camera))
         {
-            _camera.Url = camera.Url;
+            _camera.RtspUrl = camera.RtspUrl;
+            _camera.PlayUrl = camera.PlayUrl;
             _camera.UserName = camera.UserName;
             _camera.Password = camera.Password;
         }
@@ -90,83 +86,28 @@ public partial class HikVisions
         ]);
     }
 
-    private async Task RegisterCameraAsync()
-    {
-        if (!Uri.TryCreate(_camera.Url, UriKind.Absolute, out var source) ||
-            !source.IsWellFormedOriginalString() ||
-            source.Scheme is not ("rtsp" or "rtsps") ||
-            source.Host.Length == 0 || source.Port <= 0 ||
-            source.AbsolutePath.Length <= 1 || source.UserInfo.Length != 0 ||
-            source.Fragment.Length != 0)
-        {
-            throw new ArgumentException("Camera URL must be an absolute RTSP or RTSPS URL without credentials, with a port and stream path.");
-        }
-
-        var camera = new MediaMtxCameraOptions
-        {
-            Path = _camera.Path,
-            Url = _camera.Url,
-            UserName = _camera.UserName,
-            Password = _camera.Password
-        };
-        _webRtcUrl = await MediaMtxService.AddOrUpdateAsync(camera);
-        Logger.LogInformation("MediaMTX camera registered; player URL: {PlayerUrl}", _webRtcUrl);
-    }
-
     private async Task ToggleCameraAsync()
     {
-        if (_cameraBusy)
+        if (!_webRtcConnected)
         {
-            return;
-        }
-
-        _cameraBusy = true;
-        try
-        {
-            if (_webRtcConnected)
+            if (!Uri.TryCreate(_camera.RtspUrl, UriKind.Absolute, out var source) ||
+                source.Scheme is not ("rtsp" or "rtsps") || source.Host.Length == 0 || source.UserInfo.Length != 0)
             {
-                _webRtcConnected = false;
+                await ToastService.Error(Localizer["NotificationTitle"], Localizer["WebRtcInvalidSource"]);
                 return;
             }
 
-            await RegisterCameraAsync();
-            _webRtcConnected = true;
+            if (!string.IsNullOrEmpty(_camera.PlayUrl) &&
+                (!Uri.TryCreate(_camera.PlayUrl, UriKind.Absolute, out var player) ||
+                player.Scheme is not ("http" or "https") || player.UserInfo.Length != 0))
+            {
+                await ToastService.Error(Localizer["NotificationTitle"], Localizer["WebRtcInvalidPlayerUrl"]);
+                return;
+            }
         }
-        catch (ArgumentException ex)
-        {
-            Logger.LogWarning(ex, "Invalid MediaMTX camera configuration.");
-            await ShowWebRtcErrorAsync(Localizer["WebRtcConnect"], Localizer["WebRtcInvalidSource"]);
-        }
-        catch (InvalidOperationException ex)
-        {
-            Logger.LogError(ex, "MediaMTX gateway is unavailable.");
-            await ShowWebRtcErrorAsync(Localizer["WebRtcConnect"], Localizer["WebRtcNotRunning"]);
-        }
-        catch (HttpRequestException ex)
-        {
-            Logger.LogError(ex, "Failed to register camera with MediaMTX.");
-            var message = ex.StatusCode is { } statusCode
-                ? Localizer["WebRtcAddHttpFailed", (int)statusCode]
-                : Localizer["WebRtcApiUnavailable"];
-            await ShowWebRtcErrorAsync(Localizer["WebRtcConnect"], message);
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Failed to register camera with MediaMTX.");
-            await ShowWebRtcErrorAsync(Localizer["WebRtcConnect"], Localizer["WebRtcAddUnexpectedError", ex.GetType().Name]);
-        }
-        finally
-        {
-            _cameraBusy = false;
-        }
-    }
 
-    private Task ShowWebRtcErrorAsync(string operation, string message) => SwalService.Show(new SwalOption()
-    {
-        Category = SwalCategory.Error,
-        Title = Localizer["OperationFailed", operation],
-        Content = message
-    });
+        _webRtcConnected = !_webRtcConnected;
+    }
 
     private async Task OnLoginClickAsync()
     {

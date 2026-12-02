@@ -6,12 +6,12 @@
 
   <Target Name="CopyMediaMtxToolsToOutput" AfterTargets="Build">
     <Exec Command="dotnet tool restore" />
-    <Exec WorkingDirectory="$(TargetDir)" Command="dotnet bb-mediamtx $(MediaMtxRidArgument)" />
+    <Exec WorkingDirectory="$(TargetDir)" Command="dotnet bb-mediamtx --copy $(MediaMtxRidArgument)" />
   </Target>
 
   <Target Name="CopyMediaMtxToolsToPublish" AfterTargets="Publish">
     <Exec Command="dotnet tool restore" />
-    <Exec WorkingDirectory="$(PublishDir)" Command="dotnet bb-mediamtx $(MediaMtxRidArgument)" />
+    <Exec WorkingDirectory="$(PublishDir)" Command="dotnet bb-mediamtx --copy $(MediaMtxRidArgument)" />
   </Target>
 
   <Target Name="CollectXmlDocs">
