@@ -2030,6 +2030,16 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         }
     }
 
+    private bool CanTriggerContextMenu => ContextMenuZone != null;
+
+    private async Task OnContextHeaderMenu(MouseEventArgs e, ITableColumn column)
+    {
+        if (ContextMenuZone != null)
+        {
+            await ContextMenuZone.OnContextMenu(e, column);
+        }
+    }
+
     private async Task OnContextMenu(MouseEventArgs e, TItem item)
     {
         if (ContextMenuZone != null)
