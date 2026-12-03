@@ -264,13 +264,6 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     [Parameter]
     public bool ShowColumnWidthTooltip { get; set; }
 
-    /// <summary>
-    /// <para lang="zh">获得/设置 行 Key 回调方法</para>
-    /// <para lang="en">Gets or sets 行 Key callback method</para>
-    /// </summary>
-    //[Parameter]
-    //public Func<TItem, object?>? OnGetRowKey { get; set; }
-
     private string ScrollWidthString => $"width: {ActualScrollWidth}px;";
 
     private string? GetScrollStyleString(bool condition) => condition
@@ -990,6 +983,14 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     /// </summary>
     [Parameter]
     public bool IsAutoScrollTopWhenClickPage { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 是否支持表头右键菜单 默认 false</para>
+    /// <para lang="en">Gets or sets whether to enable the header context menu. Default false</para>
+    /// <para><version>v11.2.1</version></para>
+    /// </summary>
+    [Parameter]
+    public bool ShowHeaderContextMenu { get; set; }
 
     [CascadingParameter]
     private ContextMenuZone? ContextMenuZone { get; set; }
@@ -2027,6 +2028,18 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         if (ItemsChanged.HasDelegate)
         {
             await ItemsChanged.InvokeAsync(Rows);
+        }
+    }
+
+    private bool CanTriggerHeaderContextMenu => CanTriggerContextMenu && ShowHeaderContextMenu;
+
+    private bool CanTriggerContextMenu => ContextMenuZone != null;
+
+    private async Task OnContextHeaderMenu(MouseEventArgs e, ITableColumn column)
+    {
+        if (ContextMenuZone != null)
+        {
+            await ContextMenuZone.OnContextMenu(e, column);
         }
     }
 

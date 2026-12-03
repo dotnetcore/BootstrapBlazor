@@ -305,6 +305,7 @@
                                         style="@GetHeaderStyleString(col, ActualScrollWidth)"
                                         data-bb-field="@fieldName"
                                         TriggerClick="col.GetSortable()" OnClick="@OnClickHeader(col)"
+                                        TriggerContextMenu="@CanTriggerHeaderContextMenu" OnContextMenu="e => OnContextHeaderMenu(e, col)"
                                         draggable="@GetDraggableString(col)">
                             <div class="@GetHeaderWrapperClassString(col)">
                                 @if (col.GetShowCopyColumn())
@@ -446,7 +447,7 @@
     RenderFragment<TItem> RenderRow => item =>
         @<DynamicElement @key="GetKeyByITem(item)" TagName="tr"
                          class="@GetRowClassString(item)" style="@GetRowStyleString(item)"
-                         TriggerContextMenu="ContextMenuZone != null" OnContextMenu="e => OnContextMenu(e, item)"
+                         TriggerContextMenu="@CanTriggerContextMenu" OnContextMenu="e => OnContextMenu(e, item)"
                          TriggerTouchStart="true" OnTouchStart="e => OnTouchStart(e, item)"
                          TriggerTouchEnd="true" OnTouchEnd="OnTouchEnd"
                          TriggerClick="@(ClickToSelect || OnClickRowCallback != null)" OnClick="() => ClickRow(item)"
@@ -1063,7 +1064,7 @@
     RenderFragment<TItem> RenderCardViewRow => item =>
         @<DynamicElement @key="GetKeyByITem(item)"
                          class="@GetRowClassString(item, "table-row")" style="@GetRowStyleString(item)"
-                         TriggerContextMenu="ContextMenuZone != null"
+                         TriggerContextMenu="@CanTriggerContextMenu"
                          OnContextMenu="e => OnContextMenu(e, item)"
                          TriggerTouchStart="true" OnTouchStart="e => OnTouchStart(e, item)"
                          TriggerTouchEnd="true" OnTouchEnd="OnTouchEnd"

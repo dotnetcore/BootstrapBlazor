@@ -293,6 +293,65 @@ public class ContextMenuTest : BootstrapBlazorTestBase
         row.TouchEnd();
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ContextMenu_TableHeader(bool hasData, bool showHeaderContextMenu)
+    {
+        var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
+        var items = hasData ? Foo.GenerateFoo(localizer, 2) : [];
+        object? contextItem = null;
+
+        var cut = Context.Render<ContextMenuZone>(pb =>
+        {
+            pb.AddChildContent<Table<Foo>>(pb =>
+            {
+                pb.Add(a => a.RenderMode, TableRenderMode.Table);
+                pb.Add(a => a.ShowHeaderContextMenu, showHeaderContextMenu);
+                pb.Add(a => a.Items, items);
+                pb.Add(a => a.TableColumns, foo => builder =>
+                {
+                    builder.OpenComponent<TableColumn<Foo, string>>(0);
+                    builder.AddAttribute(1, "Field", "Name");
+                    builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, "Name", typeof(string)));
+                    builder.CloseComponent();
+                });
+            });
+            pb.AddChildContent<ContextMenu>(pb =>
+            {
+                pb.AddChildContent<ContextMenuItem>(pb =>
+                {
+                    pb.Add(a => a.Text, "Test");
+                    pb.Add(a => a.OnClick, (item, value) =>
+                    {
+                        contextItem = value;
+                        return Task.CompletedTask;
+                    });
+                });
+            });
+        });
+
+        var th = cut.Find("thead th[data-bb-field='Name']");
+        if (!showHeaderContextMenu)
+        {
+            await Assert.ThrowsAnyAsync<Exception>(() => th.ContextMenuAsync(new MouseEventArgs()));
+            return;
+        }
+
+        await th.ContextMenuAsync(new MouseEventArgs() { Detail = 0, ScreenX = 10, ScreenY = 10, ClientX = 10, ClientY = 10, Button = 2, Buttons = 2 });
+
+        var menu = cut.FindComponent<ContextMenu>();
+        var pi = typeof(ContextMenu).GetField("_contextItem", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        Assert.NotNull(pi);
+        Assert.IsAssignableFrom<ITableColumn>(pi.GetValue(menu.Instance));
+
+        menu.Find(".dropdown-item").Click();
+        var column = Assert.IsAssignableFrom<ITableColumn>(contextItem);
+        Assert.Equal("Name", column.GetFieldName());
+    }
+
     [Fact]
     public async Task ContextMenu_TreeView()
     {
