@@ -70,6 +70,7 @@ public partial class ContextMenus
     {
         return Task.CompletedTask;
     }
+
     private bool OnDisabledCallback(ContextMenuItem item, object? context)
     {
         var ret = false;
@@ -80,4 +81,6 @@ public partial class ContextMenus
         }
         return ret;
     }
+
+    private static bool OnHeaderDisabledCallback(ContextMenuItem item, object? context) => context is ITableColumn;
 }
