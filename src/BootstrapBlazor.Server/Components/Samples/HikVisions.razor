@@ -62,9 +62,20 @@ dotnet bb-mediamtx --copy --rid win-x64</Pre>
         <p>@((MarkupString)Localizer["WebRtcConfigurationNote"].Value)</p>
         <Pre>{
   "MediaMtxOptions": {
-    "WebRtcPort": 8889,
-    "WebRtcIcePort": 8189,
-    "ApiPort": 9997,
+    "Gateway": {
+      "Port": 9997,
+      "Password": ""
+    },
+    "WebRtc": {
+      "Port": 8889,
+      "PublicUrl": "",
+      "Ice": {
+        "Port": 8189,
+        "Address": "127.0.0.1",
+        "IpsFromInterfaces": false,
+        "AdditionalHosts": [ "127.0.0.1" ]
+      }
+    },
     "Cameras": {
       "hikvision": {
         "RtspUrl": "rtsp://192.0.2.1:554/Streaming/Channels/101",
@@ -76,6 +87,7 @@ dotnet bb-mediamtx --copy --rid win-x64</Pre>
 }</Pre>
         <p>@((MarkupString)Localizer["WebRtcCredentialsNote"].Value)</p>
         <Pre>dotnet user-secrets init --project .\src\BootstrapBlazor.Server\BootstrapBlazor.Server.csproj
+dotnet user-secrets set "MediaMtxOptions:Gateway:Password" "&lt;api-password&gt;" --project .\src\BootstrapBlazor.Server\BootstrapBlazor.Server.csproj
 dotnet user-secrets set "MediaMtxOptions:Cameras:hikvision:Password" "&lt;camera-password&gt;" --project .\src\BootstrapBlazor.Server\BootstrapBlazor.Server.csproj</Pre>
         <p>@((MarkupString)Localizer["WebRtcSecurityNote"].Value)</p>
 
