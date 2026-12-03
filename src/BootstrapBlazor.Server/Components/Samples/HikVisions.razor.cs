@@ -34,7 +34,7 @@ public partial class HikVisions
     private readonly MediaMtxCameraOptions _camera = new() { Path = CameraPath };
     private bool _webRtcConnected;
 
-    private string DefaultPlayerUrl => $"{MediaMtxOptions.Value.WebRtcPublicUrl?.TrimEnd('/') ?? $"http://127.0.0.1:{MediaMtxOptions.Value.WebRtcPort}"}/{CameraPath}/";
+    private string DefaultPlayerUrl => $"{MediaMtxOptions.Value.WebRtc.PublicUrl?.TrimEnd('/') ?? $"http://127.0.0.1:{MediaMtxOptions.Value.WebRtc.Port}"}/{CameraPath}/";
 
     private bool IsDisabledLoginButton => _loginStatus || _loginInProgress;
 
@@ -62,6 +62,8 @@ public partial class HikVisions
     ];
 
     private string _iWndType = "1";
+
+    private string WebRtcButtonText => _webRtcConnected ? Localizer["WebRtcDisconnect"] : Localizer["WebRtcConnect"];
 
     /// <inheritdoc />
     protected override void OnInitialized()
