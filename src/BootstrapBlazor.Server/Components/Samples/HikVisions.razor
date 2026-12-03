@@ -15,7 +15,7 @@
     <section ignore>
         <div class="row g-3">
             <div class="col-12 col-sm-6">
-                <BootstrapInput Value="_camera.PlayUrl" DisplayText="@Localizer["WebRtcPlayerUrl"]" ShowLabel="true" Readonly />
+                <BootstrapInput Value="@PlayUrl" DisplayText="@Localizer["WebRtcPlayerUrl"]" ShowLabel="true" Readonly />
             </div>
             <div class="col-12 col-sm-6">
                 <BootstrapInput @bind-Value="_camera.RtspUrl" DisplayText="@Localizer["WebRtcRtspUrl"]" ShowLabel="true" />
@@ -114,6 +114,7 @@ dotnet user-secrets set "MediaMtxOptions:Cameras:hikvision:Password" "&lt;camera
         <ul class="ul-demo">
             <li>@((MarkupString)Localizer["WebRtcDisconnectNote"].Value)</li>
             <li>@((MarkupString)Localizer["WebRtcShutdownNote"].Value)</li>
+            <li>@((MarkupString)Localizer["WebRtcReuseNote"].Value)</li>
             <li>@((MarkupString)Localizer["WebRtcRestartNote"].Value)</li>
         </ul>
     </section>

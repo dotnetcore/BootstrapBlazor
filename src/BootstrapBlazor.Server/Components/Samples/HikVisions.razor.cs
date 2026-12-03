@@ -34,7 +34,19 @@ public partial class HikVisions
     private readonly MediaMtxCameraOptions _camera = new() { Path = CameraPath };
     private bool _webRtcConnected;
 
-    private string DefaultPlayerUrl => $"{MediaMtxOptions.Value.WebRtc.PublicUrl?.TrimEnd('/') ?? $"http://127.0.0.1:{MediaMtxOptions.Value.WebRtc.Port}"}/{CameraPath}/";
+    private string DefaultPlayerUrl
+    {
+        get
+        {
+            var publicUrl = MediaMtxOptions.Value.WebRtc.PublicUrl;
+            var baseUrl = string.IsNullOrWhiteSpace(publicUrl)
+                ? $"http://127.0.0.1:{MediaMtxOptions.Value.WebRtc.Port}"
+                : publicUrl.TrimEnd('/');
+            return $"{baseUrl}/{CameraPath}/";
+        }
+    }
+
+    private string PlayUrl => _camera.PlayUrl ?? DefaultPlayerUrl;
 
     private bool IsDisabledLoginButton => _loginStatus || _loginInProgress;
 
