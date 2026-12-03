@@ -46,8 +46,6 @@ public partial class HikVisions
         }
     }
 
-    private string PlayUrl => _camera.PlayUrl ?? DefaultPlayerUrl;
-
     private bool IsDisabledLoginButton => _loginStatus || _loginInProgress;
 
     private bool _loginStatus => _hikVision.IsMultipleWindowType ? false : _hikVision.IsLogin;
@@ -86,7 +84,6 @@ public partial class HikVisions
         if (MediaMtxOptions.Value.Cameras.TryGetValue(CameraPath, out var camera))
         {
             _camera.RtspUrl = camera.RtspUrl;
-            _camera.PlayUrl = camera.PlayUrl;
             _camera.UserName = camera.UserName;
             _camera.Password = camera.Password;
         }
@@ -108,14 +105,6 @@ public partial class HikVisions
                 source.Scheme is not ("rtsp" or "rtsps") || source.Host.Length == 0 || source.UserInfo.Length != 0)
             {
                 await ToastService.Error(Localizer["NotificationTitle"], Localizer["WebRtcInvalidSource"]);
-                return;
-            }
-
-            if (!string.IsNullOrEmpty(_camera.PlayUrl) &&
-                (!Uri.TryCreate(_camera.PlayUrl, UriKind.Absolute, out var player) ||
-                player.Scheme is not ("http" or "https") || player.UserInfo.Length != 0))
-            {
-                await ToastService.Error(Localizer["NotificationTitle"], Localizer["WebRtcInvalidPlayerUrl"]);
                 return;
             }
         }
