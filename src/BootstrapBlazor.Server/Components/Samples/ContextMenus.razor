@@ -29,17 +29,32 @@
 </DemoBlock>
 
 <DemoBlock Title="@Localizer["ContextMenuTableTitle"]" Introduction="@Localizer["ContextMenuTableIntro"]" Name="Table">
+    <section ignore>
+        <p>@((MarkupString)Localizer["ContextMenuTableHeaderDesc"].Value)</p>
+        <Pre> private Task OnBeforeShowHeaderMenuCallback(object? item)
+{
+    if (item is ITableColumn column)
+    {
+        // @Localizer["ContextMenuTableHeaderColumnComment"]
+    }
+    else if (item is Foo foo)
+    {
+        // @Localizer["ContextMenuTableRowComment"]
+    }
+    return Task.CompletedTask;
+}</Pre>
+    </section>
     <ContextMenuZone>
-        <Table TItem="Foo" Items="@Items.Take(3)">
+        <Table TItem="Foo" Items="@Items.Take(3)" ShowHeaderContextMenu="true">
             <TableColumns>
                 <TableColumn @bind-Field="@context.DateTime" Width="180" />
                 <TableColumn @bind-Field="@context.Name" />
                 <TableColumn @bind-Field="@context.Address" />
             </TableColumns>
         </Table>
-        <ContextMenu>
-            <ContextMenuItem Icon="fa-solid fa-copy" Text="@Localizer["ContextMenuItemCopy"]" OnClick="OnCopy"></ContextMenuItem>
-            <ContextMenuItem Icon="fa-solid fa-paste" Text="@Localizer["ContextMenuItemPast"]" OnClick="OnPaste"></ContextMenuItem>
+        <ContextMenu OnBeforeShowCallback="OnBeforeShowHeaderMenuCallback">
+            <ContextMenuItem Icon="fa-solid fa-copy" Text="@Localizer["ContextMenuItemCopy"]" OnDisabledCallback="OnHeaderDisabledCallback" OnClick="OnCopy"></ContextMenuItem>
+            <ContextMenuItem Icon="fa-solid fa-paste" Text="@Localizer["ContextMenuItemPast"]" OnDisabledCallback="OnHeaderDisabledCallback" OnClick="OnPaste"></ContextMenuItem>
         </ContextMenu>
     </ContextMenuZone>
 </DemoBlock>
@@ -82,7 +97,7 @@
             </TableColumns>
         </Table>
         <ContextMenu>
-            <ContextMenuItem Icon="fa-solid fa-copy" Text="@Localizer["ContextMenuItemCopy"]" OnClick="OnCopy" OnDisabledCallback="OnDisabledCallback"></ContextMenuItem>
+            <ContextMenuItem Icon="fa-solid fa-copy" Text="@Localizer["ContextMenuItemCopy"]" OnDisabledCallback="OnDisabledCallback" OnClick="OnCopy"></ContextMenuItem>
             <ContextMenuItem Icon="fa-solid fa-paste" Text="@Localizer["ContextMenuItemPast"]" OnDisabledCallback="OnDisabledCallback" OnClick="OnPaste"></ContextMenuItem>
         </ContextMenu>
     </ContextMenuZone>

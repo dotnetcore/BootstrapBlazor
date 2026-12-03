@@ -41,6 +41,19 @@ public partial class ContextMenus
         Items = Foo.GenerateFoo(FooLocalizer);
     }
 
+    private Task OnBeforeShowHeaderMenuCallback(object? item)
+    {
+        if (item is ITableColumn column)
+        {
+            // 表示是表头右键菜单回调
+        }
+        else if (item is Foo foo)
+        {
+            // 表示是表格行右键菜单回调
+        }
+        return Task.CompletedTask;
+    }
+
     TreeFoo? SelectModel = default;
     private Task OnBeforeShowCallback(object? item)
     {
@@ -57,6 +70,7 @@ public partial class ContextMenus
     {
         return Task.CompletedTask;
     }
+
     private bool OnDisabledCallback(ContextMenuItem item, object? context)
     {
         var ret = false;
@@ -67,4 +81,6 @@ public partial class ContextMenus
         }
         return ret;
     }
+
+    private static bool OnHeaderDisabledCallback(ContextMenuItem item, object? context) => context is ITableColumn;
 }
