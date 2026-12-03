@@ -34,7 +34,17 @@ public partial class HikVisions
     private readonly MediaMtxCameraOptions _camera = new() { Path = CameraPath };
     private bool _webRtcConnected;
 
-    private string DefaultPlayerUrl => $"{MediaMtxOptions.Value.WebRtc.PublicUrl?.TrimEnd('/') ?? $"http://127.0.0.1:{MediaMtxOptions.Value.WebRtc.Port}"}/{CameraPath}/";
+    private string DefaultPlayerUrl
+    {
+        get
+        {
+            var publicUrl = MediaMtxOptions.Value.WebRtc.PublicUrl;
+            var baseUrl = string.IsNullOrWhiteSpace(publicUrl)
+                ? $"http://127.0.0.1:{MediaMtxOptions.Value.WebRtc.Port}"
+                : publicUrl.TrimEnd('/');
+            return $"{baseUrl}/{CameraPath}/";
+        }
+    }
 
     private bool IsDisabledLoginButton => _loginStatus || _loginInProgress;
 
@@ -74,7 +84,6 @@ public partial class HikVisions
         if (MediaMtxOptions.Value.Cameras.TryGetValue(CameraPath, out var camera))
         {
             _camera.RtspUrl = camera.RtspUrl;
-            _camera.PlayUrl = camera.PlayUrl;
             _camera.UserName = camera.UserName;
             _camera.Password = camera.Password;
         }
@@ -96,14 +105,6 @@ public partial class HikVisions
                 source.Scheme is not ("rtsp" or "rtsps") || source.Host.Length == 0 || source.UserInfo.Length != 0)
             {
                 await ToastService.Error(Localizer["NotificationTitle"], Localizer["WebRtcInvalidSource"]);
-                return;
-            }
-
-            if (!string.IsNullOrEmpty(_camera.PlayUrl) &&
-                (!Uri.TryCreate(_camera.PlayUrl, UriKind.Absolute, out var player) ||
-                player.Scheme is not ("http" or "https") || player.UserInfo.Length != 0))
-            {
-                await ToastService.Error(Localizer["NotificationTitle"], Localizer["WebRtcInvalidPlayerUrl"]);
                 return;
             }
         }
