@@ -29,15 +29,30 @@
 </DemoBlock>
 
 <DemoBlock Title="@Localizer["ContextMenuTableTitle"]" Introduction="@Localizer["ContextMenuTableIntro"]" Name="Table">
+    <section ignore>
+        <p>本例通过设置 ShowHeaderContextMenu 为 true 来启用表头的右键菜单。在表头右键点击时会触发 OnBeforeShowCallback 回调。通过回调方法中参数 <code>item</code> 类判断是表头回调还是行回调。</p>
+        <Pre> private Task OnBeforeShowHeaderMenuCallback(object? item)
+{
+    if (item is ITableColumn column)
+    {
+        // 表示是表头右键菜单回调
+    }
+    else if (item is Foo foo)
+    {
+        // 表示是表格行右键菜单回调
+    }
+    return Task.CompletedTask;
+}</Pre>
+    </section>
     <ContextMenuZone>
-        <Table TItem="Foo" Items="@Items.Take(3)">
+        <Table TItem="Foo" Items="@Items.Take(3)" ShowHeaderContextMenu="true">
             <TableColumns>
                 <TableColumn @bind-Field="@context.DateTime" Width="180" />
                 <TableColumn @bind-Field="@context.Name" />
                 <TableColumn @bind-Field="@context.Address" />
             </TableColumns>
         </Table>
-        <ContextMenu>
+        <ContextMenu OnBeforeShowCallback="OnBeforeShowHeaderMenuCallback">
             <ContextMenuItem Icon="fa-solid fa-copy" Text="@Localizer["ContextMenuItemCopy"]" OnClick="OnCopy"></ContextMenuItem>
             <ContextMenuItem Icon="fa-solid fa-paste" Text="@Localizer["ContextMenuItemPast"]" OnClick="OnPaste"></ContextMenuItem>
         </ContextMenu>
