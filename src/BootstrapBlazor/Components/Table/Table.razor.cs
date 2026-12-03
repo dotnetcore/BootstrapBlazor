@@ -264,13 +264,6 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     [Parameter]
     public bool ShowColumnWidthTooltip { get; set; }
 
-    /// <summary>
-    /// <para lang="zh">获得/设置 行 Key 回调方法</para>
-    /// <para lang="en">Gets or sets 行 Key callback method</para>
-    /// </summary>
-    //[Parameter]
-    //public Func<TItem, object?>? OnGetRowKey { get; set; }
-
     private string ScrollWidthString => $"width: {ActualScrollWidth}px;";
 
     private string? GetScrollStyleString(bool condition) => condition
