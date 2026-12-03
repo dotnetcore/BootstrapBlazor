@@ -305,7 +305,7 @@
                                         style="@GetHeaderStyleString(col, ActualScrollWidth)"
                                         data-bb-field="@fieldName"
                                         TriggerClick="col.GetSortable()" OnClick="@OnClickHeader(col)"
-                                        TriggerContextMenu="@CanTriggerContextMenu" OnContextMenu="e => OnContextHeaderMenu(e, col)"
+                                        TriggerContextMenu="@CanTriggerHeaderContextMenu" OnContextMenu="e => OnContextHeaderMenu(e, col)"
                                         draggable="@GetDraggableString(col)">
                             <div class="@GetHeaderWrapperClassString(col)">
                                 @if (col.GetShowCopyColumn())

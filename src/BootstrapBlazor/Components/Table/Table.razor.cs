@@ -991,6 +991,12 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     [Parameter]
     public bool IsAutoScrollTopWhenClickPage { get; set; }
 
+    /// <summary>
+    /// 
+    /// </summary>
+    [Parameter]
+    public bool ShowHeaderContextMenu { get; set; }
+
     [CascadingParameter]
     private ContextMenuZone? ContextMenuZone { get; set; }
 
@@ -2029,6 +2035,8 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
             await ItemsChanged.InvokeAsync(Rows);
         }
     }
+
+    private bool CanTriggerHeaderContextMenu => CanTriggerContextMenu && ShowHeaderContextMenu;
 
     private bool CanTriggerContextMenu => ContextMenuZone != null;
 
