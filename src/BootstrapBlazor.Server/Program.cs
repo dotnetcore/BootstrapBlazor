@@ -35,6 +35,25 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
 }
 
+app.Use(async (context, next) =>
+{
+    try
+    {
+        await next();
+    }
+    catch (Exception exception)
+    {
+        app.Logger.LogError(exception,
+            "Unhandled request exception {Method} {Path}; TraceId={TraceId}; Range={Range}; ResponseStarted={ResponseStarted}",
+            context.Request.Method,
+            context.Request.Path,
+            context.TraceIdentifier,
+            context.Request.Headers.Range.ToString(),
+            context.Response.HasStarted);
+        throw;
+    }
+});
+
 // 增加上传目录静态资源文件
 app.UseUploaderStaticFiles();
 
