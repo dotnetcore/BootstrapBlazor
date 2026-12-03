@@ -1,4 +1,0 @@
-webrtcLocalUDPAddress: "0.0.0.0:8189"
-webrtcIPsFromInterfaces: false
-webrtcAdditionalHosts:
-  - "127.0.0.1"
