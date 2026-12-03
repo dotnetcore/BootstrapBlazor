@@ -985,7 +985,9 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     public bool IsAutoScrollTopWhenClickPage { get; set; }
 
     /// <summary>
-    /// 
+    /// <para lang="zh">获得/设置 是否支持表头右键菜单 默认 false</para>
+    /// <para lang="en">Gets or sets whether to enable the header context menu. Default false</para>
+    /// <para><version>v11.2.1</version></para>
     /// </summary>
     [Parameter]
     public bool ShowHeaderContextMenu { get; set; }
