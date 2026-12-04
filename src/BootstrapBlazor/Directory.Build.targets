@@ -1,7 +1,7 @@
 <Project>
 
   <ItemGroup>
-    <PackageReference Include="AspNetCore.SassCompiler" Version="1.*" Condition="'$(Configuration)'=='Debug' and '$(TargetFramework)' == '$(RunTargetFramework)'" />
+    <PackageReference Include="AspNetCore.SassCompiler" Version="1.*" PrivateAssets="all" Condition="'$(TargetFramework)' == '$(RunTargetFramework)'" />
   </ItemGroup>
 
   <PropertyGroup>
@@ -10,6 +10,12 @@
     <StyleFile>$(MSBuildThisFileDirectory)wwwroot/css/bootstrapblazor.min.css</StyleFile>
     <BundleStyleFile>$(MSBuildThisFileDirectory)wwwroot/css/bootstrap.blazor.bundle.min.css;$(MSBuildThisFileDirectory)wwwroot/css/bootstrap.blazor.bundle.rtl.min.css</BundleStyleFile>
   </PropertyGroup>
+
+  <Target Name="GenerateStaticAssets" BeforeTargets="ResolveProjectStaticWebAssets" DependsOnTargets="Compile Sass;CopyJs;CssBundler" Condition="'$(TargetFramework)' == '$(RunTargetFramework)'">
+    <ItemGroup>
+      <Content Include="wwwroot\js\bootstrap.blazor.bundle.min.js;wwwroot\css\bootstrap.blazor.bundle.min.css;wwwroot\css\bootstrap.blazor.bundle.rtl.min.css" Exclude="@(Content)" />
+    </ItemGroup>
+  </Target>
 
   <Target Name="CopyJs" AfterTargets="Build" Condition="'$(TargetFramework)' == '$(RunTargetFramework)'" Inputs="$(BootstrapOriginJsFile)" Outputs="$(BootstrapTargetJsFile)">
     <Message Text="Copy bootstrap.bundle.min.js ..." Importance="high"></Message>

@@ -4,9 +4,9 @@ cd ~/BootstrapBlazor
 git pull
 
 curl https://www.blazor.zone/api/dispatch?token=BootstrapBlazor-Publish
-dotnet build src/BootstrapBlazor.Server
 
 curl https://www.blazor.zone/api/dispatch?token=BootstrapBlazor-Reboot
+dotnet clean src/BootstrapBlazor.Server -c Release
 dotnet publish src/BootstrapBlazor.Server -c Release
 
 systemctl stop ba.blazor
