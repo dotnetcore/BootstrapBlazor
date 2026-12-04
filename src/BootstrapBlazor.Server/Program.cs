@@ -32,7 +32,8 @@ app.UseForwardedHeaders(new ForwardedHeadersOptions { ForwardedHeaders = Forward
 
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Error", createScopeForErrors: true);
+    // MVC 异常处理页面
+    app.UseExceptionHandler("/error", createScopeForErrors: true);
 }
 
 // 增加上传目录静态资源文件
@@ -40,6 +41,9 @@ app.UseUploaderStaticFiles();
 
 // 增加 llms 静态资源文件
 app.UseLLMsStaticFiles();
+
+// 增加状态码页面重定向
+app.UseStatusCodePagesWithReExecute("/error/{0}", createScopeForStatusCodePages: true);
 
 // 增加静态资源文件端点映射
 app.UseRouting();
@@ -61,5 +65,12 @@ if (cors?.Length > 0)
 app.MapDefaultControllerRoute();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
+
+app.MapFallback(context =>
+{
+    // MVC NOT FOUND 页面重定向到首页
+    context.Response.Redirect("/");
+    return Task.CompletedTask;
+});
 
 app.Run();
