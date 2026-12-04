@@ -565,9 +565,9 @@ public partial class DatePickerBody
         YearText ??= Localizer[nameof(YearText)];
         MonthText ??= Localizer[nameof(MonthText)];
         YearPeriodText ??= Localizer[nameof(YearPeriodText)];
-        MonthLists ??= GetMonthList(nameof(MonthLists));
-        Months ??= GetMonthList(nameof(Months));
-        WeekLists ??= GetWeekList();
+        MonthLists = GetMonthList(nameof(MonthLists));
+        Months = GetMonthList(nameof(Months));
+        WeekLists = GetWeekList();
 
         PreviousYearIcon ??= IconTheme.GetIconByKey(ComponentIcons.DatePickBodyPreviousYearIcon);
         PreviousMonthIcon ??= IconTheme.GetIconByKey(ComponentIcons.DatePickBodyPreviousMonthIcon);
