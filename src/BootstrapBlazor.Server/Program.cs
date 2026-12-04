@@ -32,33 +32,17 @@ app.UseForwardedHeaders(new ForwardedHeadersOptions { ForwardedHeaders = Forward
 
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Error", createScopeForErrors: true);
+    app.UseExceptionHandler("/error", createScopeForErrors: true);
 }
-
-app.Use(async (context, next) =>
-{
-    try
-    {
-        await next();
-    }
-    catch (Exception exception)
-    {
-        app.Logger.LogError(exception,
-            "Unhandled request exception {Method} {Path}; TraceId={TraceId}; Range={Range}; ResponseStarted={ResponseStarted}",
-            context.Request.Method,
-            context.Request.Path,
-            context.TraceIdentifier,
-            context.Request.Headers.Range.ToString(),
-            context.Response.HasStarted);
-        throw;
-    }
-});
 
 // 增加上传目录静态资源文件
 app.UseUploaderStaticFiles();
 
 // 增加 llms 静态资源文件
 app.UseLLMsStaticFiles();
+
+// 增加状态码页面重定向
+app.UseStatusCodePagesWithReExecute("/error/{0}", createScopeForStatusCodePages: true);
 
 // 增加静态资源文件端点映射
 app.UseRouting();
@@ -80,5 +64,11 @@ if (cors?.Length > 0)
 app.MapDefaultControllerRoute();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
+
+app.MapFallback(context =>
+{
+    context.Response.Redirect("/");
+    return Task.CompletedTask;
+});
 
 app.Run();
