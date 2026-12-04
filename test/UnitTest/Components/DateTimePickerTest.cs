@@ -4,7 +4,9 @@
 // Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 using AngleSharp.Dom;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
+using System.Globalization;
 
 namespace UnitTest.Components;
 
@@ -918,6 +920,82 @@ public class DateTimePickerTest : BootstrapBlazorTestBase
     }
 
     [Fact]
+    public void MonthView_MonthLists_Ok()
+    {
+        var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBootstrapBlazor();
+        context.Services.AddSingleton<IStringLocalizer<DateTimePicker<DateTime>>>(new MockDatePickerLocalizer("M1,M2,M3,M4,M5,M6,M7,M8,M9,M10,M11,M12"));
+
+        var cut = context.Render<DatePickerBody>(pb =>
+        {
+            pb.Add(a => a.Value, DateTime.Now);
+            pb.Add(a => a.ViewMode, DatePickerViewMode.Month);
+        });
+
+        var cells = cut.FindAll(".month-table .cell");
+        Assert.Equal(12, cells.Count);
+        Assert.Equal(["M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9", "M10", "M11", "M12"], cells.Select(i => i.TextContent));
+    }
+
+    [Fact]
+    public void MonthView_MonthLists_RemoveEmptyEntries_Ok()
+    {
+        var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBootstrapBlazor();
+        context.Services.AddSingleton<IStringLocalizer<DateTimePicker<DateTime>>>(new MockDatePickerLocalizer("M1,M2,M3,M4,M5,M6,M7,M8,M9,M10,M11,M12,"));
+
+        var cut = context.Render<DatePickerBody>(pb =>
+        {
+            pb.Add(a => a.Value, DateTime.Now);
+            pb.Add(a => a.ViewMode, DatePickerViewMode.Month);
+        });
+
+        var cells = cut.FindAll(".month-table .cell");
+        Assert.Equal(["M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9", "M10", "M11", "M12"], cells.Select(i => i.TextContent));
+    }
+
+    [Fact]
+    public void MonthView_MonthLists_Invalid_Fallback_Ok()
+    {
+        var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBootstrapBlazor();
+        context.Services.AddSingleton<IStringLocalizer<DateTimePicker<DateTime>>>(new MockDatePickerLocalizer("M1,M2"));
+
+        var culture = new CultureInfo("en-US");
+        var originalUICulture = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = culture;
+        try
+        {
+            var cut = context.Render<DatePickerBody>(pb =>
+            {
+                pb.Add(a => a.Value, DateTime.Now);
+                pb.Add(a => a.ViewMode, DatePickerViewMode.Month);
+            });
+
+            var cells = cut.FindAll(".month-table .cell");
+            Assert.Equal(culture.DateTimeFormat.AbbreviatedMonthNames.Take(12), cells.Select(i => i.TextContent));
+
+            culture = new CultureInfo("fr-FR");
+            CultureInfo.CurrentUICulture = culture;
+            cut.Render(pb =>
+            {
+                pb.Add(a => a.Value, DateTime.Now);
+                pb.Add(a => a.ViewMode, DatePickerViewMode.Month);
+            });
+
+            cells = cut.FindAll(".month-table .cell");
+            Assert.Equal(culture.DateTimeFormat.AbbreviatedMonthNames.Take(12), cells.Select(i => i.TextContent));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = originalUICulture;
+        }
+    }
+
+    [Fact]
     public void IsDisabledCell_Ok()
     {
         var cut = Context.Render<DatePickerBody>(builder =>
@@ -1647,6 +1725,17 @@ public class DateTimePickerTest : BootstrapBlazorTestBase
         });
         await cut.InvokeAsync(() => input.Change("test"));
         Assert.Equal(expectedParameter, cut.Instance.Value);
+    }
+
+    class MockDatePickerLocalizer(string? monthLists = null) : IStringLocalizer<DateTimePicker<DateTime>>
+    {
+        public LocalizedString this[string name] => name == "MonthLists" && monthLists != null
+            ? new LocalizedString(name, monthLists, false)
+            : new LocalizedString(name, name, true);
+
+        public LocalizedString this[string name, params object[] arguments] => this[name];
+
+        public IEnumerable<LocalizedString> GetAllStrings(bool includeParentCultures) => [];
     }
 
     class MockDateTimePicker : DatePickerBody

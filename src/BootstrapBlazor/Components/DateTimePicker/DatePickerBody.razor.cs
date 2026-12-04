@@ -4,6 +4,7 @@
 // Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 using Microsoft.Extensions.Localization;
+using System.Globalization;
 
 namespace BootstrapBlazor.Components;
 
@@ -564,8 +565,8 @@ public partial class DatePickerBody
         YearText ??= Localizer[nameof(YearText)];
         MonthText ??= Localizer[nameof(MonthText)];
         YearPeriodText ??= Localizer[nameof(YearPeriodText)];
-        MonthLists = [.. Localizer[nameof(MonthLists)].Value.Split(',')];
-        Months = [.. Localizer[nameof(Months)].Value.Split(',')];
+        MonthLists = GetMonthList(nameof(MonthLists));
+        Months = GetMonthList(nameof(Months));
         WeekLists = GetWeekList();
 
         PreviousYearIcon ??= IconTheme.GetIconByKey(ComponentIcons.DatePickBodyPreviousYearIcon);
@@ -592,6 +593,14 @@ public partial class DatePickerBody
     /// <inheritdoc/>
     /// </summary>
     protected override bool ShouldRender() => _render;
+
+    private List<string> GetMonthList(string name)
+    {
+        var list = Localizer[name].Value.Split(',', StringSplitOptions.RemoveEmptyEntries);
+
+        // 保证月份本地化资源必须为 12 项，否则使用当前文化缩写月份名称
+        return list.Length == 12 ? [.. list] : [.. CultureInfo.CurrentUICulture.DateTimeFormat.AbbreviatedMonthNames.Take(12)];
+    }
 
     private List<string> GetWeekList()
     {
