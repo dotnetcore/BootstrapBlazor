@@ -3,6 +3,7 @@
   <ItemGroup>
     <PackageReference Include="bunit" Version="2.*" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.*" />
+    <PackageReference Include="AspNetCore.SassCompiler" Version="1.*" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>
