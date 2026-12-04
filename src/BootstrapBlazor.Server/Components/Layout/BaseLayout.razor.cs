@@ -3,9 +3,6 @@
 // See the LICENSE file in the project root for more information.
 // Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
-using Microsoft.Extensions.Options;
-using Microsoft.JSInterop;
-
 namespace BootstrapBlazor.Server.Components.Layout;
 
 /// <summary>
@@ -13,10 +10,6 @@ namespace BootstrapBlazor.Server.Components.Layout;
 /// </summary>
 public partial class BaseLayout : IAsyncDisposable
 {
-    [Inject]
-    [NotNull]
-    private IJSRuntime? JSRuntime { get; set; }
-
     [Inject]
     [NotNull]
     private IStringLocalizer<BaseLayout>? Localizer { get; set; }
@@ -32,10 +25,6 @@ public partial class BaseLayout : IAsyncDisposable
     [Inject]
     [NotNull]
     private IDispatchService<bool>? RebootDispatchService { get; set; }
-
-    [Inject]
-    [NotNull]
-    private IOptions<WebsiteOptions>? WebsiteOption { get; set; }
 
     [NotNull]
     private string? FlowText { get; set; }
@@ -75,8 +64,6 @@ public partial class BaseLayout : IAsyncDisposable
         await CommitDispatchService.SubscribeAsync(NotifyCommit);
         await RebootDispatchService.SubscribeAsync(NotifyReboot);
 
-        var module = await JSRuntime.LoadModule($"{WebsiteOption.Value.JSModuleRootPath}Layout/BaseLayout.razor.js");
-        await module.InvokeVoidAsync("initTheme");
         _init = true;
     }
 

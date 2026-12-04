@@ -5,6 +5,15 @@
 <html lang="en" data-bs-theme='light'>
 
 <head>
+    <script>
+        (() => {
+            const theme = localStorage.getItem('theme') ?? 'auto';
+            const activeTheme = theme === 'auto'
+                ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+                : theme;
+            document.documentElement.setAttribute('data-bs-theme', activeTheme);
+        })();
+    </script>
     <meta charset="utf-8" />
     <meta http-equiv="content-type" content="text/html; charset=UTF-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
