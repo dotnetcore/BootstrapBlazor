@@ -39,7 +39,7 @@
     "TimePlaceHolder": "Selecione a hora",
     "DateTimePlaceHolderText": "Selecione ...",
     "DatePlaceHolderText": "Selecione ...",
-    "TimeFormat": "HH\\:mm\\:ss",
+    "TimeFormat": "hh\\:mm\\:ss",
     "DateFormat": "dd/MM/yyyy",
     "DateTimeFormat": "dd/MM/yyyy HH\\:mm\\:ss",
     "AiraPrevYearLabel": "Ano anterior",
@@ -66,7 +66,8 @@
     "TodayButtonText": "Hoje",
     "ConfirmButtonText": "Ok",
     "DateTimeFormat": "dd/MM/yyyy HH\\:mm\\:ss",
-    "DateFormat": "dd/MM/yyyy"
+    "DateFormat": "dd/MM/yyyy",
+    "TimeFormat": "HH\\:mm\\:ss"
   },
   "BootstrapBlazor.Components.BootstrapInputNumber": {
     "ParsingErrorMessage": "O campo {0} deve ser um número."
