@@ -1,6 +1,8 @@
 @page "/error"
+@page "/error/{StatusCode:int?}"
 @layout EmptyLayout
 @inject NavigationManager NavigationManager
+@using Microsoft.AspNetCore.Http
 
 <h1 class="text-danger">Error.</h1>
 <h2 class="text-danger">An error occurred while processing your request.</h2>
@@ -17,13 +19,19 @@
 </p>
 
 @code {
+    [Parameter]
+    public int? StatusCode { get; set; }
+
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    protected override void OnInitialized()
+    protected override void OnParametersSet()
     {
-        base.OnInitialized();
+        base.OnParametersSet();
 
-        NavigationManager.NavigateTo("/");
+        if (StatusCode is null || StatusCode == StatusCodes.Status404NotFound)
+        {
+            NavigationManager.NavigateTo("/");
+        }
     }
 }
