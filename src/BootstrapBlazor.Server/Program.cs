@@ -32,6 +32,7 @@ app.UseForwardedHeaders(new ForwardedHeadersOptions { ForwardedHeaders = Forward
 
 if (!app.Environment.IsDevelopment())
 {
+    // MVC 异常处理页面
     app.UseExceptionHandler("/error", createScopeForErrors: true);
 }
 
@@ -67,6 +68,7 @@ app.MapRazorComponents<App>()
 
 app.MapFallback(context =>
 {
+    // MVC NOT FOUND 页面重定向到首页
     context.Response.Redirect("/");
     return Task.CompletedTask;
 });
