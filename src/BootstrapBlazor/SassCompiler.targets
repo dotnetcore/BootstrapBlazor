@@ -1,0 +1,11 @@
+<Project>
+
+  <ItemGroup>
+    <PackageReference Include="AspNetCore.SassCompiler" Version="1.*" PrivateAssets="all" Condition="'$(TargetFramework)' == '$(RunTargetFramework)'" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <SassCompilerEnableWatcher>false</SassCompilerEnableWatcher>
+  </PropertyGroup>
+
+</Project>
