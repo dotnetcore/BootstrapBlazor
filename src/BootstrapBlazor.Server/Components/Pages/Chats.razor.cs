@@ -18,6 +18,10 @@ public partial class Chats
 
     [Inject]
     [NotNull]
+    private ILogger<Chats>? Logger { get; set; }
+
+    [Inject]
+    [NotNull]
     private IStringLocalizer<Chats>? Localizer { get; set; }
 
     [Inject]
@@ -32,7 +36,7 @@ public partial class Chats
         .AddClass("msg-stack-assistant", role == ChatRole.Assistant)
         .Build();
 
-    private const int TotalCount = 50;
+    private const int TotalCount = 20;
     private static readonly ConcurrentDictionary<string, int> Cache = new();
     private string? _code;
     private int _currentCount;
@@ -86,21 +90,30 @@ public partial class Chats
             Messages.Add(msg);
             await Task.Yield();
 
-            bool first = true;
-            await foreach (var chatMessage in OpenAIService.GetChatCompletionsStreamingAsync(context))
+            try
             {
-                if (first)
+                bool first = true;
+                await foreach (var chatMessage in OpenAIService.GetChatCompletionsStreamingAsync(context))
                 {
-                    first = false;
-                    msg.Content = string.Empty;
-                }
+                    if (first)
+                    {
+                        first = false;
+                        msg.Content = string.Empty;
+                    }
 
-                await Task.Delay(50);
-                if (!string.IsNullOrEmpty(chatMessage.Content))
-                {
-                    msg.Content += chatMessage.Content;
-                    await InvokeAsync(StateHasChanged);
+                    await Task.Delay(50);
+                    if (!string.IsNullOrEmpty(chatMessage.Content))
+                    {
+                        msg.Content += chatMessage.Content;
+                        await InvokeAsync(StateHasChanged);
+                    }
                 }
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "Azure OpenAI chat request failed");
+                msg.Content = Localizer["ChatError"];
+                return;
             }
 
             _ = Task.Run(async () =>
