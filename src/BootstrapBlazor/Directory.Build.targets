@@ -1,8 +1,6 @@
 <Project>
 
-  <ItemGroup>
-    <PackageReference Include="AspNetCore.SassCompiler" Version="1.*" PrivateAssets="all" Condition="'$(TargetFramework)' == '$(RunTargetFramework)'" />
-  </ItemGroup>
+  <Import Project="SassCompiler.targets" />
 
   <PropertyGroup>
     <BootstrapOriginJsFile>$(MSBuildThisFileDirectory)wwwroot/core/bootstrap/js/bootstrap.bundle.min.js</BootstrapOriginJsFile>
