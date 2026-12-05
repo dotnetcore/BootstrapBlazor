@@ -528,8 +528,10 @@
   "BootstrapBlazor.Server.Components.Pages.Chats": {
     "ChatError": "Unable to get a response from Azure OpenAI. Check the AzureOpenAIOption configuration and service availability, then consult the server logs for details.",
     "ChatInfo": "Due to the lack of free interfaces in GPT, the number of experiences has been <b>{1}</b> times, and the current number is <b>{0}</b>",
-    "ChatNormalIntro": "Chat dialog by calling <code>IAzureOpenAIService</code> service method <code>GetChatCompletionsAsync</code>",
+    "ChatNormalIntro": "Select a provider and stream chat responses using <code>IAzureOpenAIClientFactory</code>",
     "ChatNormalTitle": "Azure OpenAI",
+    "ChatProviderHint": "Choose a deployment that supports chat.",
+    "ChatProviderName": "Model provider",
     "ChatsDescription": "Azure OpenAI service is a chatbot based on Azure cloud service, which can interact with users through dialogue",
     "ChatsTitle": "Azure OpenAI",
     "ChatUserTitle": "Chat session"

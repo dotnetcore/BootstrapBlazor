@@ -528,8 +528,10 @@
   "BootstrapBlazor.Server.Components.Pages.Chats": {
     "ChatError": "无法获取 Azure OpenAI 的回复。请检查 AzureOpenAIOption 配置及服务可用性，并查看服务器日志了解详情。",
     "ChatInfo": "由于 <code>GPT</code> 无免费接口，体验次数为 <b>{1}</b> 次，当前次数为 <b>{0}</b>",
-    "ChatNormalIntro": "通过调用 <code>IAzureOpenAIService</code> 服务方法 <code>GetChatCompletionsAsync</code> 进行聊天对话",
+    "ChatNormalIntro": "通过 <code>IAzureOpenAIClientFactory</code> 选择提供者并进行流式聊天",
     "ChatNormalTitle": "Azure OpenAI 服务",
+    "ChatProviderHint": "请选择支持聊天的模型部署。",
+    "ChatProviderName": "模型提供者",
     "ChatsDescription": "Azure OpenAI 服务是一个基于 Azure 云服务的聊天机器人，可以通过对话的方式与用户进行交互",
     "ChatsTitle": "Azure OpenAI 服务",
     "ChatUserTitle": "聊天场景"
