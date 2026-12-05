@@ -6084,11 +6084,18 @@
     "TransitionsTitle": "Transition 过渡效果"
   },
   "BootstrapBlazor.Server.Components.Samples.Translators": {
+    "TranslatorsAutoDetect": "自动检测",
     "TranslatorsDescription": "将源语言的字符或字母转换为目标语言的对应字符或字母",
+    "TranslatorsFailed": "翻译失败，请检查服务器日志。",
+    "TranslatorsFrom": "源语言",
+    "TranslatorsInput": "待翻译文本",
+    "TranslatorsInputRequired": "请输入待翻译文本。",
     "TranslatorsInjectService": "注入服务",
     "TranslatorsNormalIntro": "通过调用 <code>TranslateAsync</code> 进行文本翻译",
     "TranslatorsNormalTitle": "基础用法",
+    "TranslatorsOutput": "翻译结果",
     "TranslatorsTitle": "AzureTranslator 翻译服务",
+    "TranslatorsTo": "目标语言",
     "TranslatorsTranslate": "翻译"
   },
   "BootstrapBlazor.Server.Components.Samples.TreeViews": {
