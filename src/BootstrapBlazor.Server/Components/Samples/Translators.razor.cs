@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for more information.
 // Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
-using Azure.AI.Translation.Text;
 using System.Globalization;
 
 namespace BootstrapBlazor.Server.Components.Samples;
@@ -15,13 +14,19 @@ public partial class Translators
 {
     private readonly List<SelectedItem> _languages = [];
 
-    private List<string> _selectedLanguages = [];
+    private readonly List<SelectedItem> _sourceLanguages = [];
 
-    private static readonly string[] sourceArray = ["zh-CN", "en-US", "ru-RU"];
+    private static readonly string[] sourceArray = ["zh-CN", "en-US", "ru-RU", "es-ES"];
+
+    private string _sourceLanguage = "auto";
+
+    private string _targetLanguage = "es-ES";
 
     private string _input = "";
 
-    private IReadOnlyList<TranslatedTextItem> _results = new List<TranslatedTextItem>();
+    private string _output = "";
+
+    private string? _error;
 
     [Inject]
     [NotNull]
@@ -35,17 +40,28 @@ public partial class Translators
         base.OnInitialized();
 
         _languages.AddRange(sourceArray.Select(i => new SelectedItem(i, new CultureInfo(i).NativeName)));
-        _selectedLanguages.AddRange(sourceArray);
+        _sourceLanguages.Add(new SelectedItem("auto", Localizer["TranslatorsAutoDetect"]));
+        _sourceLanguages.AddRange(_languages);
     }
 
     private async Task OnClickTranslate()
     {
-        _results = await TranslatorService.TranslateAsync(_selectedLanguages, [_input], "en-US");
-    }
+        _output = "";
+        _error = null;
+        if (string.IsNullOrWhiteSpace(_input))
+        {
+            _error = Localizer["TranslatorsInputRequired"];
+            return;
+        }
 
-    private static string FormatResult(TranslationText translation)
-    {
-        var culture = new CultureInfo(translation.TargetLanguage);
-        return $"{culture.NativeName}: {translation.Text}";
+        var sourceLanguage = _sourceLanguage == "auto" ? null : _sourceLanguage;
+        var results = await TranslatorService.TranslateAsync(_targetLanguage, _input, sourceLanguage);
+        var translation = results.FirstOrDefault()?.Translations.FirstOrDefault();
+        if (translation == null)
+        {
+            _error = Localizer["TranslatorsFailed"];
+            return;
+        }
+        _output = translation.Text;
     }
 }

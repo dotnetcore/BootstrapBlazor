@@ -6084,11 +6084,18 @@
     "TransitionsTitle": "Transition effect"
   },
   "BootstrapBlazor.Server.Components.Samples.Translators": {
+    "TranslatorsAutoDetect": "Auto detect",
     "TranslatorsDescription": "Converts characters or letters of a source language to the corresponding characters or letters of a target language.",
+    "TranslatorsFailed": "Translation failed. Check the server logs.",
+    "TranslatorsFrom": "From",
+    "TranslatorsInput": "Text to translate",
+    "TranslatorsInputRequired": "Enter text to translate.",
     "TranslatorsInjectService": "Inject Service",
     "TranslatorsNormalIntro": "Call <code>TranslateAsync</code> method for convert target language",
     "TranslatorsNormalTitle": "Basic usage",
+    "TranslatorsOutput": "Translated text",
     "TranslatorsTitle": "Azure Translator",
+    "TranslatorsTo": "To",
     "TranslatorsTranslate": "Translate"
   },
   "BootstrapBlazor.Server.Components.Samples.TreeViews": {

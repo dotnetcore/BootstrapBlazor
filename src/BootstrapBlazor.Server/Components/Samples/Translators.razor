@@ -12,17 +12,19 @@
 <DemoBlock Title="@Localizer["TranslatorsNormalTitle"]"
            Introduction="@Localizer["TranslatorsNormalIntro"]" ShowCode="false"
            Name="Normal">
-    <CheckboxList Items="_languages" @bind-Value="_selectedLanguages" class="mb-3"></CheckboxList>
-    <BootstrapInputGroup>
-        <BootstrapInput @bind-Value="@_input"></BootstrapInput>
-        <Button Icon="fa-solid fa-language" Text="@Localizer["TranslatorsTranslate"]" OnClick="OnClickTranslate"></Button>
-    </BootstrapInputGroup>
-
-    @if (_results.Any())
+    <div class="row g-3">
+        <div class="col-12 col-md-6">
+            <Select Items="_sourceLanguages" @bind-Value="_sourceLanguage" ShowLabel="true" DisplayText="@Localizer["TranslatorsFrom"]"></Select>
+            <Textarea class="mt-3" @bind-Value="_input" rows="8" aria-label="@Localizer["TranslatorsInput"]"></Textarea>
+        </div>
+        <div class="col-12 col-md-6">
+            <Select Items="_languages" @bind-Value="_targetLanguage" ShowLabel="true" DisplayText="@Localizer["TranslatorsTo"]"></Select>
+            <Textarea class="mt-3" Value="@_output" rows="8" readonly aria-label="@Localizer["TranslatorsOutput"]"></Textarea>
+        </div>
+    </div>
+    <Button class="mt-3" Icon="fa-solid fa-language" Text="@Localizer["TranslatorsTranslate"]" OnClick="OnClickTranslate"></Button>
+    @if (!string.IsNullOrEmpty(_error))
     {
-        @foreach (var translation in _results.First().Translations)
-        {
-            <div class="mt-3">@FormatResult(translation)</div>
-        }
+        <div class="alert alert-warning mt-3" role="alert">@_error</div>
     }
 </DemoBlock>
