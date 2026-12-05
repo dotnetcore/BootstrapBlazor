@@ -17,7 +17,7 @@
       "rollForward": false
     },
     "bootstrapblazor.mediamtx.cli": {
-      "version": "11.0.4",
+      "version": "11.0.5",
       "commands": [
         "bb-mediamtx"
       ],
