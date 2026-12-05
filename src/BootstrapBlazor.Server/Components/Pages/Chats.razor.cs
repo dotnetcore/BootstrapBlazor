@@ -36,7 +36,7 @@ public partial class Chats
         .AddClass("msg-stack-assistant", role == ChatRole.Assistant)
         .Build();
 
-    private const int TotalCount = 50;
+    private const int TotalCount = 20;
     private static readonly ConcurrentDictionary<string, int> Cache = new();
     private string? _code;
     private int _currentCount;
