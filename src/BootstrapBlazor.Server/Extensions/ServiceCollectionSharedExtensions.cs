@@ -55,8 +55,11 @@ public static class ServiceCollectionSharedExtensions
         // 增加 Baidu ORC 服务
         services.AddBootstrapBlazorBaiduOcr();
 
-        // 增加 AzureOpenAI 服务
-        services.AddBootstrapBlazorAzureOpenAIService();
+        // 增加 AzureOpenAI Chat 服务
+        services.AddBootstrapBlazorAzureOpenAIChatService();
+
+        // 增加 AzureOpenAI Image 服务
+        services.AddBootstrapBlazorAzureOpenAIImageService();
 
         // 增加 AzureTranslator 服务
         services.AddBootstrapBlazorAzureTranslator();
