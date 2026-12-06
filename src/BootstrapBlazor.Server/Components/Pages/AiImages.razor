@@ -1,0 +1,62 @@
+@page "/ai-image"
+@inherits WebSiteModuleComponentBase
+
+<h3>@Localizer["Title"]</h3>
+<h4>@Localizer["Description"]</h4>
+
+<HeadContent>
+    <style>
+        .bb-ad {
+            display: none;
+        }
+    </style>
+</HeadContent>
+
+<DemoBlock Title="@Localizer["Title"]" Introduction="@Localizer["Introduction"]" Name="Normal" ShowCode="false">
+    <div class="mb-3">
+        <BootstrapInputGroup>
+            <BootstrapInputGroupLabel Width="96" DisplayText="@Localizer["ProviderName"]"></BootstrapInputGroupLabel>
+            <RadioList TValue="string" Items="@Providers" @bind-Value="@ProviderName" @bind-Value:after="LoadDeployments" IsButton="true" IsDisabled="@(_isGenerating || Providers.Count == 0)"></RadioList>
+        </BootstrapInputGroup>
+    </div>
+    <div class="mb-3">
+        <BootstrapInputGroup>
+            <BootstrapInputGroupLabel Width="96" DisplayText="@Localizer["DeploymentName"]"></BootstrapInputGroupLabel>
+            <RadioList TValue="string" Items="@Deployments" @bind-Value="@DeploymentName" IsButton="true" IsDisabled="@(_isGenerating || _noDeployments)"></RadioList>
+        </BootstrapInputGroup>
+    </div>
+    @if (_hasFetchedModels && _noDeployments && ErrorMessage is null)
+    {
+        <div class="alert alert-warning">@Localizer["NoDeployments"]</div>
+    }
+
+    <div class="mb-3 p-3 border rounded shadow-sm bg-body">
+        <div class="ai-image-info mb-1">@((MarkupString)string.Format(Localizer["Remaining"].Value, _currentCount, TotalCount))</div>
+        <label class="visually-hidden" for="@Id">@Localizer["PromptLabel"]</label>
+        <div class="ai-image-prompt d-flex gap-2">
+            <Textarea Id="@Id" @bind-Value="@Prompt" rows="3" PlaceHolder="@Localizer["PromptPlaceholder"]" IsDisabled="@_isGenerating"></Textarea>
+            <div class="ai-image-prompt-buttons d-flex flex-column gap-2">
+                <Button Icon="fa-regular fa-paper-plane" Color="Color.Primary" OnClick="GenerateAsync" IsAsync="true" IsDisabled="@(_isDisabled || _isGenerating || _noDeployments)" IsKeepDisabled="@(_isDisabled || _noDeployments)" title="@Localizer["Generate"]" aria-label="@Localizer["Generate"]"></Button>
+                <Button Icon="fa-solid fa-xmark" Color="Color.Danger" OnClick="ClearPrompt" IsDisabled="@_isGenerating" title="@Localizer["Clear"]" aria-label="@Localizer["Clear"]"></Button>
+            </div>
+        </div>
+    </div>
+    @if (ErrorMessage is not null)
+    {
+        <div class="alert alert-danger" role="alert">@ErrorMessage</div>
+    }
+    @if (ImageSources.Count > 0)
+    {
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-3">
+            @foreach (var imageSource in ImageSources)
+            {
+                <div class="col">
+                    <img src="@imageSource" alt="@Localizer["ImageAlt"]" class="img-fluid w-100 rounded" />
+                    <div class="mt-2">
+                        <Button Text="@Localizer["Download"]" Icon="fa-solid fa-download" Color="Color.Primary" OnClick="@(() => DownloadAsync(imageSource))" IsAsync="true" IsDisabled="@_isGenerating"></Button>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</DemoBlock>

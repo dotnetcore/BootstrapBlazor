@@ -1,0 +1,20 @@
+.ai-image-info {
+    font-size: 80%;
+    color: rgba(var(--bs-body-color-rgb), 0.6);
+}
+
+.ai-image-prompt ::deep textarea {
+    flex: 1;
+    min-width: 0;
+    resize: none;
+}
+
+.ai-image-prompt-buttons {
+    flex-shrink: 0;
+    width: 3rem;
+}
+
+    .ai-image-prompt-buttons ::deep .btn {
+        flex: 1;
+        padding: 0;
+    }
