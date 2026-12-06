@@ -495,7 +495,7 @@
     "TranslateSummary": "翻译工具 Translate",
     "WaterfallSummary": "瀑布流图片 Waterfall"
   },
-  "BootstrapBlazor.Server.Components.Pages.AiImages": {
+  "BootstrapBlazor.Server.Components.Samples.AzureOpenAI.Images": {
     "Clear": "清空图片描述",
     "Description": "输入文字描述，使用 Azure OpenAI 生成图片。",
     "Download": "下载图片",
@@ -541,7 +541,7 @@
     "CacheListTitle": "缓存管理",
     "CacheListValue": "值"
   },
-  "BootstrapBlazor.Server.Components.Pages.Chats": {
+  "BootstrapBlazor.Server.Components.Samples.AzureOpenAI.Chats": {
     "ChatError": "无法获取 Azure OpenAI 的回复。请检查 AzureOpenAIOption 配置及服务可用性，并查看服务器日志了解详情。",
     "ChatInfo": "基于 <code>Azure OpenAI</code> <b>付费</b>接口，体验次数为 <b>{1}</b> 次，当前次数为 <b>{0}</b>",
     "ChatNormalIntro": "通过 <code>IAzureOpenAIClientFactory</code> 选择提供者并进行流式聊天",

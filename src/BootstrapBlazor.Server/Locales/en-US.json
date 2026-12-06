@@ -495,7 +495,7 @@
     "TranslateSummary": "Translate",
     "WaterfallSummary": "Waterfall"
   },
-  "BootstrapBlazor.Server.Components.Pages.AiImages": {
+  "BootstrapBlazor.Server.Components.Samples.AzureOpenAI.Images": {
     "Clear": "Clear image description",
     "Description": "Generate an image from a text description using Azure OpenAI.",
     "Download": "Download image",
@@ -541,7 +541,7 @@
     "CacheListTitle": "CacheManager",
     "CacheListValue": "Value"
   },
-  "BootstrapBlazor.Server.Components.Pages.Chats": {
+  "BootstrapBlazor.Server.Components.Samples.AzureOpenAI.Chats": {
     "ChatError": "Unable to get a response from Azure OpenAI. Check the AzureOpenAIOption configuration and service availability, then consult the server logs for details.",
     "ChatInfo": "This feature uses the <b>paid</b> <code>Azure OpenAI</code> API. You can try it <b>{1}</b> times; <b>{0}</b> attempts remain.",
     "ChatNormalIntro": "Select a provider and stream chat responses using <code>IAzureOpenAIClientFactory</code>",

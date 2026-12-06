@@ -5,7 +5,7 @@
 
 using System.Collections.Concurrent;
 
-namespace BootstrapBlazor.Server.Components.Pages;
+namespace BootstrapBlazor.Server.Components.Samples.AzureOpenAI;
 
 /// <summary>
 /// AI 聊天示例

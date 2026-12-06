@@ -7,17 +7,17 @@ using System.ClientModel;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 
-namespace BootstrapBlazor.Server.Components.Pages;
+namespace BootstrapBlazor.Server.Components.Samples.AzureOpenAI;
 
 /// <summary>
 /// <para lang="zh">文字生成图片示例。</para>
 /// <para lang="en">Text-to-image generation example.</para>
 /// <para><version>11.2.1</version></para>
 /// </summary>
-public partial class AiImages
+public partial class Images
 {
     [Inject, NotNull]
-    private ILogger<AiImages>? Logger { get; set; }
+    private ILogger<Images>? Logger { get; set; }
 
     [Inject, NotNull]
     private IAzureOpenAIImageService? ImageService { get; set; }
@@ -26,7 +26,7 @@ public partial class AiImages
     private IConfiguration? Configuration { get; set; }
 
     [Inject, NotNull]
-    private IStringLocalizer<AiImages>? Localizer { get; set; }
+    private IStringLocalizer<Images>? Localizer { get; set; }
 
     [Inject, NotNull]
     private IBrowserFingerService? BrowserFingerService { get; set; }
