@@ -8986,6 +8986,86 @@ public class TableTest : BootstrapBlazorTestBase
     }
 
     [Fact]
+    public void DynamicContext_ColumnLayoutChange_Ok()
+    {
+        var resetCount = 0;
+        Context.JSInterop.SetupVoid("updateTableState", invocation =>
+        {
+            var options = invocation.Arguments[1];
+            if (options?.GetType().GetProperty("ResetTable")?.GetValue(options) is true)
+            {
+                resetCount++;
+            }
+            return true;
+        });
+
+        static DataTableDynamicContext CreateContext(string value, bool addHiddenColumn = false)
+        {
+            var data = new DataTable();
+            data.Columns.Add("Name", typeof(string));
+            if (addHiddenColumn)
+            {
+                data.Columns.Add("Hidden", typeof(string));
+                data.Rows.Add(value, "hidden");
+            }
+            else
+            {
+                data.Rows.Add(value);
+            }
+
+            return new DataTableDynamicContext(data, hiddenColumns: ["Hidden"]);
+        }
+
+        var context = CreateContext("First");
+        var cut = Context.Render<BootstrapBlazorRoot>(pb =>
+        {
+            pb.AddChildContent<Table<DynamicObject>>(pb =>
+            {
+                pb.Add(a => a.RenderMode, TableRenderMode.Table);
+                pb.Add(a => a.IsFixedHeader, true);
+                pb.Add(a => a.DynamicContext, context);
+            });
+        });
+        var table = cut.FindComponent<Table<DynamicObject>>();
+        table.WaitForAssertion(() => Assert.Contains("First", table.Markup));
+        var initialResetCount = resetCount;
+
+        context = CreateContext("Second", addHiddenColumn: true);
+        table.Render(pb => pb.Add(a => a.DynamicContext, context));
+        table.WaitForAssertion(() =>
+        {
+            Assert.Contains("Second", table.Markup);
+            Assert.Equal(initialResetCount, resetCount);
+        });
+
+        context.GetColumns().First(col => col.GetFieldName() == "Name").Text = "Updated Name";
+        table.Render(pb => pb.Add(a => a.DynamicContext, context));
+        table.WaitForAssertion(() =>
+        {
+            Assert.Contains("Updated Name", table.Markup);
+            Assert.Equal(initialResetCount + 1, resetCount);
+        });
+
+        var data = new DataTable();
+        data.Columns.Add("Name", typeof(string));
+        data.Columns.Add("Address", typeof(string));
+        data.Rows.Add("Third", "Home");
+        context = new DataTableDynamicContext(data, (_, col) =>
+        {
+            if (col.GetFieldName() == "Name")
+            {
+                col.Text = "Updated Name";
+            }
+        });
+        table.Render(pb => pb.Add(a => a.DynamicContext, context));
+        table.WaitForAssertion(() =>
+        {
+            Assert.NotNull(table.Find("th[data-bb-field='Address']"));
+            Assert.Equal(initialResetCount + 2, resetCount);
+        });
+    }
+
+    [Fact]
     public void IsStrip_Ok()
     {
         var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
@@ -9374,6 +9454,58 @@ public class TableTest : BootstrapBlazorTestBase
         var table = cut.FindComponent<Table<DynamicObject>>();
         var order = string.Join(",", table.Instance.GetVisibleColumns().Select(i => i.GetFieldName()));
         Assert.Equal("姓名,地址,Id", order);
+    }
+
+    [Fact]
+    public void ColumnStates_ClientTableNameChanged_Ok()
+    {
+        var firstState = new TableColumnClientStatus();
+        firstState.Columns.Add(new TableColumnState { Name = "Name", Visible = true, Width = 100 });
+        firstState.Columns.Add(new TableColumnState { Name = "Address", Visible = false });
+
+        var secondState = new TableColumnClientStatus();
+        secondState.Columns.Add(new TableColumnState { Name = "Name", Visible = false });
+        secondState.Columns.Add(new TableColumnState { Name = "Address", Visible = true, Width = 130 });
+
+        Context.JSInterop.Setup<TableColumnClientStatus>("getColumnStates", "first").SetResult(firstState);
+        Context.JSInterop.Setup<TableColumnClientStatus>("getColumnStates", "second").SetResult(secondState);
+        Context.JSInterop.Setup<TableColumnClientStatus>("getColumnStates", "missing").SetResult(null!);
+
+        var data = new DataTable();
+        data.Columns.Add("Name", typeof(string));
+        data.Columns.Add("Address", typeof(string));
+        data.Rows.Add("Alice", "Home");
+        var context = new DataTableDynamicContext(data);
+        var cut = Context.Render<BootstrapBlazorRoot>(pb =>
+        {
+            pb.AddChildContent<Table<DynamicObject>>(pb =>
+            {
+                pb.Add(a => a.ClientTableName, "first");
+                pb.Add(a => a.RenderMode, TableRenderMode.Table);
+                pb.Add(a => a.IsFixedHeader, true);
+                pb.Add(a => a.DynamicContext, context);
+            });
+        });
+        var table = cut.FindComponent<Table<DynamicObject>>();
+        table.WaitForAssertion(() =>
+        {
+            Assert.Equal(["Name"], table.Instance.GetVisibleColumns().Select(col => col.GetFieldName()));
+            Assert.Contains("width: 100px;", table.Find("colgroup").ToMarkup());
+        });
+
+        table.Render(pb => pb.Add(a => a.ClientTableName, "second"));
+        table.WaitForAssertion(() =>
+        {
+            Assert.Equal(["Address"], table.Instance.GetVisibleColumns().Select(col => col.GetFieldName()));
+            Assert.Contains("width: 130px;", table.Find("colgroup").ToMarkup());
+        });
+
+        table.Render(pb => pb.Add(a => a.ClientTableName, "missing"));
+        table.WaitForAssertion(() =>
+        {
+            Assert.Equal(["Name", "Address"], table.Instance.GetVisibleColumns().Select(col => col.GetFieldName()));
+            Assert.DoesNotContain("width: 130px;", table.Find("colgroup").ToMarkup());
+        });
     }
 
     [Fact]
