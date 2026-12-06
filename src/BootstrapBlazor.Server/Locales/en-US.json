@@ -930,7 +930,7 @@
     "Error": "Image generation failed. Check the deployment and service configuration, then consult the server logs.",
     "Generate": "Generate image",
     "ImageAlt": "AI-generated image",
-    "Introduction": "Generate an image using the configured <code>IAzureOpenAIImageService</code>.",
+    "Introduction": "Generate an image using the configured <code>IAzureOpenAIImageService</code>. The connected server is located in the U.S. East region, so generation may take a while, about 2 minutes.",
     "ModerationBlocked": "The image request was blocked by content moderation. Please revise the prompt and try again.",
     "OperationNotSupported": "The selected deployment does not support image generation. Check the deployment configuration.",
     "PromptRequired": "Enter an image description.",

@@ -155,7 +155,7 @@ public partial class Images
         finally
         {
             _isGenerating = false;
-            _timer = null;
+            _timer = FormatElapsed(stopwatch.Elapsed);
         }
     }
 
