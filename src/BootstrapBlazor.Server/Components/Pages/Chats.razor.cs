@@ -14,7 +14,7 @@ public partial class Chats
 {
     [Inject]
     [NotNull]
-    private IAzureOpenAIService? OpenAIService { get; set; }
+    private IAzureOpenAIChatService? OpenAIChatService { get; set; }
 
     [Inject]
     [NotNull]
@@ -27,6 +27,10 @@ public partial class Chats
     [Inject]
     [NotNull]
     private IBrowserFingerService? BrowserFingerService { get; set; }
+
+    [Inject]
+    [NotNull]
+    private IConfiguration? Configuration { get; set; }
 
     private string? Context { get; set; }
 
@@ -93,7 +97,8 @@ public partial class Chats
             try
             {
                 bool first = true;
-                await foreach (var chatMessage in OpenAIService.GetChatCompletionsStreamingAsync(context))
+                var opitons = Configuration.GetSection("Chat:AzureOpenAIOption").Get<AzureOpenAIOption>();
+                await foreach (var chatMessage in OpenAIChatService.GetChatCompletionsStreamingAsync(context, opitons))
                 {
                     if (first)
                     {
@@ -143,7 +148,7 @@ public partial class Chats
     private void CreateNewTopic()
     {
         Context = null;
-        OpenAIService.CreateNewTopic();
+        OpenAIChatService.CreateNewTopic();
         Messages.Clear();
     }
 }
