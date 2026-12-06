@@ -112,8 +112,11 @@ public partial class Images
             var imageTask = ImageService.GenerateImageAsync(prompt);
             while (!imageTask.IsCompleted)
             {
-                await Task.WhenAny(imageTask, Task.Delay(TimeSpan.FromSeconds(1)));
-                if (!imageTask.IsCompleted)
+                try
+                {
+                    await imageTask.WaitAsync(TimeSpan.FromSeconds(1));
+                }
+                catch (TimeoutException)
                 {
                     _timer = FormatElapsed(stopwatch.Elapsed);
                     await InvokeAsync(StateHasChanged);
