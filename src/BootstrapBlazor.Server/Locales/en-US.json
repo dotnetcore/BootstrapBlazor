@@ -507,7 +507,7 @@
     "Introduction": "Generate an image using the configured <code>IAzureOpenAIImageService</code>.",
     "PromptLabel": "Image description",
     "PromptRequired": "Enter an image description.",
-    "Remaining": "Due to the lack of free interfaces in GPT, the number of experiences has been <b>{1}</b> times, and the current number is <b>{0}</b>",
+    "Remaining": "This feature uses the <b>paid</b> <code>Azure OpenAI</code> API. You can try it <b>{1}</b> times; <b>{0}</b> attempts remain.",
     "Title": "Azure OpenAI Image Generation"
   },
   "BootstrapBlazor.Server.Components.Pages.Breakpoints": {
@@ -543,7 +543,7 @@
   },
   "BootstrapBlazor.Server.Components.Pages.Chats": {
     "ChatError": "Unable to get a response from Azure OpenAI. Check the AzureOpenAIOption configuration and service availability, then consult the server logs for details.",
-    "ChatInfo": "Due to the lack of free interfaces in GPT, the number of experiences has been <b>{1}</b> times, and the current number is <b>{0}</b>",
+    "ChatInfo": "This feature uses the <b>paid</b> <code>Azure OpenAI</code> API. You can try it <b>{1}</b> times; <b>{0}</b> attempts remain.",
     "ChatNormalIntro": "Select a provider and stream chat responses using <code>IAzureOpenAIClientFactory</code>",
     "ChatNormalTitle": "Azure OpenAI",
     "ChatsDescription": "Azure OpenAI service is a chatbot based on Azure cloud service, which can interact with users through dialogue",

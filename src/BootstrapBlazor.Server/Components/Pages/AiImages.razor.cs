@@ -55,9 +55,24 @@ public partial class AiImages
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        var option = Configuration.GetSection("Image:AzureOpenAIOption").Get<AzureOpenAIOption>();
+        if (option != null)
+        {
+            ImageService.SetOption(option);
+        }
+    }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
     protected override async Task OnInitializedAsync()
     {
         await base.OnInitializedAsync();
+
         _code = await BrowserFingerService.GetFingerCodeAsync() ?? "BootstrapBlazor";
         _currentCount = Cache.GetOrAdd(_code, _ => TotalCount);
         _isDisabled = _currentCount < 1;
@@ -106,9 +121,8 @@ public partial class AiImages
         ErrorMessage = null;
         try
         {
-            var opitons = Configuration.GetSection("Image:AzureOpenAIOption").Get<AzureOpenAIOption>();
             Logger.LogInformation("Starting Azure OpenAI image generation");
-            var imageTask = ImageService.GenerateImageAsync(prompt, opitons);
+            var imageTask = ImageService.GenerateImageAsync(prompt);
             while (!imageTask.IsCompleted)
             {
                 await Task.WhenAny(imageTask, Task.Delay(TimeSpan.FromSeconds(1)));

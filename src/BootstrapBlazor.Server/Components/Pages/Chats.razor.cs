@@ -14,7 +14,7 @@ public partial class Chats
 {
     [Inject]
     [NotNull]
-    private IAzureOpenAIChatService? OpenAIChatService { get; set; }
+    private IAzureOpenAIChatService? ChatService { get; set; }
 
     [Inject]
     [NotNull]
@@ -45,6 +45,20 @@ public partial class Chats
     private string? _code;
     private int _currentCount;
     private bool _isDisabled;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        var option = Configuration.GetSection("Chat:AzureOpenAIOption").Get<AzureOpenAIOption>();
+        if (option != null)
+        {
+            ChatService.SetOption(option);
+        }
+    }
 
     /// <summary>
     /// <inheritdoc/>
@@ -86,6 +100,7 @@ public partial class Chats
             var context = _context;
             _context = string.Empty;
             Messages.Add(new AzureOpenAIChatMessage() { Role = ChatRole.User, Content = context });
+            var chatContext = string.Join(Environment.NewLine, Messages.Select(message => $"{message.Role}: {message.Content}"));
             var msg = new AzureOpenAIChatMessage()
             {
                 Role = ChatRole.Assistant,
@@ -97,8 +112,7 @@ public partial class Chats
             try
             {
                 bool first = true;
-                var opitons = Configuration.GetSection("Chat:AzureOpenAIOption").Get<AzureOpenAIOption>();
-                await foreach (var chatMessage in OpenAIChatService.GetChatCompletionsStreamingAsync(context, opitons))
+                await foreach (var chatMessage in ChatService.GetChatCompletionsStreamingAsync(chatContext))
                 {
                     if (first)
                     {
@@ -148,7 +162,7 @@ public partial class Chats
     private void CreateNewTopic()
     {
         _context = null;
-        OpenAIChatService.CreateNewTopic();
+        ChatService.CreateNewTopic();
         Messages.Clear();
     }
 }
