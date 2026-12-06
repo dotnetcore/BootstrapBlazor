@@ -5,6 +5,7 @@
 
 using System.ClientModel;
 using System.Collections.Concurrent;
+using System.Diagnostics;
 
 namespace BootstrapBlazor.Server.Components.Pages;
 
@@ -16,13 +17,13 @@ namespace BootstrapBlazor.Server.Components.Pages;
 public partial class AiImages
 {
     [Inject, NotNull]
-    private IAzureOpenAIClientFactory? OpenAIClientFactory { get; set; }
+    private ILogger<AiImages>? Logger { get; set; }
+
+    [Inject, NotNull]
+    private IAzureOpenAIImageService? ImageService { get; set; }
 
     [Inject, NotNull]
     private IConfiguration? Configuration { get; set; }
-
-    [Inject, NotNull]
-    private ILogger<AiImages>? Logger { get; set; }
 
     [Inject, NotNull]
     private IStringLocalizer<AiImages>? Localizer { get; set; }
@@ -36,31 +37,20 @@ public partial class AiImages
     [Inject, NotNull]
     private ToastService? ToastService { get; set; }
 
-    private IConfigurationSection[] ProviderSections { get; set; } = [];
-
-    private List<SelectedItem> Providers { get; set; } = [];
-
-    private List<SelectedItem> Deployments { get; set; } = [];
-
-    private string? ProviderName { get; set; }
-
-    private string? DeploymentName { get; set; }
-
-    private string? Prompt { get; set; } = "生成一只小花狗";
+    private string _prompt = "生成一家公司前台，摆着 BootstrapBlazor 宣传易拉宝，前台美女在旁边站着";
 
     private List<string> ImageSources { get; } = [];
 
     private string? ErrorMessage { get; set; }
 
-    private const int TotalCount = 20;
+    private const int TotalCount = 4;
     private static readonly ConcurrentDictionary<string, int> Cache = new();
-    private string? _code;
+
+    private string _code = "BootstrapBlazor";
     private int _currentCount;
     private bool _isDisabled;
     private bool _isGenerating;
-    private bool _noDeployments = true;
-    private bool _hasFetchedModels;
-    private int _modelsRequestId;
+    private string? _timer;
 
     /// <summary>
     /// <inheritdoc/>
@@ -68,56 +58,27 @@ public partial class AiImages
     protected override async Task OnInitializedAsync()
     {
         await base.OnInitializedAsync();
-        ProviderSections = Configuration.GetSection("AzureOpenAIProviders").GetChildren().ToArray();
-        Providers = AzureOpenAIProviderHelper.GetProviders(ProviderSections);
-        ProviderName = Providers.FirstOrDefault()?.Value;
-        LoadDeployments();
         _code = await BrowserFingerService.GetFingerCodeAsync() ?? "BootstrapBlazor";
         _currentCount = Cache.GetOrAdd(_code, _ => TotalCount);
         _isDisabled = _currentCount < 1;
     }
 
-    private void LoadDeployments()
-    {
-        var requestId = ++_modelsRequestId;
-        _noDeployments = true;
-        _hasFetchedModels = false;
-        Deployments = [];
-        DeploymentName = null;
-        ErrorMessage = null;
-        var deployments = AzureOpenAIProviderHelper.GetDeployments(ProviderSections, ProviderName);
-        if (requestId != _modelsRequestId)
-        {
-            return;
-        }
-        Deployments = deployments;
-        DeploymentName = Deployments.FirstOrDefault()?.Value;
-        _noDeployments = Deployments.Count == 0;
-        _hasFetchedModels = true;
-    }
-
     private void ClearPrompt()
     {
-        Prompt = null;
+        _prompt = string.Empty;
         ErrorMessage = null;
     }
 
     private async Task GenerateAsync()
     {
-        if (_isDisabled || _isGenerating || _noDeployments)
+        if (_isDisabled || _isGenerating)
         {
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(Prompt))
+        if (string.IsNullOrWhiteSpace(_prompt))
         {
             ErrorMessage = Localizer["PromptRequired"];
-            return;
-        }
-
-        if (_code is null)
-        {
-            ErrorMessage = Localizer["Error"];
             return;
         }
 
@@ -138,17 +99,26 @@ public partial class AiImages
             }
         }
 
-        var prompt = Prompt.Trim();
-        var providerName = ProviderName;
-        var deploymentName = DeploymentName;
+        var prompt = _prompt.Trim();
         _isGenerating = true;
+        var stopwatch = Stopwatch.StartNew();
+        _timer = FormatElapsed(stopwatch.Elapsed);
         ErrorMessage = null;
         try
         {
-            var client = OpenAIClientFactory.GetImageClient(providerName, deploymentName);
-            Logger.LogInformation("Starting Azure OpenAI image generation for provider {ProviderName} and deployment {DeploymentName}", providerName, deploymentName);
-            var response = await client.GenerateImageAsync(prompt);
-            var image = response.Value;
+            var opitons = Configuration.GetSection("Image:AzureOpenAIOption").Get<AzureOpenAIOption>();
+            Logger.LogInformation("Starting Azure OpenAI image generation");
+            var imageTask = ImageService.GenerateImageAsync(prompt, opitons);
+            while (!imageTask.IsCompleted)
+            {
+                await Task.WhenAny(imageTask, Task.Delay(TimeSpan.FromSeconds(1)));
+                if (!imageTask.IsCompleted)
+                {
+                    _timer = FormatElapsed(stopwatch.Elapsed);
+                    await InvokeAsync(StateHasChanged);
+                }
+            }
+            var image = await imageTask;
             string imageSource;
             if (image.ImageBytes is not null)
             {
@@ -180,8 +150,11 @@ public partial class AiImages
         finally
         {
             _isGenerating = false;
+            _timer = null;
         }
     }
+
+    private string FormatElapsed(TimeSpan elapsed) => Localizer["ElapsedTime", $"{elapsed:mm\\:ss}"];
 
     private async Task DownloadAsync(string imageSource)
     {

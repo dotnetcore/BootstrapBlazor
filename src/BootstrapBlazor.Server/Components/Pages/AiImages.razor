@@ -13,31 +13,13 @@
 </HeadContent>
 
 <DemoBlock Title="@Localizer["Title"]" Introduction="@Localizer["Introduction"]" Name="Normal" ShowCode="false">
-    <div class="mb-3">
-        <BootstrapInputGroup>
-            <BootstrapInputGroupLabel Width="96" DisplayText="@Localizer["ProviderName"]"></BootstrapInputGroupLabel>
-            <RadioList TValue="string" Items="@Providers" @bind-Value="@ProviderName" @bind-Value:after="LoadDeployments" IsButton="true" IsDisabled="@(_isGenerating || Providers.Count == 0)"></RadioList>
-        </BootstrapInputGroup>
-    </div>
-    <div class="mb-3">
-        <BootstrapInputGroup>
-            <BootstrapInputGroupLabel Width="96" DisplayText="@Localizer["DeploymentName"]"></BootstrapInputGroupLabel>
-            <RadioList TValue="string" Items="@Deployments" @bind-Value="@DeploymentName" IsButton="true" IsDisabled="@(_isGenerating || _noDeployments)"></RadioList>
-        </BootstrapInputGroup>
-    </div>
-    @if (_hasFetchedModels && _noDeployments && ErrorMessage is null)
-    {
-        <div class="alert alert-warning">@Localizer["NoDeployments"]</div>
-    }
-
     <div class="mb-3 p-3 border rounded shadow-sm bg-body">
-        <div class="ai-image-info mb-1">@((MarkupString)string.Format(Localizer["Remaining"].Value, _currentCount, TotalCount))</div>
-        <label class="visually-hidden" for="@Id">@Localizer["PromptLabel"]</label>
+        <div class="ai-image-info mb-1">@((MarkupString)string.Format(Localizer["Remaining"].Value, _currentCount, TotalCount)) <b class="ms-2 text-info">@_timer</b></div>
         <div class="ai-image-prompt d-flex gap-2">
-            <Textarea Id="@Id" @bind-Value="@Prompt" rows="3" PlaceHolder="@Localizer["PromptPlaceholder"]" IsDisabled="@_isGenerating"></Textarea>
+            <Textarea Id="@Id" @bind-Value="@_prompt" rows="3" IsDisabled="@_isGenerating"></Textarea>
             <div class="ai-image-prompt-buttons d-flex flex-column gap-2">
-                <Button Icon="fa-regular fa-paper-plane" Color="Color.Primary" OnClick="GenerateAsync" IsAsync="true" IsDisabled="@(_isDisabled || _isGenerating || _noDeployments)" IsKeepDisabled="@(_isDisabled || _noDeployments)" title="@Localizer["Generate"]" aria-label="@Localizer["Generate"]"></Button>
-                <Button Icon="fa-solid fa-xmark" Color="Color.Danger" OnClick="ClearPrompt" IsDisabled="@_isGenerating" title="@Localizer["Clear"]" aria-label="@Localizer["Clear"]"></Button>
+                <Button Icon="fa-regular fa-paper-plane" Color="Color.Primary" OnClick="GenerateAsync" IsAsync="true" IsDisabled="@(_isDisabled || _isGenerating)" IsKeepDisabled="@_isDisabled" aria-label="@Localizer["Generate"]"></Button>
+                <Button Icon="fa-solid fa-xmark" Color="Color.Danger" OnClick="ClearPrompt" IsDisabled="@_isGenerating" aria-label="@Localizer["Clear"]"></Button>
             </div>
         </div>
     </div>
@@ -48,11 +30,12 @@
     @if (ImageSources.Count > 0)
     {
         <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-3">
-            @foreach (var imageSource in ImageSources)
+            @for (var index = 0; index < ImageSources.Count; index++)
             {
+                var imageSource = ImageSources[index];
                 <div class="col">
-                    <img src="@imageSource" alt="@Localizer["ImageAlt"]" class="img-fluid w-100 rounded" />
-                    <div class="mt-2">
+                    <ImageViewer Url="@imageSource" Alt="@Localizer["ImageAlt"]" PreviewList="@ImageSources" PreviewIndex="@index" class="w-100 rounded overflow-hidden" />
+                    <div class="mt-2 text-center">
                         <Button Text="@Localizer["Download"]" Icon="fa-solid fa-download" Color="Color.Primary" OnClick="@(() => DownloadAsync(imageSource))" IsAsync="true" IsDisabled="@_isGenerating"></Button>
                     </div>
                 </div>
