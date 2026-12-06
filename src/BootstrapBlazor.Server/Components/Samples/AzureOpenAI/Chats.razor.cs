@@ -4,6 +4,7 @@
 // Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 using System.Collections.Concurrent;
+using System.Diagnostics;
 
 namespace BootstrapBlazor.Server.Components.Samples.AzureOpenAI;
 
@@ -45,6 +46,8 @@ public partial class Chats
     private string? _code;
     private int _currentCount;
     private bool _isDisabled;
+    private string? _timer;
+    private AzureOpenAIChatMessage? _timerMessage;
 
     /// <summary>
     /// <inheritdoc/>
@@ -94,6 +97,12 @@ public partial class Chats
                 Content = Localizer["ChatThinking"]
             };
             Messages.Add(msg);
+
+            var stopwatch = Stopwatch.StartNew();
+            using var cts = new CancellationTokenSource();
+            _timerMessage = msg;
+            _timer = FormatElapsed(stopwatch.Elapsed);
+            var timerTask = UpdateTimerAsync(stopwatch, cts.Token);
             await Task.Yield();
 
             try
@@ -121,6 +130,13 @@ public partial class Chats
                 msg.Content = Localizer["ChatError"];
                 return;
             }
+            finally
+            {
+                cts.Cancel();
+                await timerTask;
+                _timer = FormatElapsed(stopwatch.Elapsed);
+                await InvokeAsync(StateHasChanged);
+            }
 
             _ = Task.Run(async () =>
             {
@@ -139,6 +155,24 @@ public partial class Chats
         }
     }
 
+    private async Task UpdateTimerAsync(Stopwatch stopwatch, CancellationToken token)
+    {
+        try
+        {
+            while (!token.IsCancellationRequested)
+            {
+                await Task.Delay(1000, token);
+                _timer = FormatElapsed(stopwatch.Elapsed);
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private string FormatElapsed(TimeSpan elapsed) => Localizer["ElapsedTime", $"{elapsed:mm\\:ss}"];
+
     private async Task<string> GetFingerCodeAsync()
     {
         var code = await BrowserFingerService.GetFingerCodeAsync();
@@ -151,5 +185,7 @@ public partial class Chats
         _context = null;
         ChatService.CreateNewTopic();
         Messages.Clear();
+        _timerMessage = null;
+        _timer = null;
     }
 }

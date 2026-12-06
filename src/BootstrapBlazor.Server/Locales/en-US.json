@@ -917,7 +917,8 @@
     "ChatThinking": "Thinking ...",
     "ChatUserTitle": "Chat session",
     "ChatWelcomeContent": "Test your assistant by sending queries below. Then adjust your assistant setup to improve the assistant's responses.",
-    "ChatWelcomeTitle": "Start chatting"
+    "ChatWelcomeTitle": "Start chatting",
+    "ElapsedTime": "Elapsed time: {0}"
   },
   "BootstrapBlazor.Server.Components.Samples.AzureOpenAI.Images": {
     "Clear": "Clear image description",
