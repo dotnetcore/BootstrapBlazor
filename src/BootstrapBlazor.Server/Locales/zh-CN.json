@@ -507,7 +507,7 @@
     "Introduction": "使用已配置的 <code>IAzureOpenAIImageService</code> 生成图片。",
     "PromptLabel": "图片描述",
     "PromptRequired": "请输入图片描述。",
-    "Remaining": "基于 <code>Azure OpenAI</code> <b>付费</b>接口，体验次数为 <b>{1}</b> 次，当前次数为 <b>{0}</b>",
+    "Remaining": "基于 <code>Azure OpenAI 付费接口</code>，体验次数为 <b>{1}</b> 次，当前次数为 <b>{0}</b>",
     "Title": "Azure OpenAI 图片生成"
   },
   "BootstrapBlazor.Server.Components.Pages.Breakpoints": {
