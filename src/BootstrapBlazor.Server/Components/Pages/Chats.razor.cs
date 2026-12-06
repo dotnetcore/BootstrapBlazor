@@ -32,7 +32,7 @@ public partial class Chats
     [NotNull]
     private IConfiguration? Configuration { get; set; }
 
-    private string? Context { get; set; }
+    private string? _context = "BootstrapBlazor 组件库作者是谁";
 
     private List<AzureOpenAIChatMessage> Messages { get; } = [];
 
@@ -80,11 +80,11 @@ public partial class Chats
 
     private async Task GetCompletionsAsync()
     {
-        Context = Context?.TrimEnd('\n') ?? string.Empty;
-        if (!string.IsNullOrEmpty(Context))
+        _context = _context?.TrimEnd('\n') ?? string.Empty;
+        if (!string.IsNullOrEmpty(_context))
         {
-            var context = Context;
-            Context = string.Empty;
+            var context = _context;
+            _context = string.Empty;
             Messages.Add(new AzureOpenAIChatMessage() { Role = ChatRole.User, Content = context });
             var msg = new AzureOpenAIChatMessage()
             {
@@ -147,7 +147,7 @@ public partial class Chats
 
     private void CreateNewTopic()
     {
-        Context = null;
+        _context = null;
         OpenAIChatService.CreateNewTopic();
         Messages.Clear();
     }
