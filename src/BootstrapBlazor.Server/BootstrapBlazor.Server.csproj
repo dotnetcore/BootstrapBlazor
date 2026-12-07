@@ -88,7 +88,7 @@
     <PackageReference Include="BootstrapBlazor.Vditor" Version="11.0.1" />
     <PackageReference Include="BootstrapBlazor.VideoPlayer" Version="11.0.1" />
     <PackageReference Include="BootstrapBlazor.WinBox" Version="11.0.1" />
-    <PackageReference Include="Longbow.Logging" Version="11.0.0" />
+    <PackageReference Include="Longbow.Logging" Version="11.0.1" />
     <PackageReference Include="Longbow.Modbus" Version="11.0.0" />
     <PackageReference Include="Longbow.Sockets" Version="11.0.0" />
     <PackageReference Include="Longbow.Tasks" Version="11.0.0" />
