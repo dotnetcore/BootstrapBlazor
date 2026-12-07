@@ -495,21 +495,6 @@
     "TranslateSummary": "Translate",
     "WaterfallSummary": "Waterfall"
   },
-  "BootstrapBlazor.Server.Components.Samples.AzureOpenAI.Images": {
-    "Clear": "Clear image description",
-    "Description": "Generate an image from a text description using Azure OpenAI.",
-    "Download": "Download image",
-    "DownloadError": "Image download failed. Please try again.",
-    "ElapsedTime": "Elapsed time: {0}",
-    "Error": "Image generation failed. Check the deployment and service configuration, then consult the server logs.",
-    "Generate": "Generate image",
-    "ImageAlt": "AI-generated image",
-    "Introduction": "Generate an image using the configured <code>IAzureOpenAIImageService</code>.",
-    "PromptLabel": "Image description",
-    "PromptRequired": "Enter an image description.",
-    "Remaining": "This feature uses the <code>paid Azure OpenAI</code> API. You can try it <b>{1}</b> times; <b>{0}</b> attempts remain.",
-    "Title": "Azure OpenAI Image Generation"
-  },
   "BootstrapBlazor.Server.Components.Pages.Breakpoints": {
     "Amount": "pixel",
     "Footer1": "The components have been adapted to extra large screens by default, and many defaults are",
@@ -540,15 +525,6 @@
     "CacheListRefresh": "Refresh",
     "CacheListTitle": "CacheManager",
     "CacheListValue": "Value"
-  },
-  "BootstrapBlazor.Server.Components.Samples.AzureOpenAI.Chats": {
-    "ChatError": "Unable to get a response from Azure OpenAI. Check the AzureOpenAIOption configuration and service availability, then consult the server logs for details.",
-    "ChatInfo": "This feature uses the <b>paid</b> <code>Azure OpenAI</code> API. You can try it <b>{1}</b> times; <b>{0}</b> attempts remain.",
-    "ChatNormalIntro": "Select a provider and stream chat responses using <code>IAzureOpenAIClientFactory</code>",
-    "ChatNormalTitle": "Azure OpenAI",
-    "ChatsDescription": "Azure OpenAI service is a chatbot based on Azure cloud service, which can interact with users through dialogue",
-    "ChatsTitle": "Azure OpenAI",
-    "ChatUserTitle": "Chat session"
   },
   "BootstrapBlazor.Server.Components.Pages.Globalization": {
     "P1": "Please check <a href='https://learn.microsoft.com/zh-cn/aspnet/core/blazor/globalization-localization?WT.mc_id=DT-MVP-5004174' target='_blank'> before reading the following knowledge points Official document</a>",
@@ -927,6 +903,28 @@
     "IconTitle": "The type of presentation",
     "SubTitle": "Present user or thing information as icons, pictures, or characters.",
     "Title": "Avatar"
+  },
+  "BootstrapBlazor.Server.Components.Samples.AzureOpenAI.Chats": {
+    "ChatError": "Unable to get a response from Azure OpenAI. Check the AzureOpenAIOption configuration and service availability, then consult the server logs for details.",
+    "ChatInfo": "This feature uses the <b>paid</b> <code>Azure OpenAI</code> API. You can try it <b>{1}</b> times; <b>{0}</b> attempts remain.",
+    "ChatNormalIntro": "Select a provider and stream chat responses using <code>IAzureOpenAIClientFactory</code>",
+    "ChatNormalTitle": "Azure OpenAI",
+    "ChatsDescription": "Azure OpenAI service is a chatbot based on Azure cloud service, which can interact with users through dialogue",
+    "ChatsTitle": "Azure OpenAI",
+    "ChatUserTitle": "Chat session"
+  },
+  "BootstrapBlazor.Server.Components.Samples.AzureOpenAI.Images": {
+    "Clear": "Clear image description",
+    "Description": "Generate an image from a text description using Azure OpenAI.",
+    "Download": "Download image",
+    "DownloadError": "Image download failed. Please try again.",
+    "ElapsedTime": "Elapsed time: {0}",
+    "Generate": "Generate image",
+    "ImageAlt": "AI-generated image",
+    "Introduction": "Generate an image using the configured <code>IAzureOpenAIImageService</code>.",
+    "PromptRequired": "Enter an image description.",
+    "Remaining": "This feature uses the <code>paid Azure OpenAI</code> API. You can try it <b>{1}</b> times; <b>{0}</b> attempts remain.",
+    "Title": "Azure OpenAI Image Generation"
   },
   "BootstrapBlazor.Server.Components.Samples.Badges": {
     "BasicusageIntro": "Small badge assembly in a variety of colors is available",
