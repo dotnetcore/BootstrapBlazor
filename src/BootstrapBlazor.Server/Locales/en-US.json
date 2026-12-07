@@ -908,7 +908,7 @@
     "ChatDefaultPrompt": "Who is the author of the BootstrapBlazor component library?",
     "ChatDisclaimer": "AI-generated content may be incorrect",
     "ChatError": "Unable to get a response from Azure OpenAI. Check the AzureOpenAIOption configuration and service availability, then consult the server logs for details.",
-    "ChatInfo": "This feature uses the <b>paid</b> <code>Azure OpenAI</code> API. You can try it <b>{1}</b> times; <b>{0}</b> attempts remain.",
+    "ChatInfo": "This feature uses the <code>paid Azure OpenAI</code> API. You can try it <b>{1}</b> times; <b>{0}</b> attempts remain.",
     "ChatNormalIntro": "Stream chat responses using <code>IAzureOpenAIChatService</code>.",
     "ChatNormalTitle": "Azure OpenAI",
     "ChatPlaceholder": "Type your question here. (Shift + Enter for a new line)",
