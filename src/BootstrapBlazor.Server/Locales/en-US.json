@@ -905,23 +905,33 @@
     "Title": "Avatar"
   },
   "BootstrapBlazor.Server.Components.Samples.AzureOpenAI.Chats": {
+    "ChatDefaultPrompt": "Who is the author of the BootstrapBlazor component library?",
+    "ChatDisclaimer": "AI-generated content may be incorrect",
     "ChatError": "Unable to get a response from Azure OpenAI. Check the AzureOpenAIOption configuration and service availability, then consult the server logs for details.",
     "ChatInfo": "This feature uses the <b>paid</b> <code>Azure OpenAI</code> API. You can try it <b>{1}</b> times; <b>{0}</b> attempts remain.",
-    "ChatNormalIntro": "Select a provider and stream chat responses using <code>IAzureOpenAIClientFactory</code>",
+    "ChatNormalIntro": "Stream chat responses using <code>IAzureOpenAIChatService</code>.",
     "ChatNormalTitle": "Azure OpenAI",
+    "ChatPlaceholder": "Type your question here. (Shift + Enter for a new line)",
     "ChatsDescription": "Azure OpenAI service is a chatbot based on Azure cloud service, which can interact with users through dialogue",
     "ChatsTitle": "Azure OpenAI",
-    "ChatUserTitle": "Chat session"
+    "ChatThinking": "Thinking ...",
+    "ChatUserTitle": "Chat session",
+    "ChatWelcomeContent": "Test your assistant by sending queries below. Then adjust your assistant setup to improve the assistant's responses.",
+    "ChatWelcomeTitle": "Start chatting"
   },
   "BootstrapBlazor.Server.Components.Samples.AzureOpenAI.Images": {
     "Clear": "Clear image description",
+    "DefaultPrompt": "Generate an image of a company reception desk with a BootstrapBlazor promotional banner and a receptionist standing nearby.",
     "Description": "Generate an image from a text description using Azure OpenAI.",
     "Download": "Download image",
     "DownloadError": "Image download failed. Please try again.",
     "ElapsedTime": "Elapsed time: {0}",
+    "Error": "Image generation failed. Check the deployment and service configuration, then consult the server logs.",
     "Generate": "Generate image",
     "ImageAlt": "AI-generated image",
     "Introduction": "Generate an image using the configured <code>IAzureOpenAIImageService</code>.",
+    "ModerationBlocked": "The image request was blocked by content moderation. Please revise the prompt and try again.",
+    "OperationNotSupported": "The selected deployment does not support image generation. Check the deployment configuration.",
     "PromptRequired": "Enter an image description.",
     "Remaining": "This feature uses the <code>paid Azure OpenAI</code> API. You can try it <b>{1}</b> times; <b>{0}</b> attempts remain.",
     "Title": "Azure OpenAI Image Generation"

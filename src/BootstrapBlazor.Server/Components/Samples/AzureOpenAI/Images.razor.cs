@@ -37,7 +37,7 @@ public partial class Images
     [Inject, NotNull]
     private ToastService? ToastService { get; set; }
 
-    private string _prompt = "生成一家公司前台，摆着 BootstrapBlazor 宣传易拉宝，前台美女在旁边站着";
+    private string _prompt = string.Empty;
 
     private List<string> ImageSources { get; } = [];
 
@@ -59,6 +59,7 @@ public partial class Images
     {
         base.OnInitialized();
 
+        _prompt = Localizer["DefaultPrompt"];
         var option = Configuration.GetSection("Image:AzureOpenAIOption").Get<AzureOpenAIOption>();
         if (option != null)
         {
@@ -153,18 +154,35 @@ public partial class Images
             _currentCount = Cache.AddOrUpdate(_code, _ => 1, (_, count) => Math.Min(TotalCount, count + 1));
             _isDisabled = _currentCount < 1;
             Logger.LogError(ex, "Azure OpenAI image generation failed");
-            var errorKey = ex switch
+            if (ex is ClientResultException clientEx && clientEx.Status == 400)
             {
-                ClientResultException { Status: 400 } when ex.Message.Contains("moderation_blocked", StringComparison.OrdinalIgnoreCase) => "ModerationBlocked",
-                ClientResultException { Status: 400 } when ex.Message.Contains("OperationNotSupported", StringComparison.OrdinalIgnoreCase) => "OperationNotSupported",
-                _ => "Error"
-            };
-            await ToastService.Error(Localizer["Title"], Localizer[errorKey]);
+                await Handle400Exception(clientEx);
+            }
+            else
+            {
+                await ToastService.Error(Localizer["Title"], Localizer["Error"]);
+            }
         }
         finally
         {
             _isGenerating = false;
             _timer = null;
+        }
+    }
+
+    private async Task Handle400Exception(ClientResultException ex)
+    {
+        if (ex.Message.Contains("moderation_blocked", StringComparison.OrdinalIgnoreCase))
+        {
+            await ToastService.Error(Localizer["Title"], Localizer["ModerationBlocked"]);
+        }
+        else if (ex.Message.Contains("OperationNotSupported", StringComparison.OrdinalIgnoreCase))
+        {
+            await ToastService.Error(Localizer["Title"], Localizer["OperationNotSupported"]);
+        }
+        else
+        {
+            await ToastService.Error(Localizer["Title"], Localizer["Error"]);
         }
     }
 

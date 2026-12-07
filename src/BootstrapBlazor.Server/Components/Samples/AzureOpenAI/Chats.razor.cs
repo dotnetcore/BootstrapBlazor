@@ -32,7 +32,7 @@ public partial class Chats
     [NotNull]
     private IConfiguration? Configuration { get; set; }
 
-    private string? _context = "BootstrapBlazor 组件库作者是谁";
+    private string? _context;
 
     private List<AzureOpenAIChatMessage> Messages { get; } = [];
 
@@ -53,6 +53,7 @@ public partial class Chats
     {
         base.OnInitialized();
 
+        _context = Localizer["ChatDefaultPrompt"];
         var option = Configuration.GetSection("Chat:AzureOpenAIOption").Get<AzureOpenAIOption>();
         if (option != null)
         {
@@ -104,7 +105,7 @@ public partial class Chats
             var msg = new AzureOpenAIChatMessage()
             {
                 Role = ChatRole.Assistant,
-                Content = "Thinking ..."
+                Content = Localizer["ChatThinking"]
             };
             Messages.Add(msg);
             await Task.Yield();
