@@ -1,4 +1,4 @@
-﻿.chat-title {
+.chat-title {
     font-weight: bold;
     margin-bottom: .5rem;
 }
@@ -62,10 +62,6 @@
     border: 1px solid #ddd;
     border-radius: var(--bs-border-radius);
     padding: 4px 10px;
-}
-
-.chat-auth {
-    margin-top: .5rem;
 }
 
 .chat-buttons {

@@ -55,25 +55,11 @@ public partial class Images
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    protected override void OnInitialized()
-    {
-        base.OnInitialized();
-
-        _prompt = Localizer["DefaultPrompt"];
-        var option = Configuration.GetSection("Image:AzureOpenAIOption").Get<AzureOpenAIOption>();
-        if (option != null)
-        {
-            ImageService.SetOption(option);
-        }
-    }
-
-    /// <summary>
-    /// <inheritdoc/>
-    /// </summary>
     protected override async Task OnInitializedAsync()
     {
         await base.OnInitializedAsync();
 
+        _prompt = Localizer["DefaultPrompt"];
         _code = await BrowserFingerService.GetFingerCodeAsync() ?? "BootstrapBlazor";
         _currentCount = Cache.GetOrAdd(_code, _ => TotalCount);
         _isDisabled = _currentCount < 1;
@@ -126,8 +112,11 @@ public partial class Images
             var imageTask = ImageService.GenerateImageAsync(prompt);
             while (!imageTask.IsCompleted)
             {
-                await Task.WhenAny(imageTask, Task.Delay(TimeSpan.FromSeconds(1)));
-                if (!imageTask.IsCompleted)
+                try
+                {
+                    await imageTask.WaitAsync(TimeSpan.FromSeconds(1));
+                }
+                catch (TimeoutException)
                 {
                     _timer = FormatElapsed(stopwatch.Elapsed);
                     await InvokeAsync(StateHasChanged);
