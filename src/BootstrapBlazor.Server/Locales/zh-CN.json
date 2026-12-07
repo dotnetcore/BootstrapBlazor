@@ -930,7 +930,7 @@
     "Error": "图片生成失败。请检查模型部署和服务配置，并查看服务器日志了解详情。",
     "Generate": "生成图片",
     "ImageAlt": "AI 生成的图片",
-    "Introduction": "使用已配置的 <code>IAzureOpenAIImageService</code> 生成图片。",
+    "Introduction": "使用已配置的 <code>IAzureOpenAIImageService</code> 生成图片。连接的服务器位于美国东部，生成可能需要较长时间，预计约 2 分钟，请耐心等待。",
     "ModerationBlocked": "图片请求被内容审核策略拦截，请修改提示词后重试。",
     "OperationNotSupported": "当前部署不支持图片生成，请检查模型部署配置。",
     "PromptRequired": "请输入图片描述。",
