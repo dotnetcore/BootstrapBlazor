@@ -5,7 +5,7 @@
 
 using System.Collections.Concurrent;
 
-namespace BootstrapBlazor.Server.Components.Pages;
+namespace BootstrapBlazor.Server.Components.Samples.AzureOpenAI;
 
 /// <summary>
 /// AI 聊天示例
@@ -14,7 +14,7 @@ public partial class Chats
 {
     [Inject]
     [NotNull]
-    private IAzureOpenAIService? OpenAIService { get; set; }
+    private IAzureOpenAIChatService? ChatService { get; set; }
 
     [Inject]
     [NotNull]
@@ -28,7 +28,11 @@ public partial class Chats
     [NotNull]
     private IBrowserFingerService? BrowserFingerService { get; set; }
 
-    private string? Context { get; set; }
+    [Inject]
+    [NotNull]
+    private IConfiguration? Configuration { get; set; }
+
+    private string? _context;
 
     private List<AzureOpenAIChatMessage> Messages { get; } = [];
 
@@ -41,6 +45,21 @@ public partial class Chats
     private string? _code;
     private int _currentCount;
     private bool _isDisabled;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        _context = Localizer["ChatDefaultPrompt"];
+        var option = Configuration.GetSection("Chat:AzureOpenAIOption").Get<AzureOpenAIOption>();
+        if (option != null)
+        {
+            ChatService.SetOption(option);
+        }
+    }
 
     /// <summary>
     /// <inheritdoc/>
@@ -76,16 +95,17 @@ public partial class Chats
 
     private async Task GetCompletionsAsync()
     {
-        Context = Context?.TrimEnd('\n') ?? string.Empty;
-        if (!string.IsNullOrEmpty(Context))
+        _context = _context?.TrimEnd('\n') ?? string.Empty;
+        if (!string.IsNullOrEmpty(_context))
         {
-            var context = Context;
-            Context = string.Empty;
+            var context = _context;
+            _context = string.Empty;
             Messages.Add(new AzureOpenAIChatMessage() { Role = ChatRole.User, Content = context });
+            var chatContext = string.Join(Environment.NewLine, Messages.Select(message => $"{message.Role}: {message.Content}"));
             var msg = new AzureOpenAIChatMessage()
             {
                 Role = ChatRole.Assistant,
-                Content = "Thinking ..."
+                Content = Localizer["ChatThinking"]
             };
             Messages.Add(msg);
             await Task.Yield();
@@ -93,7 +113,7 @@ public partial class Chats
             try
             {
                 bool first = true;
-                await foreach (var chatMessage in OpenAIService.GetChatCompletionsStreamingAsync(context))
+                await foreach (var chatMessage in ChatService.GetChatCompletionsStreamingAsync(chatContext))
                 {
                     if (first)
                     {
@@ -142,8 +162,8 @@ public partial class Chats
 
     private void CreateNewTopic()
     {
-        Context = null;
-        OpenAIService.CreateNewTopic();
+        _context = null;
+        ChatService.CreateNewTopic();
         Messages.Clear();
     }
 }

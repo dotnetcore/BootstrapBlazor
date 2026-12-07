@@ -631,6 +631,11 @@ internal static class MenusLocalizerExtensions
                 },
                 new()
                 {
+                    Text = Localizer["AzureOpenAIImage"],
+                    Url = "ai-image"
+                },
+                new()
+                {
                     Text = Localizer["Badge"],
                     Url = "badge"
                 },

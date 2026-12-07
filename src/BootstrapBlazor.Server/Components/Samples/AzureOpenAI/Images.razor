@@ -1,0 +1,45 @@
+@page "/ai-image"
+@inherits WebSiteModuleComponentBase
+
+<h3>@Localizer["Title"]</h3>
+<h4>@Localizer["Description"]</h4>
+
+<HeadContent>
+    <style>
+        .bb-ad {
+            display: none;
+        }
+    </style>
+</HeadContent>
+
+<DemoBlock Title="@Localizer["Title"]" Introduction="@Localizer["Introduction"]" Name="Normal" ShowCode="false">
+    <div class="mb-3 p-3 border rounded shadow-sm bg-body">
+        <div class="ai-image-info mb-1">@((MarkupString)string.Format(Localizer["Remaining"].Value, _currentCount, TotalCount)) <b class="ms-2 text-info">@_timer</b></div>
+        <div class="ai-image-prompt d-flex gap-2">
+            <Textarea Id="@Id" @bind-Value="@_prompt" rows="3" IsDisabled="@_isGenerating"></Textarea>
+            <div class="ai-image-prompt-buttons d-flex flex-column gap-2">
+                <Button Icon="fa-regular fa-paper-plane" Color="Color.Primary" OnClick="GenerateAsync" IsAsync="true" IsDisabled="@(_isDisabled || _isGenerating)" IsKeepDisabled="@_isDisabled" aria-label="@Localizer["Generate"]"></Button>
+                <Button Icon="fa-solid fa-xmark" Color="Color.Danger" OnClick="ClearPrompt" IsDisabled="@_isGenerating" aria-label="@Localizer["Clear"]"></Button>
+            </div>
+        </div>
+    </div>
+    @if (ErrorMessage is not null)
+    {
+        <div class="alert alert-danger" role="alert">@ErrorMessage</div>
+    }
+    @if (ImageSources.Count > 0)
+    {
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-3">
+            @for (var index = 0; index < ImageSources.Count; index++)
+            {
+                var imageSource = ImageSources[index];
+                <div class="col">
+                    <ImageViewer Url="@imageSource" Alt="@Localizer["ImageAlt"]" PreviewList="@ImageSources" PreviewIndex="@index" class="w-100 rounded overflow-hidden" />
+                    <div class="mt-2 text-center">
+                        <Button Text="@Localizer["Download"]" Icon="fa-solid fa-download" Color="Color.Primary" OnClick="@(() => DownloadAsync(imageSource))" IsAsync="true" IsDisabled="@_isGenerating"></Button>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</DemoBlock>

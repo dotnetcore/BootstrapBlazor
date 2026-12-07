@@ -1,8 +1,8 @@
-﻿@page "/ai-chat"
+@page "/ai-chat"
 @using Azure.AI.OpenAI
 @inherits WebSiteModuleComponentBase
 @inject IOptions<WebsiteOptions> WebsiteOption
-@attribute [JSModuleAutoLoader("Pages/Chats.razor.js")]
+@attribute [JSModuleAutoLoader("Samples/AzureOpenAI/Chats.razor.js")]
 
 <h3>@Localizer["ChatsTitle"]</h3>
 
@@ -26,8 +26,8 @@
                     <i class="fa-solid fa-robot"></i>
                 </div>
                 <div class="chat-welcome-body">
-                    <div class="chat-welcome-title">Start chatting</div>
-                    <div class="chat-welcome-content">Test your assistant by sending queries below. Then adjust your assistant setup to improve the assistant's responses.</div>
+                    <div class="chat-welcome-title">@Localizer["ChatWelcomeTitle"]</div>
+                    <div class="chat-welcome-content">@Localizer["ChatWelcomeContent"]</div>
                 </div>
             </div>
         }
@@ -49,7 +49,7 @@
                     <MarkdownContent Content="@message.Content"></MarkdownContent>
                     @if (message.Role == ChatRole.Assistant)
                     {
-                        <div class="msg-desc">AI-generated content may be incorrect</div>
+                        <div class="msg-desc">@Localizer["ChatDisclaimer"]</div>
                     }
                 </div>
             </div>
@@ -58,7 +58,7 @@
     <div class="chat-footer">
         <label class="chat-info">@((MarkupString)Localizer["ChatInfo", _currentCount, TotalCount].Value)</label>
         <div class="d-flex">
-            <Textarea Id="@Id" class="chat-footer-tx" rows="3" @bind-Value="@Context" PlaceHolder="Type user query here. (Shift + Enter for new line)"></Textarea>
+            <Textarea Id="@Id" class="chat-footer-tx" rows="3" @bind-Value="@_context" PlaceHolder="@Localizer["ChatPlaceholder"]"></Textarea>
             <div class="chat-buttons">
                 <Button Icon="fa-regular fa-paper-plane" Color="Color.Primary" OnClick="GetCompletionsAsync" IsDisabled="_isDisabled" IsAsync="true" class="btn-send"></Button>
                 <Button Icon="fa-solid fa-xmark" Color="Color.Danger" OnClick="CreateNewTopic" IsDisabled="_isDisabled" class="btn-clear"></Button>
