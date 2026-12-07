@@ -36,18 +36,18 @@
     z-index: 11;
 }
 
+.tabs-coms-header ::deep .bb-img {
+    display: inline-block;
+    height: 21px;
+    margin-bottom: 0.75rem;
+}
+
 ::deep :is(.code-razor, .code-cs) pre {
     max-height: unset;
 }
 
 ::deep .bb-icon {
     display: none;
-}
-
-::deep .bb-img {
-    display: inline-block;
-    height: 21px;
-    margin-bottom: 0.75rem;
 }
 
 @media (min-width: 576px) {
