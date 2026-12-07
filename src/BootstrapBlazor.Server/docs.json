@@ -1,5 +1,7 @@
 {
   "src": {
+    "ai-chat": "AzureOpenAI\\Chats",
+    "ai-image": "AzureOpenAI\\Images",
     "ajax": "Ajaxs",
     "alert": "Alerts",
     "anchor-link": "AnchorLinks",
