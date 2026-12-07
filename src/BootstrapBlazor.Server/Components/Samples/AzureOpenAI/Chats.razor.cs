@@ -49,26 +49,12 @@ public partial class Chats
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    protected override void OnInitialized()
-    {
-        base.OnInitialized();
-
-        _context = Localizer["ChatDefaultPrompt"];
-        var option = Configuration.GetSection("Chat:AzureOpenAIOption").Get<AzureOpenAIOption>();
-        if (option != null)
-        {
-            ChatService.SetOption(option);
-        }
-    }
-
-    /// <summary>
-    /// <inheritdoc/>
-    /// </summary>
     /// <returns></returns>
     protected override async Task OnInitializedAsync()
     {
         await base.OnInitializedAsync();
 
+        _context = Localizer["ChatDefaultPrompt"];
         _code = await GetFingerCodeAsync();
         _currentCount = Cache.GetOrAdd(_code, key => TotalCount);
         _isDisabled = _currentCount < 1;
