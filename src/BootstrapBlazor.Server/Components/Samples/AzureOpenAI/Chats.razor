@@ -44,7 +44,13 @@
                     }
                 </div>
                 <div class="msg-body">
-                    <div class="msg-time">@message.Time.ToString("HH:mm:ss")</div>
+                    <div class="msg-time">
+                        @message.Time.ToString("HH:mm:ss")
+                        @if (message == _timerMessage && _timer is not null)
+                        {
+                            <b class="ms-2 text-info">@_timer</b>
+                        }
+                    </div>
                     <MarkdownContent Content="@message.Content"></MarkdownContent>
                     @if (message.Role == ChatRole.Assistant)
                     {

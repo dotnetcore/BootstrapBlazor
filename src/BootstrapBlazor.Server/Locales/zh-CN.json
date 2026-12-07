@@ -917,7 +917,8 @@
     "ChatThinking": "思考中……",
     "ChatUserTitle": "聊天场景",
     "ChatWelcomeContent": "在下方输入问题来体验助手，然后调整助手设置以改善回复。",
-    "ChatWelcomeTitle": "开始聊天"
+    "ChatWelcomeTitle": "开始聊天",
+    "ElapsedTime": "已用时间：{0}"
   },
   "BootstrapBlazor.Server.Components.Samples.AzureOpenAI.Images": {
     "Clear": "清空图片描述",
