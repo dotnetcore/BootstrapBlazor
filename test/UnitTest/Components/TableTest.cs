@@ -134,7 +134,7 @@ public class TableTest : BootstrapBlazorTestBase
                 {
                     pb.Add(a => a.ItemsChanged, EventCallback.Factory.Create<IEnumerable<Foo>>(this, rows =>
                     {
-                        items = rows.ToList();
+                        items = [.. rows];
                     }));
                 }
                 pb.Add(a => a.EditMode, EditMode.InCell);
@@ -224,7 +224,7 @@ public class TableTest : BootstrapBlazorTestBase
             pb.AddChildContent<MockTable>(pb =>
             {
                 pb.Add(a => a.Items, items);
-                pb.Add(a => a.ItemsChanged, EventCallback.Factory.Create<IEnumerable<Foo>>(this, rows => items = rows.ToList()));
+                pb.Add(a => a.ItemsChanged, EventCallback.Factory.Create<IEnumerable<Foo>>(this, rows => items = [.. rows]));
                 pb.Add(a => a.EditMode, EditMode.InCell);
                 pb.Add(a => a.RenderMode, TableRenderMode.Table);
                 pb.Add(a => a.ShowExtendButtons, true);
@@ -630,8 +630,8 @@ public class TableTest : BootstrapBlazorTestBase
                     builder.AddAttribute(3, nameof(ITableColumn.Searchable), true);
                     builder.AddAttribute(4, nameof(ITableColumn.Lookup), new List<SelectedItem>()
                     {
-                        new SelectedItem("", "全部"),
-                        new SelectedItem("1", "中学"),
+                        new("", "全部"),
+                        new("1", "中学"),
                     });
                     builder.CloseComponent();
 
@@ -946,9 +946,9 @@ public class TableTest : BootstrapBlazorTestBase
                 {
                     var index = 0;
                     builder.OpenComponent<TableColumn<Foo, string>>(index++);
-                    builder.AddAttribute(index++, nameof(TableColumn<Foo, string>.Field), foo.Name);
-                    builder.AddAttribute(index++, nameof(TableColumn<Foo, string>.FieldExpression), foo.GenerateValueExpression());
-                    builder.AddAttribute(index++, nameof(TableColumn<Foo, string>.Filterable), true);
+                    builder.AddAttribute(index++, nameof(TableColumn<,>.Field), foo.Name);
+                    builder.AddAttribute(index++, nameof(TableColumn<,>.FieldExpression), foo.GenerateValueExpression());
+                    builder.AddAttribute(index++, nameof(TableColumn<,>.Filterable), true);
                     builder.CloseComponent();
                 }));
             });
@@ -9557,8 +9557,10 @@ public class TableTest : BootstrapBlazorTestBase
     [InlineData(false)]
     public void ReloadColumnWidth_Ok(bool fixedHeader)
     {
-        var state = new TableColumnClientStatus();
-        state.TableWidth = 220;
+        var state = new TableColumnClientStatus
+        {
+            TableWidth = 220
+        };
         state.Columns.Add(new TableColumnState() { Name = nameof(Foo.Name), Visible = true, Width = 100, DisplayName = "Name-Display" });
         state.Columns.Add(new TableColumnState() { Name = nameof(Foo.Address), Visible = true, Width = 120, DisplayName = "Address-Display" });
 
@@ -10118,6 +10120,62 @@ public class TableTest : BootstrapBlazorTestBase
             pb.Add(a => a.RenderMode, TableRenderMode.Table);
             pb.Add(a => a.Items, Foo.GenerateFoo(localizer));
         });
+    }
+
+    [Theory]
+    [InlineData(TableRenderMode.Table)]
+    [InlineData(TableRenderMode.CardView)]
+    public void Table_RowKey_Ok(TableRenderMode mode)
+    {
+        var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
+        var items = Foo.GenerateFoo(localizer, 3);
+        var cut = Context.Render<Table<Foo>>(pb =>
+        {
+            pb.Add(a => a.TableColumns, foo => builder =>
+            {
+                builder.OpenComponent<TableColumn<Foo, string>>(0);
+                builder.AddAttribute(1, "Field", "Name");
+                builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, "Name", typeof(string)));
+                builder.CloseComponent();
+            });
+            pb.Add(a => a.RenderMode, mode);
+            pb.Add(a => a.Items, items);
+        });
+
+        Dictionary<string, DynamicElement> GetRows()
+        {
+            var rowComponents = cut.FindComponents<DynamicElement>()
+                .Where(component => mode == TableRenderMode.Table
+                    ? component.Instance.TagName == "tr"
+                    : component.Instance.AdditionalAttributes?["class"]?.ToString()?.Contains("table-row") == true)
+                .ToList();
+
+            // 找到当前所有行组件，并以行组件中唯一的单元格文本内容作为键，行组件实例作为值，构建一个字典返回
+            return rowComponents.ToDictionary(row => Assert.Single(row.FindAll(".table-cell")).TextContent.Trim(), row => row.Instance);
+        }
+
+        var rows = GetRows();
+        Assert.Equal(3, rows.Count);
+
+        var insertRow = Foo.Generate(localizer);
+        insertRow.Name = "InsertedRow";
+        var newItems = items.ToList();
+        newItems.Insert(1, insertRow);
+        cut.Render(pb => pb.Add(a => a.Items, newItems));
+
+        // 中间插入数据后，已有行组件不能被复用到其它数据行上
+        var newRows = GetRows();
+        Assert.Equal(4, newRows.Count);
+        Assert.Contains(newRows.Keys, key => key.Contains("InsertedRow"));
+        foreach (var (name, instance) in rows)
+        {
+            // 由于表格内部有 Key 所以第二行后面的数据都是新建的，不是复用的
+            var current = newRows.FirstOrDefault(row => ReferenceEquals(row.Value, instance));
+            if (current.Key != null)
+            {
+                Assert.Equal(name, current.Key);
+            }
+        }
     }
 
     [Theory]
