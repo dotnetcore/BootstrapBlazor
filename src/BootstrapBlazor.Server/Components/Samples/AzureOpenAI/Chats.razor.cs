@@ -48,6 +48,8 @@ public partial class Chats
     private bool _isDisabled;
     private string? _timer;
     private AzureOpenAIChatMessage? _timerMessage;
+    private CancellationTokenSource? _cts;
+    private bool _disposed;
 
     /// <summary>
     /// <inheritdoc/>
@@ -99,7 +101,9 @@ public partial class Chats
             Messages.Add(msg);
 
             var stopwatch = Stopwatch.StartNew();
-            using var cts = new CancellationTokenSource();
+            _cts?.Dispose();
+            var cts = new CancellationTokenSource();
+            _cts = cts;
             _timerMessage = msg;
             _timer = FormatElapsed(stopwatch.Elapsed);
             var timerTask = UpdateTimerAsync(stopwatch, cts.Token);
@@ -108,7 +112,7 @@ public partial class Chats
             try
             {
                 bool first = true;
-                await foreach (var chatMessage in ChatService.GetChatCompletionsStreamingAsync(chatContext))
+                await foreach (var chatMessage in ChatService.GetChatCompletionsStreamingAsync(chatContext, cts.Token))
                 {
                     if (first)
                     {
@@ -116,13 +120,16 @@ public partial class Chats
                         msg.Content = string.Empty;
                     }
 
-                    await Task.Delay(50);
+                    await Task.Delay(50, cts.Token);
                     if (!string.IsNullOrEmpty(chatMessage.Content))
                     {
                         msg.Content += chatMessage.Content;
                         await InvokeAsync(StateHasChanged);
                     }
                 }
+            }
+            catch (OperationCanceledException) when (cts.IsCancellationRequested)
+            {
             }
             catch (Exception ex)
             {
@@ -135,7 +142,20 @@ public partial class Chats
                 cts.Cancel();
                 await timerTask;
                 _timer = FormatElapsed(stopwatch.Elapsed);
-                await InvokeAsync(StateHasChanged);
+                if (_cts == cts)
+                {
+                    _cts = null;
+                }
+                cts.Dispose();
+                if (!_disposed)
+                {
+                    await InvokeAsync(StateHasChanged);
+                }
+            }
+
+            if (_disposed)
+            {
+                return;
             }
 
             _ = Task.Run(async () =>
@@ -187,5 +207,20 @@ public partial class Chats
         Messages.Clear();
         _timerMessage = null;
         _timer = null;
+    }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    /// <param name="disposing"></param>
+    protected override async ValueTask DisposeAsync(bool disposing)
+    {
+        if (disposing)
+        {
+            _disposed = true;
+            _cts?.Cancel();
+        }
+
+        await base.DisposeAsync(disposing);
     }
 }

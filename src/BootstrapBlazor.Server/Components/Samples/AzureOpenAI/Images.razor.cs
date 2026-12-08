@@ -51,6 +51,8 @@ public partial class Images
     private bool _isDisabled;
     private bool _isGenerating;
     private string? _timer;
+    private CancellationTokenSource? _cts;
+    private bool _disposed;
 
     /// <summary>
     /// <inheritdoc/>
@@ -106,20 +108,26 @@ public partial class Images
         var stopwatch = Stopwatch.StartNew();
         _timer = FormatElapsed(stopwatch.Elapsed);
         ErrorMessage = null;
+        _cts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _cts = cts;
         try
         {
             Logger.LogInformation("Starting Azure OpenAI image generation");
-            var imageTask = ImageService.GenerateImageAsync(prompt);
+            var imageTask = ImageService.GenerateImageAsync(prompt, cts.Token);
             while (!imageTask.IsCompleted)
             {
                 try
                 {
-                    await imageTask.WaitAsync(TimeSpan.FromSeconds(1));
+                    await imageTask.WaitAsync(TimeSpan.FromSeconds(1), cts.Token);
                 }
                 catch (TimeoutException)
                 {
                     _timer = FormatElapsed(stopwatch.Elapsed);
-                    await InvokeAsync(StateHasChanged);
+                    if (!_disposed)
+                    {
+                        await InvokeAsync(StateHasChanged);
+                    }
                 }
             }
             var image = await imageTask;
@@ -137,6 +145,11 @@ public partial class Images
                 throw new InvalidOperationException("Azure OpenAI returned no usable image.");
             }
             ImageSources.Add(imageSource);
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
+        {
+            _currentCount = Cache.AddOrUpdate(_code, _ => 1, (_, count) => Math.Min(TotalCount, count + 1));
+            _isDisabled = _currentCount < 1;
         }
         catch (Exception ex)
         {
@@ -156,6 +169,11 @@ public partial class Images
         {
             _isGenerating = false;
             _timer = FormatElapsed(stopwatch.Elapsed);
+            if (_cts == cts)
+            {
+                _cts = null;
+            }
+            cts.Dispose();
         }
     }
 
@@ -194,5 +212,20 @@ public partial class Images
             Logger.LogError(ex, "Azure OpenAI image download failed");
             ErrorMessage = Localizer["DownloadError"];
         }
+    }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    /// <param name="disposing"></param>
+    protected override async ValueTask DisposeAsync(bool disposing)
+    {
+        if (disposing)
+        {
+            _disposed = true;
+            _cts?.Cancel();
+        }
+
+        await base.DisposeAsync(disposing);
     }
 }
