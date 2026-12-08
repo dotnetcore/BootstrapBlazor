@@ -1642,6 +1642,17 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
 
         // 计算实际宽度
         var width = _tableColumnStateCache.TableWidth;
+        if (_tableColumnStates.Any(col => col.Visible && col.Width is not > 0))
+        {
+            var minColumnWidth = Math.Max(0, ColumnMinWidth ?? Options.CurrentValue.TableSettings.ColumnMinWidth);
+            var minWidth = _tableColumnStates.Where(col => col.Visible).Sum(col => col.Width is > 0 ? col.Width.Value : minColumnWidth);
+            if (IsMultipleSelect) minWidth += MultiColumnWidth;
+            if (ShowLineNo) minWidth += LineNoColumnWidth;
+            if (ShowDetails()) minWidth += DetailColumnWidth;
+            if (ShowExtendButtons) minWidth += ExtendButtonColumnWidth;
+            if (IsFixedHeader) minWidth += ActualScrollWidth;
+            width = Math.Max(width, minWidth);
+        }
         var tableWidth = hasHeader ? width : width - ActualScrollWidth;
 
         return $"width: {tableWidth}px;";
