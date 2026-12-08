@@ -10150,7 +10150,7 @@ public class TableTest : BootstrapBlazorTestBase
                     : component.Instance.AdditionalAttributes?["class"]?.ToString()?.Contains("table-row") == true)
                 .ToList();
 
-            // 使用 FindAll 避免行结构异常时抛出 ElementNotFoundException，统一以断言失败呈现
+            // 找到当前所有行组件，并以行组件中唯一的单元格文本内容作为键，行组件实例作为值，构建一个字典返回
             return rowComponents.ToDictionary(row => Assert.Single(row.FindAll(".table-cell")).TextContent.Trim(), row => row.Instance);
         }
 
