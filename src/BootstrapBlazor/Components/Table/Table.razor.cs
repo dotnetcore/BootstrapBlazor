@@ -557,9 +557,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     private TableColumnClientStatus _tableColumnStateCache = new();
     private BreakPoint _screenSize;
     private string? _clientTableName;
-    private ColumnLayout[]? _lastColumnLayout;
     private bool _lastIsPopoverToolbarDropdownButtonValue;
-    private bool _reloadColumnStates;
     private bool _resetTable;
     private bool _resetColumnListPopover;
     private bool _resetColumns;
@@ -567,18 +565,6 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     private bool _updateSortTooltip;
     private bool _shouldScrollTop;
     private bool _invoke;
-
-    private readonly record struct ColumnLayout(
-        string Name,
-        string? Text,
-        int? Width,
-        string? HeaderStyle,
-        string? HeaderClass,
-        string? HeaderCellClass,
-        string? HeaderWrapperClass,
-        bool ShowHeaderTooltip,
-        bool ShowCopyColumn,
-        bool HasHeaderTemplate);
 
     private async Task OnBreakPointChanged(BreakPoint size)
     {
@@ -1231,15 +1217,6 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
             return;
         }
 
-        if (_reloadColumnStates)
-        {
-            _reloadColumnStates = false;
-            _tableColumnStateCache = new();
-            await LoadTableColumnStates();
-            StateHasChanged();
-            return;
-        }
-
         if (_invoke)
         {
             var resetColumnListPopover = _resetColumnListPopover;
@@ -1379,9 +1356,9 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         if (_clientTableName != ClientTableName)
         {
             _clientTableName = ClientTableName;
-            _reloadColumnStates = true;
             _resetTable = true;
             _invoke = true;
+            return;
         }
 
         // 检查 ColumnList 显示状态是否改变如果改变重置 ColumnList 渲染模式
@@ -1484,11 +1461,10 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
 
     private async Task LoadTableColumnStates()
     {
-        var tableName = ClientTableName;
-        if (!string.IsNullOrEmpty(tableName))
+        if (!string.IsNullOrEmpty(ClientTableName))
         {
-            var state = await InvokeAsync<TableColumnClientStatus>("getColumnStates", tableName);
-            if (state != null && ClientTableName == tableName)
+            var state = await InvokeAsync<TableColumnClientStatus>("getColumnStates", ClientTableName);
+            if (state != null)
             {
                 _tableColumnStateCache = state;
             }
@@ -1496,11 +1472,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         else if (OnLoadTableColumnClientStatus != null)
         {
             // 恢复持久化列状态配置
-            var state = await OnLoadTableColumnClientStatus();
-            if (ClientTableName == tableName)
-            {
-                _tableColumnStateCache = state;
-            }
+            _tableColumnStateCache = await OnLoadTableColumnClientStatus();
         }
     }
 
@@ -1614,22 +1586,6 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
 
     private async Task OnTableRenderAsync(bool firstRender)
     {
-        ColumnLayout[] columnLayout = DynamicContext == null ? [] : _tableColumnStates.Where(state => state.Visible)
-            .Zip(GetVisibleColumns(), (state, col) => new ColumnLayout(
-                state.Name,
-                col.GetDisplayName(),
-                state.Width,
-                GetHeaderStyleString(col, ActualScrollWidth),
-                GetHeaderClassString(col),
-                GetHeaderCellClassString(col),
-                GetHeaderWrapperClassString(col),
-                col.ShowHeaderTooltip,
-                col.GetShowCopyColumn(),
-                col.HeaderTemplate != null))
-            .ToArray();
-        var columnsChanged = _lastColumnLayout != null && !_lastColumnLayout.SequenceEqual(columnLayout);
-        _lastColumnLayout = columnLayout;
-
         if (firstRender)
         {
             await InvokeVoidAsync("init", Id, Interop, new
@@ -1670,15 +1626,6 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
                 EnableKeyboardNavigationCell
             });
         }
-        else if (columnsChanged)
-        {
-            await InvokeVoidAsync("updateTableState", Id, new
-            {
-                TableName = ClientTableName,
-                ColumnStates = _tableColumnStates,
-                ResetTable = true
-            });
-        }
 
         if (OnAfterRenderCallback != null)
         {
@@ -1695,6 +1642,17 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
 
         // 计算实际宽度
         var width = _tableColumnStateCache.TableWidth;
+        if (_tableColumnStates.Any(col => col.Visible && col.Width is not > 0))
+        {
+            var minColumnWidth = Math.Max(0, ColumnMinWidth ?? Options.CurrentValue.TableSettings.ColumnMinWidth);
+            var minWidth = _tableColumnStates.Where(col => col.Visible).Sum(col => col.Width is > 0 ? col.Width.Value : minColumnWidth);
+            if (IsMultipleSelect) minWidth += MultiColumnWidth;
+            if (ShowLineNo) minWidth += LineNoColumnWidth;
+            if (ShowDetails()) minWidth += DetailColumnWidth;
+            if (ShowExtendButtons) minWidth += ExtendButtonColumnWidth;
+            if (IsFixedHeader) minWidth += ActualScrollWidth;
+            width = Math.Max(width, minWidth);
+        }
         var tableWidth = hasHeader ? width : width - ActualScrollWidth;
 
         return $"width: {tableWidth}px;";
