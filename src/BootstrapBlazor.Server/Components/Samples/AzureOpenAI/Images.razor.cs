@@ -23,6 +23,9 @@ public partial class Images
     private IAzureOpenAIImageService? ImageService { get; set; }
 
     [Inject, NotNull]
+    private IAzureMaiImageService? MaiService { get; set; }
+
+    [Inject, NotNull]
     private IConfiguration? Configuration { get; set; }
 
     [Inject, NotNull]
@@ -38,6 +41,10 @@ public partial class Images
     private ToastService? ToastService { get; set; }
 
     private string _prompt = string.Empty;
+
+    private string _imageProvider = "AzureOpenAIImage";
+
+    private List<SelectedItem> _imageProviders = [];
 
     private List<string> ImageSources { get; } = [];
 
@@ -62,6 +69,11 @@ public partial class Images
         await base.OnInitializedAsync();
 
         _prompt = Localizer["DefaultPrompt"];
+        _imageProviders =
+        [
+            new("AzureOpenAIImage", "MAI-Image-2.7-Flash"),
+            new("AzureMaiImage", "gpt-image-2.5-flare")
+        ];
         _code = await BrowserFingerService.GetFingerCodeAsync() ?? "BootstrapBlazor";
         _currentCount = Cache.GetOrAdd(_code, _ => TotalCount);
         _isDisabled = _currentCount < 1;
@@ -113,8 +125,13 @@ public partial class Images
         _cts = cts;
         try
         {
-            Logger.LogInformation("Starting Azure OpenAI image generation");
-            var imageTask = ImageService.GenerateImageAsync(prompt, cts.Token);
+            Logger.LogInformation("Starting image generation with {ImageProvider}", _imageProvider);
+            var imageTask = _imageProvider switch
+            {
+                "AzureOpenAIImage" => ImageService.GenerateImageAsync(prompt, cts.Token),
+                "AzureMaiImage" => MaiService.GenerateImageAsync(prompt, cts.Token),
+                _ => throw new InvalidOperationException($"Unknown image provider: {_imageProvider}")
+            };
             while (!imageTask.IsCompleted)
             {
                 try
@@ -142,7 +159,7 @@ public partial class Images
             }
             else
             {
-                throw new InvalidOperationException("Azure OpenAI returned no usable image.");
+                throw new InvalidOperationException($"{_imageProvider} returned no usable image.");
             }
             ImageSources.Add(imageSource);
         }
@@ -155,7 +172,7 @@ public partial class Images
         {
             _currentCount = Cache.AddOrUpdate(_code, _ => 1, (_, count) => Math.Min(TotalCount, count + 1));
             _isDisabled = _currentCount < 1;
-            Logger.LogError(ex, "Azure OpenAI image generation failed");
+            Logger.LogError(ex, "Image generation failed with {ImageProvider}", _imageProvider);
             if (ex is ClientResultException clientEx && clientEx.Status == 400)
             {
                 await Handle400Exception(clientEx);

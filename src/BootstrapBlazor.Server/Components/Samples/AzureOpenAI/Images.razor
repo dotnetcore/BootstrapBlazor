@@ -14,6 +14,9 @@
 
 <DemoBlock Title="@Localizer["Title"]" Introduction="@Localizer["Introduction"]" Name="Normal" ShowCode="false">
     <div class="mb-3 p-3 border rounded shadow-sm bg-body">
+        <div class="mb-3">
+            <RadioList @bind-Value="@_imageProvider" Items="@_imageProviders" ShowLabel="true" DisplayText="@Localizer["ImageProvider"]" IsDisabled="@_isGenerating"></RadioList>
+        </div>
         <div class="ai-image-info mb-1">@((MarkupString)string.Format(Localizer["Remaining"].Value, _currentCount, TotalCount)) <b class="ms-2 text-info">@_timer</b></div>
         <div class="ai-image-prompt d-flex gap-2">
             <Textarea Id="@Id" @bind-Value="@_prompt" rows="3" IsDisabled="@_isGenerating"></Textarea>
