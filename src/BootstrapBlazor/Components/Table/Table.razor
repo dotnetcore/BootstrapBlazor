@@ -445,7 +445,7 @@
         </thead>;
 
     RenderFragment<TItem> RenderRow => item =>
-        @<DynamicElement @key="GetKeyByITem(item)" TagName="tr"
+        @<DynamicElement @key="item" TagName="tr"
                          class="@GetRowClassString(item)" style="@GetRowStyleString(item)"
                          TriggerContextMenu="@CanTriggerContextMenu" OnContextMenu="e => OnContextMenu(e, item)"
                          TriggerTouchStart="true" OnTouchStart="e => OnTouchStart(e, item)"
@@ -1062,7 +1062,7 @@
         </div>;
 
     RenderFragment<TItem> RenderCardViewRow => item =>
-        @<DynamicElement @key="GetKeyByITem(item)"
+        @<DynamicElement @key="item"
                          class="@GetRowClassString(item, "table-row")" style="@GetRowStyleString(item)"
                          TriggerContextMenu="@CanTriggerContextMenu"
                          OnContextMenu="e => OnContextMenu(e, item)"
