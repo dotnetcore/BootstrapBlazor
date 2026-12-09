@@ -159,6 +159,7 @@
     "UpdateTooltip": "View update log"
   },
   "BootstrapBlazor.Server.Components.Layout.NavMenu": {
+    "AIService": "AI Services",
     "Affix": "Affix",
     "Ajax": "Ajax",
     "Alert": "Alert",
@@ -1038,6 +1039,8 @@
     "SubTitle": "This component scans the bar code by calling the camera to obtain the bar code content bar code/QR code"
   },
   "BootstrapBlazor.Server.Components.Samples.Blocks": {
+    "AuthorizateDiv1": "I am the contents of the component of the <code>CondtionBlock</code>, and the current logged-in user: <code>{0}</code>",
+    "AuthorizateDiv2": "I am the contents of the <code>AuthorizeView</code> component and the current logged-in user: <code>{0}</code>",
     "AuthorizateDiv3": "I am the contents of the <code>AuthorizeView</code> component and are not currently logged in",
     "AuthorizateIntro": "This example simulates a user logging in to control whether the content <code>Block</code> is displayed, which is easier to use than <code>AuthorizeView</code>",
     "AuthorizateTitle": "Judging by permissions",
@@ -1058,6 +1061,7 @@
     "TemplateTitle": "Template",
     "Tips": "By setting different <code>Name</code> as a resource, combined with the authorization system to authorize this resource can be achieved to any element of the Web page permission control",
     "Title": "Block",
+    "UsersDiv1": "The current user <code>{0}</code> allows you to see this content",
     "UsersIntro": "By setting <code>Users</code> controls the display, which is displayed when the currently logged-in user is a preset user",
     "UsersTitle": "Pre-set the user"
   },
@@ -1075,6 +1079,8 @@
     "BluetoothIntro": "Provides methods to query Bluetooth availability and request access to devices",
     "BluetoothReadValueText": "ReadValue",
     "BluetoothRequestText": "Scan",
+    "BluetoothStartText": "Start notifications",
+    "BluetoothStopText": "Stop notifications",
     "BluetoothTipsLi1": "This feature is available only in secure contexts (HTTPS)",
     "BluetoothTipsLi2": "This is an experimental technology Check the <a href=\"https://developer.mozilla.org/en-US/docs/Web/API/Bluetooth#browser_compatibility\" target=\"_blank\">Browser compatibility table</a> carefully before using this in production",
     "BluetoothTipsTitle": "Note: The <code>IBluetoothDevice</code> interface instance inherits <code>IAsyncDisposable</code>. When switching routes, you need to release its resources by calling its <code>DisposeAsync</code>.",
@@ -1434,6 +1440,7 @@
     "EnumTip": "When <code>CheckboxList</code> binds an enumeration set, <code>Items</code> does not need to be specified, <code>Items</code> will be automatically set to all values in the enumeration. If you need to bind some values, please provide the enumeration set <code>Items</code>",
     "EnumTitle": "Bidirectional binding enumeration",
     "Foo": "Pat,Argo",
+    "Foo.BindValue": "BindValue",
     "Header": "common",
     "IsButtonIntro": "Set <code>IsButton=\"true\"</code> to change the checkbox style to a button style",
     "IsButtonTitle": "Button CheckboxList",
@@ -1455,6 +1462,7 @@
     "NormalTips3": "Get the changed item instance through the <code>onSelectedChanged</code> callback method",
     "NormalTips4": "Enable label tooltip by <code>ShowLabelTooltip=\"true\"</code>",
     "NormalTitle": "Basic usage",
+    "OnMaxSelectedCountExceedContent": "You can select at most {0} items",
     "OnMaxSelectedCountExceedTitle": "Maximum Info",
     "ShowLabelIntro": "Binding values are collections",
     "ShowLabelTip": "<code>TValue</code> is set to <code>IEnumerable&lt;int&gt;</code> generic collection, the <Code>ValueField</Code> specified field of the bound collection must be consistent with the generic type",
@@ -1564,7 +1572,9 @@
     "Title": "Get client connection information"
   },
   "BootstrapBlazor.Server.Components.Samples.Clipboards": {
+    "ClipboardGetTextMessage": "Read clipboard text content: {0}",
     "ClipboardIntro": "Clipboard service! Please note that it can only be run under <code>HTTPS</code> secure connections or used in the localhost development environment.",
+    "ClipboardMessage": "Text content: {0}, copied to clipboard",
     "ClipboardTitle": "ClipboardService"
   },
   "BootstrapBlazor.Server.Components.Samples.ClockPickers": {
@@ -1752,6 +1762,7 @@
   "BootstrapBlazor.Server.Components.Samples.CountButtons": {
     "BaseUsageIntro": "Set the countdown time through the <code>Count</code> parameter value, which defaults to <b>5</b> seconds",
     "BaseUsageText": "Basic usage",
+    "CountButtonText": "Try again in {0} seconds",
     "Description": "It is often used to force a period of execution time logic, such as waiting for input 60 seconds after sending a verification code",
     "Text": "Send code",
     "TextIntro": "Set countdown text through <code>CountText</code> parameter values",
@@ -2535,6 +2546,7 @@
     "SelectorIntro": "Export Pdf by specifying element <code>Selector</code>",
     "SelectorTitle": "Selector",
     "ToastContent": "Exporting Pdf file",
+    "ToastDownloadContent": "Pdf file {0} download successful",
     "ToastDownloadTitle": "Download Pdf",
     "ToastTitle": "Export Pdf"
   },
@@ -2586,7 +2598,13 @@
     "FontSize": "Font Size",
     "Height": "Height",
     "IsCountDownIntro": "By setting <code>ViewMode=\"FlipClockViewMode.CountDown\"</code> for the countdown function, the start time can be set using <code>StartValue</code>. Trigger the <code>OnCompletedAsync</code> callback method when the countdown ends",
-    "IsCountDownText": "CountDown"
+    "IsCountDownText": "CountDown",
+    "ShowDay": "Show day",
+    "ShowHour": "Show hour",
+    "ShowMinute": "Show minute",
+    "ShowMonth": "Show month",
+    "ShowSecond": "Show second",
+    "ShowYear": "Show year"
   },
   "BootstrapBlazor.Server.Components.Samples.FloatingLabels": {
     "FloatingLabelBindValueDisplayText": "Client validation",
@@ -2598,6 +2616,7 @@
     "FloatingLabelDisplayTextIntro": "Displays the value of variables within the component",
     "FloatingLabelDisplayTextTitle": "One-way binding data",
     "FloatingLabelFormatStringDisplayText": "Generic binding",
+    "FloatingLabelFormatStringDiv1": "The binding value: {0}",
     "FloatingLabelFormatStringIntro": "<code>BootstrapInput</code> component bidirectional binding value is generic, in this case a two-way binding of an <code>int</code> type value",
     "FloatingLabelFormatStringTitle": "Generic binding",
     "FloatingLabelFormatterDescription": "<code>The BootstrapInput</code> component binds <code>byte[]</code> array and formats it as an example of <code>base64</code> encoded string",
@@ -2651,7 +2670,9 @@
     "AttrOnDataChanged": "A callback that is triggered when a task is dragged",
     "AttrOnProgressChanged": "A callback that is triggered when a task progress is dragged",
     "AttrOption": "Configuration items",
+    "BasicIntro": "Display tasks in a Gantt chart",
     "BasicTitle": "Basic usage",
+    "Gantts": "Gantt chart",
     "ViewModeDesc": "Switch view mode call <code>change_view_mode</code>",
     "ViewModeTitle": "Change the view"
   },
@@ -3489,6 +3510,11 @@
     "ShowMaskButtonText": "Show"
   },
   "BootstrapBlazor.Server.Components.Samples.Menus": {
+    "Access": "Access",
+    "Authorize": "Authorize",
+    "Log": "Log",
+    "Login": "Login",
+    "Menu": "Menu",
     "MenusAccordionIntro": "Set the accordion effect sidebar menu by setting the <code>IsAccordion</code> property",
     "MenusAccordionTitle": "Sidebar for accordion effects",
     "MenusBottomBarIntro": "Set the parameter <code>IsBottom</code> value is <b>true</b> menu bar at the bottom of the container, for the mover",
@@ -3530,13 +3556,20 @@
     "MenusTopBarIntro": "A wide range of basic usages are applicable.",
     "MenusTopBarTitle": "Top bar",
     "MenusWidgetIntro": "Set the custom component into the menu by setting the <code>Component</code> property of the MenuItem</code> <code>",
-    "MenusWidgetTitle": "Menu with pendant"
+    "MenusWidgetTitle": "Menu with pendant",
+    "Operation": "Operation",
+    "Role": "Role",
+    "System": "System",
+    "Task": "Task",
+    "User": "User",
+    "Website": "Website"
   },
   "BootstrapBlazor.Server.Components.Samples.Mermaids": {
     "DownloadPdfButtonText": "Export Pdf",
     "MermaidDescription": "This component renders Markdown-inspired text definitions to dynamically create and modify diagrams.",
     "MermaidNormalIntro": "Mermaid basic style",
     "MermaidNormalTitle": "Basic usage",
+    "MermaidStyleIntro": "",
     "MermaidStyleTitle": "Custom styles",
     "MermaidTitle": "Mermaid",
     "MermaidType": "Type"
@@ -4061,6 +4094,7 @@
     "PrintButtonIntro": "Print the page by clicking the print button",
     "PrintButtonTitle": "Basic usage",
     "PrintDialogIntro": "Turn on printing by setting up the <code>ShowPrint</code>",
+    "PrintDialogP": "In this example, the pop-up window content is a custom component <code>{0}</code> the <code>Footer</code> where the button itself is located is hidden, so the <code>Print</code> button built into the pop-up window cannot be displayed, and setting the <code>{1}</code> makes the <b>print</b>The button appears in the title bar",
     "PrintDialogTitle": "Print the bullet window",
     "PrintsButtonDescription": "After clicking the print button below, a new page pops up for print preview, confirms that it is correct, and then clicks the print button in the print preview page for printer selection",
     "PrintsButtonText": "Print",
@@ -4122,6 +4156,9 @@
     "QueryBuilderTitle": "QueryBuilder"
   },
   "BootstrapBlazor.Server.Components.Samples.Radios": {
+    "Item1": "Option 1",
+    "Item2": "Option 2",
+    "Item3": "Option 3",
     "RadioListGenericIntro": "Enable generic support by using the <code>RadioListGeneric</code> component with <code>SelectedItem&lt;TValue&gt;</code>",
     "RadioListGenericTitle": "Generic List",
     "RadiosAdd1": "Beijing",
@@ -4437,6 +4474,9 @@
     "SelectsEnumSelectText2": "Not empty",
     "SelectsEnumSelectText3": "Using enum integer values ​​as Items",
     "SelectsEnumTitle": "Enumerate the data",
+    "SelectsGenericDesc": "<p>Please refer to <a href=\"https://github.com/dotnetcore/BootstrapBlazor/issues/4497?wt.mc_id=DT-MVP-5004174\" target=\"_blank\">Design Ideas</a> to understand this feature. In this example, by selecting the drop-down box option, the value obtained is the <code>Foo</code> instance, and the value displayed in the text box on the right is the <code>Address</code> value of the <code>Foo</code> attribute</p><p>In this example, <code>IsEditable=\"true\"</code> and <code>TextConvertToValueCallback</code> parameters are set. When a <code>Foo</code> that does not exist in the original data source is entered, a new <code>Foo</code> instance is added to the data source in the <code></code> callback method</p>",
+    "SelectsGenericIntro": "Data source <code>Items</code> supports generics when using <code>SelectedItem&lt;TValue&gt;</code>",
+    "SelectsGenericTitle": "Generic",
     "SelectsGroupIntro": "Alternatives are presented in groups",
     "SelectsGroupTitle": "Grouping",
     "SelectsGuidIntro": "The component binding value is an example of a Guid structure",
@@ -4949,6 +4989,38 @@
     "SwitchesTitle": "Switch"
   },
   "BootstrapBlazor.Server.Components.Samples.Table.Tables": {
+    "AlignAttr": "Text Alignment",
+    "AutoGenerateColumnsAttr": "Whether columns are automatically generated",
+    "CssClassAttr": "Custom Cell Style",
+    "DefaultSortAttr": "Is the default sort sequence",
+    "DefaultSortOrderAttr": "Default collation",
+    "EditableAttr": "Whether to generate edit components",
+    "EditTemplateColumnAttr": "Template",
+    "FilterableAttr": "Filterable data",
+    "FilterAttr": "Column Filter",
+    "FilterTemplateAttr": "Filter Template",
+    "FixedAttr": "Whether to fix this column",
+    "FormatStringAttr": "Format String",
+    "FormatterAttr": "Column Formatting Callback Delegate",
+    "GroupNameAttr": "Current Property Grouping",
+    "GroupOrderAttr": "Current Property Grouping order",
+    "HeaderTemplateAttr": "Header Template",
+    "IsMarkupStringAttr": "Whether column is MarkupString string",
+    "IsVisibleWhenAddAttr": "Whether to display this column in new item dialog",
+    "IsVisibleWhenEditAttr": "Whether to display this column in edit item dialog",
+    "LookupAttr": "Dictionary Data Source",
+    "LookupServiceDataAttr": "The LookupService service gets the Lookup data collection data value",
+    "LookupServiceKeyAttr": "The LookupService service gets the Lookup data collection key value",
+    "LookupStringComparisonAttr": "Dictionary Data Source Comparison Rules",
+    "OnCellRenderAttr": "Cell callback method",
+    "OrderAttr": "Sequence Number",
+    "ReadonlyAttr": "Is it read-only mode when editing",
+    "SearchableAttr": "Participate in the search",
+    "SearchTemplateColumnAttr": "Template",
+    "ShowAdvancedSortAttr": "Whether to show the Advanced Sort button",
+    "ShownWithBreakPointAttr": "Show Node Threshold",
+    "ShowTipsAttr": "Show cell Tooltips",
+    "SortableAttr": "Sort or not",
     "TableBaseBorderedIntro": "Increase the effect of table frame by setting <code> isbordered </code> attribute",
     "TableBaseBorderedTitle": "Bordered tables",
     "TableBaseDescription": "It is used to display multiple pieces of data with similar structure. You can sort, filter, compare or other user-defined operations on the data.",
@@ -4971,7 +5043,13 @@
     "TableBaseTips2": "<code>Table</code>: Table rendering mode, using <code> table </code> elements for data rendering, suitable for viewing data in a wide screen",
     "TableBaseTips3": "<code>CardView</code>：Card rendering mode, using <code> div </code> elements for data rendering, which is suitable for viewing data on a narrow screen",
     "TableBaseTips4": "<code>TableColumn</code> When using <code>@bind-Field</code> to bind a complex type, All complex type properties must be instantiated",
-    "TableBaseTitle": "Table"
+    "TableBaseTitle": "Table",
+    "TemplateAttr": "Template",
+    "TextAttr": "Header Displays Text",
+    "TextEllipsisAttr": "Whether to omit text when exceeded",
+    "TextWrapAttr": "Allow line breaks",
+    "VisibleAttr": "Whether to display this column",
+    "WidthAttr": "Column width (px)"
   },
   "BootstrapBlazor.Server.Components.Samples.Table.TablesAttribute": {
     "AutoGenerateClassAttribute": "AutoGenerateClassAttribute",
@@ -5114,6 +5192,7 @@
     "AllowResizingDesc": "<b>Note:</b> <code>Table</code> scrollbar only appears when the parent container has valid width values, By setting the <code>ShowColumnWidthTooltip</code> parameter, you can control whether to display the column width tooltip. The default value is <code>false</code>",
     "AllowResizingIntro": "Set table columns to allow resizing by specifying <code>AllowResizing</code>",
     "AllowResizingTitle": "Allow column resizing",
+    "CustomerButtonContent": "The button processing logic is distinguished by different functions. The parameter Items is the selected row data collection in the Table component, and the currently selected data is {0}",
     "CustomerButtonTitle": "Custom button processing method",
     "OnRowButtonClickContent": "The button processing logic is distinguished by different functions, and the parameter Item is the current row data",
     "TablesColumnDescription": "Used to display multiple pieces of data with similar structures, data can be sorted, filtered, compared or other custom operations.",
@@ -5728,6 +5807,7 @@
   "BootstrapBlazor.Server.Components.Samples.Tabs": {
     "ActiveButtonText": "Activate the first one",
     "AddButtonText": "Add",
+    "BackAddTabText": "I am a new Tab with the name {0}",
     "BackText1": "Counter",
     "BackText2": "Weather forecast",
     "Block9Div": "Header",
@@ -6039,6 +6119,7 @@
     "TogglesTitle": "Toggle"
   },
   "BootstrapBlazor.Server.Components.Samples.Toolbars": {
+    "NormalIntro": "",
     "NormalTitle": "Normal",
     "ToolbarsTitle": "Toolbar",
     "ToolbarSubTitle": "ToolBar component is a container for buttons or other application-specific tools"
@@ -6127,6 +6208,7 @@
     "TranslatorsTranslate": "Translate"
   },
   "BootstrapBlazor.Server.Components.Samples.TreeViews": {
+    "OnMaxSelectedCountExceedContent": "You can select at most {0} items",
     "OnMaxSelectedCountExceedTitle": "Maximum Info",
     "TreeViewAccordionModelDescription": "Enable the accordion effect by setting the <code>IsAccordion</code> property of the <code>Tree</code> component",
     "TreeViewAccordionModelIntro": "For nodes of the same level, only one can be expanded at a time",
@@ -6252,6 +6334,7 @@
   "BootstrapBlazor.Server.Components.Samples.Typeds": {
     "NormalIntro": "Set the text to be displayed by setting the <code>Text</code> parameter",
     "NormalTitle": "Text",
+    "TypedAttribute": "Attributes",
     "TypedIntro": "Enter in any string, and watch it type at the speed you've set, backspace what it's typed, and begin a new sentence for however many strings you've set.",
     "TypedOptionsIntro": "Customize typing speed, delay, and other settings by setting the properties of the <code>TypedOptions</code> parameter",
     "TypedOptionsTitle": "TypedOptions",
@@ -6291,9 +6374,15 @@
   "BootstrapBlazor.Server.Components.Samples.UploadButtons": {
     "ButtonUploadIntro": "By setting <code>ShowUploadFileList=\"true\"</code> you can display the uploaded file list, and setting <code>ShowDeleteButton=\"true\"</code> you can display the <b>Delete</b> button",
     "ButtonUploadTitle": "Basic usage",
+    "UploadFile": "Upload file",
+    "UploadsError": "Upload failed",
     "UploadsNote": "If you edit too much content, <code>signalR</code> communication interruption may be triggered. Please adjust the <code>HubOptions</code> configuration.",
+    "UploadsSaveFile": "Save file",
+    "UploadsSaveFileError": "Failed to save file",
+    "UploadsSaveFileMsg": "Use a web API to save files in WebAssembly mode",
     "UploadsSubTitle": "Upload files by clicking on them, usually used to upload file attachments",
-    "UploadsTitle": "ButtonUpload"
+    "UploadsTitle": "ButtonUpload",
+    "UploadsWasmError": "Files cannot be saved directly in WebAssembly mode"
   },
   "BootstrapBlazor.Server.Components.Samples.UploadCards": {
     "ButtonUploadIntro": "Use <code>DefaultFileList</code> to set up uploaded content",
@@ -6333,7 +6422,9 @@
     "UploadNormalLabelPhoto": "Select one or more files",
     "UploadNormalTitle": "Basic usage",
     "UploadsNote": "If you edit too much content, <code>signalR</code> communication interruption may be triggered. Please adjust the <code>HubOptions</code> configuration.",
+    "UploadsSaveFile": "Save file",
     "UploadsSubTitle": "Select one or more files to upload by clicking the Browse button.",
+    "UploadsSuccess": "uploaded successfully",
     "UploadsTitle": "InputUpload"
   },
   "BootstrapBlazor.Server.Components.Samples.Uploads.Person": {
@@ -6440,6 +6531,7 @@
   "BootstrapBlazor.Server.Components.Samples.Vditors": {
     "BaseUsageIntro": "Set the content displayed by the component by setting the <code>Value</code> value, and set the component configuration information by setting the <code>Options</code> parameter",
     "BaseUsageTitle": "Basic usage",
+    "MarkdownsNote": "If you edit too much content, <code>signalR</code> communication interruption may be triggered. Please adjust the <code>HubOptions</code> configuration.",
     "VditorSubTitle": "Vditor is a browser-based Markdown editor that supports WYSIWYG, instant rendering (similar to Typora), and split-screen preview mode.",
     "VditorTitle": "Vditor Markdown"
   },
@@ -6458,6 +6550,7 @@
     "MineType": "MineType",
     "VideoPlayersChangeURLIntro": "Use the Reload method to switch playback resources",
     "VideoPlayersChangeURLTitle": "Switch playback resources",
+    "VideoPlayersNormalIntro": "",
     "VideoPlayersNormalTitle": "Basic usage",
     "VideoPlayersTips": "Silent mode enabled by default, this is the way for autoplay follow the modern browser standards.",
     "VideoPlayersTitle": "VideoPlayer"

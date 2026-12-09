@@ -159,6 +159,7 @@
     "UpdateTooltip": "点击查看更新日志"
   },
   "BootstrapBlazor.Server.Components.Layout.NavMenu": {
+    "AIService": "AI 服务",
     "Affix": "固钉组件 Affix",
     "Ajax": "数据传输 Ajax",
     "Alert": "警告框 Alert",
@@ -1038,6 +1039,8 @@
     "SubTitle": "本组件通过调用摄像头对条码进行扫描，获取到条码内容条码/QR码"
   },
   "BootstrapBlazor.Server.Components.Samples.Blocks": {
+    "AuthorizateDiv1": "我是 <code>CondtionBlock</code> 组件内容，当前登录用户：<code>{0}</code>",
+    "AuthorizateDiv2": "我是 <code>AuthorizeView</code> 组件内容，当前登录用户：<code>{0}</code>",
     "AuthorizateDiv3": "我是 <code>AuthorizeView</code> 组件内容，当前未登录",
     "AuthorizateIntro": "本例模拟用户登录来控制 <code>Block</code> 内容是否显示，使用比 <code>AuthorizeView</code> 简单",
     "AuthorizateTitle": "通过权限判断",
@@ -1058,6 +1061,7 @@
     "TemplateTitle": "模板",
     "Tips": "通过设置不同的 <code>Name</code> 当作资源，结合授权系统对此资源授权可以实现对网页中任意元素进行权限控制",
     "Title": "Block 条件块",
+    "UsersDiv1": "当前用户 <code>{0}</code> 允许看到此内容",
     "UsersIntro": "通过设置 <code>Users</code> 控制显示内容，当前登录用户属于预设用户时显示",
     "UsersTitle": "预设置用户"
   },
@@ -1075,6 +1079,8 @@
     "BluetoothIntro": "提供了查询蓝牙可用性和请求访问设备的方法",
     "BluetoothReadValueText": "读取特征值",
     "BluetoothRequestText": "扫描",
+    "BluetoothStartText": "开始通知",
+    "BluetoothStopText": "停止通知",
     "BluetoothTipsLi1": "该功能仅在部分或所有支持浏览器的安全上下文(HTTPS)中可用",
     "BluetoothTipsLi2": "这是一项实验性技术，在生产中使用之前请仔细,检查 <a href=\"https://developer.mozilla.org/en-US/docs/Web/API/Bluetooth#browser_compatibility\" target=\"_blank\">浏览器兼容性表</a>",
     "BluetoothTipsTitle": "注意：<code>IBluetoothDevice</code> 接口实例继承 <code>IAsyncDisposable</code> 路由切换时需要对其进行资源释放，调用其 <code>DisposeAsync</code> 即可",
@@ -1434,6 +1440,7 @@
     "EnumTip": "当 <code>CheckboxList</code> 绑定一个枚举集合时，<code>Items</code> 不需要指定，<code>Items</code> 会被自动设置成枚举里面所有的值，如果需要绑定部分值时，请自行提供枚举集合 <code>Items</code>",
     "EnumTitle": "双向绑定枚举",
     "Foo": "张三,李四",
+    "Foo.BindValue": "绑定值",
     "Header": "共",
     "IsButtonIntro": "设置 <code> IsButton=\"true\"</code>，将复选框样式改为按钮样式",
     "IsButtonTitle": "按钮复选框",
@@ -1455,6 +1462,7 @@
     "NormalTips3": "通过 <code>OnSelectedChanged</code> 回调方法获取改变项实例",
     "NormalTips4": "通过 <code>ShowLabelTooltip=\"true\"</code> 开启标签提示功能",
     "NormalTitle": "基础用法",
+    "OnMaxSelectedCountExceedContent": "最多只能选择 {0} 项",
     "OnMaxSelectedCountExceedTitle": "可选最大数量提示",
     "ShowLabelIntro": "绑定值为集合",
     "ShowLabelTip": "<code>TValue</code> 设置为 <code>IEnumerable&lt;int&gt;</code> 泛型集合，绑定集合的 <code>ValueField</code> 指定字段必须与泛型类型一致",
@@ -1564,7 +1572,9 @@
     "Title": "获取客户端连接信息"
   },
   "BootstrapBlazor.Server.Components.Samples.Clipboards": {
+    "ClipboardGetTextMessage": "读取剪切板文本内容: {0}",
     "ClipboardIntro": "剪切板服务！请注意，只能在 <code>HTTPS</code> 安全连接下运行，或者在本地 <code>localhost</code> 开发环境中使用",
+    "ClipboardMessage": "文本内容：{0}, 已复制到剪切板",
     "ClipboardTitle": "ClipboardService"
   },
   "BootstrapBlazor.Server.Components.Samples.ClockPickers": {
@@ -1752,6 +1762,7 @@
   "BootstrapBlazor.Server.Components.Samples.CountButtons": {
     "BaseUsageIntro": "通过 <code>Count</code> 参数值设置倒计时时间，默认 <b>5</b> 秒",
     "BaseUsageText": "基本用法",
+    "CountButtonText": "{0} 秒后重试",
     "Description": "多用于强制一段执行时间逻辑，如发送验证码后 60 秒等待输入",
     "Text": "发送验证码",
     "TextIntro": "通过 <code>CountText</code> 参数值设置倒计时文本",
@@ -2535,6 +2546,7 @@
     "SelectorIntro": "通过指定元素 <code>Selector</code> 导出 Pdf",
     "SelectorTitle": "Selector",
     "ToastContent": "正在导出 Pdf 文件",
+    "ToastDownloadContent": "Pdf 文件 {0} 下载完成",
     "ToastDownloadTitle": "下载 Pdf",
     "ToastTitle": "导出 Pdf"
   },
@@ -2586,7 +2598,13 @@
     "FontSize": "字体大小",
     "Height": "高度",
     "IsCountDownIntro": "通过设置 <code>ViewMode=\"FlipClockViewMode.CountDown\"</code> 用于倒计时功能，开始时间使用 <code>StartValue</code> 设置，倒计时结束时触发 <code>OnCompletedAsync</code> 回调方法",
-    "IsCountDownText": "倒计时"
+    "IsCountDownText": "倒计时",
+    "ShowDay": "显示日",
+    "ShowHour": "显示时",
+    "ShowMinute": "显示分",
+    "ShowMonth": "显示月",
+    "ShowSecond": "显示秒",
+    "ShowYear": "显示年"
   },
   "BootstrapBlazor.Server.Components.Samples.FloatingLabels": {
     "FloatingLabelBindValueDisplayText": "客户端验证",
@@ -2598,6 +2616,7 @@
     "FloatingLabelDisplayTextIntro": "显示组件内变量值",
     "FloatingLabelDisplayTextTitle": "单向绑定数据",
     "FloatingLabelFormatStringDisplayText": "泛型绑定",
+    "FloatingLabelFormatStringDiv1": "绑定数值: {0}",
     "FloatingLabelFormatStringIntro": "<code>BootstrapInput</code> 组件双向绑定值是泛型的，本例中双向绑定一个 <code>int</code> 类型数值",
     "FloatingLabelFormatStringTitle": "泛型绑定",
     "FloatingLabelFormatterDescription": "<code>BootstrapInput</code> 组件绑定 <code>byte[]</code> 数组，格式化成 <code>base64</code> 编码字符串示例",
@@ -2651,7 +2670,9 @@
     "AttrOnDataChanged": "拖动任务时触发的回调",
     "AttrOnProgressChanged": "拖动任务进度时触发的回调",
     "AttrOption": "配置项",
+    "BasicIntro": "使用甘特图显示任务",
     "BasicTitle": "基础用法",
+    "Gantts": "甘特图",
     "ViewModeDesc": "切换视图模式调用 <code>change_view_mode</code>",
     "ViewModeTitle": "改变视图"
   },
@@ -3489,6 +3510,11 @@
     "ShowMaskButtonText": "打开"
   },
   "BootstrapBlazor.Server.Components.Samples.Menus": {
+    "Access": "访问日志",
+    "Authorize": "权限设置",
+    "Log": "日志设置",
+    "Login": "登录日志",
+    "Menu": "菜单设置",
     "MenusAccordionIntro": "通过设置 <code>IsAccordion</code> 属性设置手风琴特效侧栏菜单",
     "MenusAccordionTitle": "手风琴效果的侧栏",
     "MenusBottomBarIntro": "设置参数 <code>IsBottom</code> 值为 <b>true</b> 菜单栏在容器底部，适用移动端",
@@ -3530,13 +3556,20 @@
     "MenusTopBarIntro": "适用广泛的基础用法。",
     "MenusTopBarTitle": "顶栏",
     "MenusWidgetIntro": "通过设置 <code>MenuItem</code> 的 <code>Component</code> 属性设置自定义组件到菜单中",
-    "MenusWidgetTitle": "带挂件的菜单"
+    "MenusWidgetTitle": "带挂件的菜单",
+    "Operation": "操作日志",
+    "Role": "角色设置",
+    "System": "系统设置",
+    "Task": "任务设置",
+    "User": "用户设置",
+    "Website": "网站设置"
   },
   "BootstrapBlazor.Server.Components.Samples.Mermaids": {
     "DownloadPdfButtonText": "下载 Pdf",
     "MermaidDescription": "本组件可渲染 Markdown 启发的文本定义以动态创建和修改图表。",
     "MermaidNormalIntro": "Mermaid 基本样式",
     "MermaidNormalTitle": "基本用法",
+    "MermaidStyleIntro": "",
     "MermaidStyleTitle": "增加自定义样式",
     "MermaidTitle": "Mermaid 构图工具",
     "MermaidType": "图表类型"
@@ -4061,6 +4094,7 @@
     "PrintButtonIntro": "通过点击打印按钮将页面进行打印",
     "PrintButtonTitle": "普通用法",
     "PrintDialogIntro": "通过设置弹窗组件 <code>ShowPrint</code> 开启打印功能",
+    "PrintDialogP": "本例中弹窗内容为自定义组件 <code>{0}</code> 弹窗自身按钮所在 <code>Footer</code> 被隐藏，所以弹窗内置的 <code>Print</code> 按钮无法显示，设置 <code>@nameof(DialogOption.ShowPrintButtonInHeader)</code> 使 <b>打印</b> 按钮显示在标题栏中",
     "PrintDialogTitle": "打印弹窗",
     "PrintsButtonDescription": "点击下方打印按钮后，弹出新页面进行打印预览，确认无误后点击打印预览页面中的打印按钮进行打印机选择进行打印操作",
     "PrintsButtonText": "打印",
@@ -4122,6 +4156,9 @@
     "QueryBuilderTitle": "条件生成器 QueryBuilder"
   },
   "BootstrapBlazor.Server.Components.Samples.Radios": {
+    "Item1": "选项 1",
+    "Item2": "选项 2",
+    "Item3": "选项 3",
     "RadioListGenericIntro": "通过使用 <code>RadioListGeneric</code> 组件配合 <code>SelectedItem&lt;TValue&gt;</code> 开启泛型支持",
     "RadioListGenericTitle": "泛型支持",
     "RadiosAdd1": "北京",
@@ -4437,6 +4474,9 @@
     "SelectsEnumSelectText2": "不为空",
     "SelectsEnumSelectText3": "使用枚举整形值作为集合",
     "SelectsEnumTitle": "枚举数据",
+    "SelectsGenericDesc": "<p>请参考 <a href=\"https://github.com/dotnetcore/BootstrapBlazor/issues/4497?wt.mc_id=DT-MVP-5004174\" target=\"_blank\">设计思路</a> 理解此功能。本例中通过选择下拉框选项，得到的值为 <code>Foo</code> 实例，右侧文本框内显示值为 <code>Foo</code> 属性 <code>Address</code> 值</p><p>本例中设置 <code>IsEditable=\"true\"</code> 以及 <code>TextConvertToValueCallback</code> 参数，录入原数据源中不存在的 <code>Foo</code> 时，在 <code></code> 回调方法中添加新 <code>Foo</code> 实例到数据源中</p>",
+    "SelectsGenericIntro": "数据源 <code>Items</code> 使用 <code>SelectedItem&lt;TValue&gt;</code> 时即可支持泛型",
+    "SelectsGenericTitle": "泛型支持",
     "SelectsGroupIntro": "备选项进行分组展示",
     "SelectsGroupTitle": "分组",
     "SelectsGuidIntro": "组件绑定值为 Guid 结构体示例",
@@ -4949,6 +4989,38 @@
     "SwitchesTitle": "Switch 开关"
   },
   "BootstrapBlazor.Server.Components.Samples.Table.Tables": {
+    "AlignAttr": "文字对齐方式",
+    "AutoGenerateColumnsAttr": "是否自动生成列",
+    "CssClassAttr": "自定义单元格样式",
+    "DefaultSortAttr": "是否为默认排序列",
+    "DefaultSortOrderAttr": "默认排序规则",
+    "EditableAttr": "是否生成编辑组件",
+    "EditTemplateColumnAttr": "模板",
+    "FilterableAttr": "是否可过滤数据",
+    "FilterAttr": "列过滤器",
+    "FilterTemplateAttr": "过滤模板",
+    "FixedAttr": "是否固定本列",
+    "FormatStringAttr": "格式化字符串",
+    "FormatterAttr": "列格式化回调委托",
+    "GroupNameAttr": "当前属性分组",
+    "GroupOrderAttr": "当前属性分组顺序",
+    "HeaderTemplateAttr": "表头模板",
+    "IsMarkupStringAttr": "是否为 MarkupString",
+    "IsVisibleWhenAddAttr": "新建时此列是否显示",
+    "IsVisibleWhenEditAttr": "编辑时此列是否显示",
+    "LookupAttr": "字典数据源",
+    "LookupServiceDataAttr": "LookupService 服务获取 Lookup 数据集合自定义数据",
+    "LookupServiceKeyAttr": "LookupService 服务获取 Lookup 数据集合键值",
+    "LookupStringComparisonAttr": "字典数据源比较规则",
+    "OnCellRenderAttr": "单元格回调方法",
+    "OrderAttr": "顺序号",
+    "ReadonlyAttr": "编辑时是否只读模式",
+    "SearchableAttr": "是否参与搜索",
+    "SearchTemplateColumnAttr": "模板",
+    "ShowAdvancedSortAttr": "是否显示高级排序按钮",
+    "ShownWithBreakPointAttr": "显示节点阈值",
+    "ShowTipsAttr": "显示单元格 Tooltips",
+    "SortableAttr": "是否排序",
     "TableBaseBorderedIntro": "通过设置 <code>IsBordered</code> 属性，增加表格表框效果",
     "TableBaseBorderedTitle": "带边框表格",
     "TableBaseDescription": "用于展示多条结构类似的数据，可对数据进行排序、筛选、对比或其他自定义操作。",
@@ -4971,7 +5043,13 @@
     "TableBaseTips2": "<code>Table</code>: 表格渲染模式，使用 <code>table</code> 元素进行数据渲染，适合宽屏幕下查看数据",
     "TableBaseTips3": "<code>CardView</code>：卡片式渲染模式，使用 <code>div</code> 元素进行数据渲染，适合窄屏幕下查看数据",
     "TableBaseTips4": "<code>TableColumn</code> 必须使用 <code>@bind-Field</code> 绑定了模型属性，模型属性为复杂类型时，必须初始化此属性；想要绑定只读属性时，先绑定其他可写属性后利用模板显示只读属性",
-    "TableBaseTitle": "Table 表格"
+    "TableBaseTitle": "Table 表格",
+    "TemplateAttr": "模板",
+    "TextAttr": "表头显示文字",
+    "TextEllipsisAttr": "是否文本超出时省略",
+    "TextWrapAttr": "是否允许换行",
+    "VisibleAttr": "是否显示此列",
+    "WidthAttr": "列宽度（像素px）"
   },
   "BootstrapBlazor.Server.Components.Samples.Table.TablesAttribute": {
     "AutoGenerateClassAttribute": "类标签 AutoGenerateClassAttribute",
@@ -5114,6 +5192,7 @@
     "AllowResizingDesc": "<b>注意：</b> <code>Table</code> 父容器有有效宽度值时 <code>Table</code> 才会出现滚动条，可通过设置 <code>ClientTableName</code> 参数开启本地化存储列宽功能，即通过拖拽后列宽下次打开时会保持，通过设置 <code>ShowColumnWidthTooltip</code> 参数控制是否显示列宽提示栏，默认 <code>false</code>",
     "AllowResizingIntro": "通过指定 <code>AllowResizing</code> 设置表格列允许调整宽度",
     "AllowResizingTitle": "允许列调整",
+    "CustomerButtonContent": "通过不同的函数区分按钮处理逻辑，参数 Items 为 Table 组件中选中的行数据集合，当前选择数据 {0} 条",
     "CustomerButtonTitle": "自定义按钮处理方法",
     "OnRowButtonClickContent": "通过不同的函数区分按钮处理逻辑，参数 Item 为当前行数据",
     "TablesColumnDescription": "用于展示多条结构类似的数据，可对数据进行排序、筛选、对比或其他自定义操作。",
@@ -5728,6 +5807,7 @@
   "BootstrapBlazor.Server.Components.Samples.Tabs": {
     "ActiveButtonText": "激活第一个",
     "AddButtonText": "添加",
+    "BackAddTabText": "我是新建的 Tab, 名称是 {0}",
     "BackText1": "计数器",
     "BackText2": "天气预报",
     "Block9Div": "网站 Header",
@@ -6039,6 +6119,7 @@
     "TogglesTitle": "Toggle 开关"
   },
   "BootstrapBlazor.Server.Components.Samples.Toolbars": {
+    "NormalIntro": "",
     "NormalTitle": "基本用法",
     "ToolbarsTitle": "Toolbar 工具栏",
     "ToolbarSubTitle": "是按钮或其他应用程序特定工具的容器"
@@ -6127,6 +6208,7 @@
     "TranslatorsTranslate": "翻译"
   },
   "BootstrapBlazor.Server.Components.Samples.TreeViews": {
+    "OnMaxSelectedCountExceedContent": "最多只能选择 {0} 项",
     "OnMaxSelectedCountExceedTitle": "可选最大数量提示",
     "TreeViewAccordionModelDescription": "通过设置 <code>Tree</code> 组件的 <code>IsAccordion</code> 属性开启手风琴效果",
     "TreeViewAccordionModelIntro": "对于同一级的节点，每次只能展开一个",
@@ -6252,6 +6334,7 @@
   "BootstrapBlazor.Server.Components.Samples.Typeds": {
     "NormalIntro": "通过设置 <code>Text</code> 参数设置要显示的文本",
     "NormalTitle": "基础用法",
+    "TypedAttribute": "参数",
     "TypedIntro": "输入任意字符串，它会按照你设置的速度输入，输入的内容会退格，然后根据你设置的字符串数量开始一个新句子。",
     "TypedOptionsIntro": "通过设置 <code>TypedOptions</code> 参数的属性自定义打字速度、延时等设定",
     "TypedOptionsTitle": "TypedOptions",
@@ -6291,9 +6374,15 @@
   "BootstrapBlazor.Server.Components.Samples.UploadButtons": {
     "ButtonUploadIntro": "通过设置 <code>ShowUploadFileList=\"true\"</code> 可以显示上传文件列表，设置 <code>ShowDeleteButton=\"true\"</code> 显示 <b>删除</b> 按钮",
     "ButtonUploadTitle": "基础用法",
+    "UploadFile": "上传文件",
+    "UploadsError": "上传失败",
     "UploadsNote": "如果上传文件过大，可能会触发 <code>signalR</code> 通讯中断问题，请自行调整 <code>HubOptions</code> 配置即可。",
+    "UploadsSaveFile": "保存文件",
+    "UploadsSaveFileError": "保存文件失败",
+    "UploadsSaveFileMsg": "WebAssembly 模式下请使用 Web API 保存文件",
     "UploadsSubTitle": "通过点击按钮弹出选择文件框选择一个或者多个文件，通常用作上传文件附件",
-    "UploadsTitle": "ButtonUpload 按钮上传组件"
+    "UploadsTitle": "ButtonUpload 按钮上传组件",
+    "UploadsWasmError": "WebAssembly 模式下无法直接保存文件"
   },
   "BootstrapBlazor.Server.Components.Samples.UploadCards": {
     "ButtonUploadIntro": "使用 <code>DefaultFileList</code> 设置已上传的内容",
@@ -6333,7 +6422,9 @@
     "UploadNormalLabelPhoto": "选择一个或者多个文件",
     "UploadNormalTitle": "基础用法",
     "UploadsNote": "如果上传文件过大，可能会触发 <code>signalR</code> 通讯中断问题，请自行调整 <code>HubOptions</code> 配置即可。",
+    "UploadsSaveFile": "保存文件",
     "UploadsSubTitle": "通过点击浏览按钮弹出选择文件框选择一个或者多个文件进行上传",
+    "UploadsSuccess": "上传成功",
     "UploadsTitle": "InputUpload 上传组件"
   },
   "BootstrapBlazor.Server.Components.Samples.Uploads.Person": {
@@ -6440,6 +6531,7 @@
   "BootstrapBlazor.Server.Components.Samples.Vditors": {
     "BaseUsageIntro": "通过设置 <code>Value</code> 值设置组件显示的内容，通过 <code>Options</code> 参数设置组件配置信息",
     "BaseUsageTitle": "基本用法",
+    "MarkdownsNote": "如果编辑内容过多，可能会触发 <code>signalR</code> 通讯中断问题，请自行调整 <code>HubOptions</code> 配置即可。",
     "VditorSubTitle": "Vditor 是一款浏览器端的 Markdown 编辑器，支持所见即所得、即时渲染（类似 Typora）和分屏预览模式",
     "VditorTitle": "Vditor Markdown 富文本编辑框"
   },
@@ -6458,6 +6550,7 @@
     "MineType": "MineType 类型",
     "VideoPlayersChangeURLIntro": "使用 Reload 方法切换播放资源",
     "VideoPlayersChangeURLTitle": "切换播放资源",
+    "VideoPlayersNormalIntro": "",
     "VideoPlayersNormalTitle": "基础用法",
     "VideoPlayersTips": "默认启用静音模式,只有这样自动播放功能才符合现代浏览器标准.",
     "VideoPlayersTitle": "VideoPlayer 视频播放器"

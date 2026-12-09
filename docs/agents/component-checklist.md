@@ -38,6 +38,7 @@
 ## 文档与示例
 
 - 新组件必须更新 `src/BootstrapBlazor.Server/docs.json` 并提供可运行示例。
+- 示例站点的导航菜单维护在 `docs.json` 的 `menu` 中：`text` 对应 NavMenu 本地化键，`url` 为路由；`match`、`isNew`、`isUpdate` 可按需设置。分类 `count` 可覆盖默认子项数，`summary` 汇总其他分类数量。
 - 组件行为或 API 变化时同步相关文档和示例。
 
 ## 修改后自检
