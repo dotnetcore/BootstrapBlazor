@@ -909,6 +909,7 @@
     "ChatDisclaimer": "AI 生成的内容可能不准确",
     "ChatError": "无法获取 Azure OpenAI 的回复。请检查 AzureOpenAIOption 配置及服务可用性，并查看服务器日志了解详情。",
     "ChatInfo": "基于 <code>Azure OpenAI 付费接口</code>，体验次数为 <b>{1}</b> 次，当前次数为 <b>{0}</b>",
+    "ChatModel": "聊天模型",
     "ChatNormalIntro": "通过 <code>IAzureOpenAIChatService</code> 进行流式聊天。",
     "ChatNormalTitle": "Azure OpenAI 服务",
     "ChatPlaceholder": "在此输入问题。（Shift + Enter 换行）",

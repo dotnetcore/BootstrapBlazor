@@ -16,6 +16,9 @@
 </HeadContent>
 
 <DemoBlock Title="@Localizer["ChatNormalTitle"]" Introduction="@Localizer["ChatNormalIntro"]" Name="Normal" ShowCode="false">
+    <div class="mb-3">
+        <RadioList @bind-Value="@_chatModel" Items="@_chatModels" ShowLabel="true" DisplayText="@Localizer["ChatModel"]" IsDisabled="@_isGenerating"></RadioList>
+    </div>
     <div class="chat-title">@Localizer["ChatUserTitle"]</div>
     <div class="chat-body">
         @if (Messages.Count == 0)
@@ -65,8 +68,8 @@
         <div class="d-flex">
             <Textarea Id="@Id" class="chat-footer-tx" rows="3" @bind-Value="@_context" PlaceHolder="@Localizer["ChatPlaceholder"]"></Textarea>
             <div class="chat-buttons">
-                <Button Icon="fa-regular fa-paper-plane" Color="Color.Primary" OnClick="GetCompletionsAsync" IsDisabled="_isDisabled" IsAsync="true" class="btn-send"></Button>
-                <Button Icon="fa-solid fa-xmark" Color="Color.Danger" OnClick="CreateNewTopic" IsDisabled="_isDisabled" class="btn-clear"></Button>
+                <Button Icon="fa-regular fa-paper-plane" Color="Color.Primary" OnClick="GetCompletionsAsync" IsDisabled="@(_isDisabled || _isGenerating)" IsAsync="true" class="btn-send"></Button>
+                <Button Icon="fa-solid fa-xmark" Color="Color.Danger" OnClick="CreateNewTopic" IsDisabled="@(_isDisabled || _isGenerating)" class="btn-clear"></Button>
             </div>
         </div>
     </div>
