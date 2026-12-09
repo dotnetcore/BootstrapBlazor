@@ -5,7 +5,6 @@
 
 using BootstrapBlazor.Server.Components.Pages;
 using Microsoft.Extensions.Options;
-using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
 namespace UnitTestDocs;
