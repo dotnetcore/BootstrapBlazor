@@ -1,54 +1,1393 @@
 {
+  "menu": [
+    {
+      "text": "GetStarted",
+      "icon": "fa-solid fa-fw fa-font-awesome",
+      "summary": true,
+      "items": [
+        {
+          "text": "Introduction",
+          "url": "introduction"
+        },
+        {
+          "text": "Install",
+          "url": "install",
+          "match": "All"
+        },
+        {
+          "text": "HostMode",
+          "url": "host-model"
+        },
+        {
+          "text": "ProjectTemplate",
+          "url": "template"
+        },
+        {
+          "text": "Globalization",
+          "url": "globalization"
+        },
+        {
+          "text": "Localization",
+          "url": "localization"
+        },
+        {
+          "text": "BootstrapLabel",
+          "url": "label"
+        },
+        {
+          "text": "GlobalException",
+          "url": "global-exception"
+        },
+        {
+          "text": "GlobalOption",
+          "url": "global-option"
+        },
+        {
+          "text": "Breakpoints",
+          "url": "breakpoint"
+        },
+        {
+          "text": "ZIndex",
+          "url": "z-index"
+        },
+        {
+          "text": "Theme",
+          "url": "theme"
+        },
+        {
+          "text": "LayoutPage",
+          "url": "layout-page"
+        }
+      ]
+    },
+    {
+      "text": "LayoutComponents",
+      "icon": "fa-fw fa-solid fa-desktop",
+      "items": [
+        {
+          "text": "Divider",
+          "url": "divider"
+        },
+        {
+          "text": "DragDrop",
+          "url": "drag-drop"
+        },
+        {
+          "text": "Layout",
+          "url": "layout"
+        },
+        {
+          "text": "Footer",
+          "url": "footer"
+        },
+        {
+          "text": "Navbar",
+          "url": "navbar"
+        },
+        {
+          "text": "Row",
+          "url": "row"
+        },
+        {
+          "text": "SortableList",
+          "url": "sortable-list"
+        },
+        {
+          "text": "Scroll",
+          "url": "scroll"
+        },
+        {
+          "text": "Skeleton",
+          "url": "skeleton"
+        },
+        {
+          "text": "Split",
+          "url": "split"
+        },
+        {
+          "text": "Stack",
+          "url": "stack"
+        },
+        {
+          "text": "Toolbar",
+          "url": "toolbar"
+        }
+      ]
+    },
+    {
+      "text": "DockViewComponents",
+      "icon": "fa-fw fa-solid fa-table-cells-large",
+      "count": 1,
+      "items": [
+        {
+          "text": "DockViewIndex",
+          "url": "dock-view/index"
+        },
+        {
+          "text": "DockViewColumn",
+          "url": "dock-view/col"
+        },
+        {
+          "text": "DockViewRow",
+          "url": "dock-view/row"
+        },
+        {
+          "text": "DockViewStack",
+          "url": "dock-view/stack"
+        },
+        {
+          "text": "DockViewComplex",
+          "url": "dock-view/complex"
+        },
+        {
+          "text": "DockViewNest",
+          "url": "dock-view/nest"
+        },
+        {
+          "text": "DockViewVisible",
+          "url": "dock-view/visible"
+        },
+        {
+          "text": "DockViewLock",
+          "url": "dock-view/lock"
+        },
+        {
+          "text": "DockViewLayout",
+          "url": "dock-view/layout"
+        }
+      ]
+    },
+    {
+      "text": "DockViewComponents2",
+      "icon": "fa-fw fa-solid fa-table-cells-large",
+      "count": 1,
+      "items": [
+        {
+          "text": "DockViewV2Index",
+          "url": "dock-view2/index"
+        },
+        {
+          "text": "DockViewV2Column",
+          "url": "dock-view2/col"
+        },
+        {
+          "text": "DockViewV2Row",
+          "url": "dock-view2/row"
+        },
+        {
+          "text": "DockViewV2Group",
+          "url": "dock-view2/group"
+        },
+        {
+          "text": "DockViewV2Complex",
+          "url": "dock-view2/complex"
+        },
+        {
+          "text": "DockViewV2Nest",
+          "url": "dock-view2/nest"
+        },
+        {
+          "text": "DockViewV2Visible",
+          "url": "dock-view2/visible"
+        },
+        {
+          "text": "DockViewV2Lock",
+          "url": "dock-view2/lock"
+        },
+        {
+          "text": "DockViewV2Title",
+          "url": "dock-view2/title"
+        },
+        {
+          "text": "DockViewV2Layout",
+          "url": "dock-view2/layout"
+        }
+      ]
+    },
+    {
+      "text": "NavigationComponents",
+      "icon": "fa-fw fa-solid fa-bars",
+      "items": [
+        {
+          "text": "Anchor",
+          "url": "anchor",
+          "match": "All"
+        },
+        {
+          "text": "AnchorLink",
+          "url": "anchor-link"
+        },
+        {
+          "text": "AutoRedirect",
+          "url": "auto-redirect"
+        },
+        {
+          "text": "Breadcrumb",
+          "url": "breadcrumb"
+        },
+        {
+          "text": "Dropdown",
+          "url": "dropdown"
+        },
+        {
+          "text": "GoTop",
+          "url": "go-top"
+        },
+        {
+          "text": "Logout",
+          "url": "logout"
+        },
+        {
+          "text": "Menu",
+          "url": "menu"
+        },
+        {
+          "text": "Navigation",
+          "url": "navigation"
+        },
+        {
+          "text": "Pagination",
+          "url": "pagination"
+        },
+        {
+          "text": "RibbonTab",
+          "url": "ribbon-tab"
+        },
+        {
+          "text": "Steps",
+          "url": "step"
+        },
+        {
+          "text": "Tab",
+          "url": "tab"
+        }
+      ]
+    },
+    {
+      "text": "FormsComponents",
+      "icon": "fa-fw fa-solid fa-cubes",
+      "items": [
+        {
+          "text": "AutoComplete",
+          "url": "auto-complete"
+        },
+        {
+          "text": "AutoFill",
+          "url": "auto-fill"
+        },
+        {
+          "text": "Button",
+          "url": "button"
+        },
+        {
+          "text": "Cascader",
+          "url": "cascader"
+        },
+        {
+          "text": "Checkbox",
+          "url": "checkbox",
+          "match": "All"
+        },
+        {
+          "text": "CheckboxList",
+          "url": "checkbox-list"
+        },
+        {
+          "text": "ColorPicker",
+          "url": "color-picker"
+        },
+        {
+          "text": "ClockPicker",
+          "url": "clock-picker"
+        },
+        {
+          "text": "DateTimePicker",
+          "url": "datetime-picker"
+        },
+        {
+          "text": "DateTimeRange",
+          "url": "datetime-range"
+        },
+        {
+          "text": "Editor",
+          "url": "editor",
+          "match": "All"
+        },
+        {
+          "text": "EditorForm",
+          "url": "editor-form"
+        },
+        {
+          "text": "FloatingLabel",
+          "url": "floating-label"
+        },
+        {
+          "text": "ListGroup",
+          "url": "list-group"
+        },
+        {
+          "text": "BootstrapInput",
+          "url": "input",
+          "match": "All"
+        },
+        {
+          "text": "BootstrapInputNumber",
+          "url": "input-number"
+        },
+        {
+          "text": "BootstrapInputCurrency",
+          "url": "input-currency"
+        },
+        {
+          "text": "BootstrapInputGroup",
+          "url": "input-group"
+        },
+        {
+          "text": "IpAddress",
+          "url": "ip"
+        },
+        {
+          "text": "Markdown",
+          "url": "markdown"
+        },
+        {
+          "text": "CherryMarkdown",
+          "url": "cherry-markdown"
+        },
+        {
+          "text": "MultiSelect",
+          "url": "multi-select"
+        },
+        {
+          "text": "OtpInput",
+          "url": "otp-input"
+        },
+        {
+          "text": "OnScreenKeyboard",
+          "url": "onscreen-keyboard"
+        },
+        {
+          "text": "PulseButton",
+          "url": "pulse-button"
+        },
+        {
+          "text": "Radio",
+          "url": "radio"
+        },
+        {
+          "text": "Rate",
+          "url": "rate"
+        },
+        {
+          "text": "Select",
+          "url": "select",
+          "match": "All"
+        },
+        {
+          "text": "SelectRegion",
+          "url": "select-region"
+        },
+        {
+          "text": "SelectProvince",
+          "url": "select-province"
+        },
+        {
+          "text": "SelectCity",
+          "url": "select-city"
+        },
+        {
+          "text": "SelectObject",
+          "url": "select-object"
+        },
+        {
+          "text": "SelectTable",
+          "url": "select-table"
+        },
+        {
+          "text": "SelectTree",
+          "url": "select-tree"
+        },
+        {
+          "text": "Slider",
+          "url": "slider"
+        },
+        {
+          "text": "Switch",
+          "url": "switch"
+        },
+        {
+          "text": "Textarea",
+          "url": "textarea"
+        },
+        {
+          "text": "TimePicker",
+          "url": "time-picker"
+        },
+        {
+          "text": "Toggle",
+          "url": "toggle"
+        },
+        {
+          "text": "Transfer",
+          "url": "transfer"
+        },
+        {
+          "text": "InputUpload",
+          "url": "upload-input"
+        },
+        {
+          "text": "ButtonUpload",
+          "url": "upload-button"
+        },
+        {
+          "text": "AvatarUpload",
+          "url": "upload-avatar"
+        },
+        {
+          "text": "CardUpload",
+          "url": "upload-card"
+        },
+        {
+          "text": "DropUpload",
+          "url": "upload-drop"
+        },
+        {
+          "text": "ValidateForm",
+          "url": "validate-form"
+        },
+        {
+          "text": "Vditor",
+          "url": "vditor"
+        }
+      ]
+    },
+    {
+      "text": "TableComponents",
+      "icon": "fa-fw fa-solid fa-table",
+      "count": 1,
+      "items": [
+        {
+          "text": "TableBase",
+          "url": "table",
+          "match": "All"
+        },
+        {
+          "text": "TableColumn",
+          "url": "table/column",
+          "match": "All"
+        },
+        {
+          "text": "TableColumnDrag",
+          "url": "table/column/drag"
+        },
+        {
+          "text": "TableColumnResizing",
+          "url": "table/column/resizing"
+        },
+        {
+          "text": "TableColumnList",
+          "url": "table/column/list"
+        },
+        {
+          "text": "TableColumnTemplate",
+          "url": "table/column/template"
+        },
+        {
+          "text": "TableFixColumn",
+          "url": "table/fix-column"
+        },
+        {
+          "text": "TableRow",
+          "url": "table/row"
+        },
+        {
+          "text": "TableDetail",
+          "url": "table/detail"
+        },
+        {
+          "text": "TableSelection",
+          "url": "table/selection"
+        },
+        {
+          "text": "TableWrap",
+          "url": "table/wrap"
+        },
+        {
+          "text": "TableCell",
+          "url": "table/cell"
+        },
+        {
+          "text": "TableLookup",
+          "url": "table/lookup"
+        },
+        {
+          "text": "TableDynamic",
+          "url": "table/dynamic",
+          "match": "All"
+        },
+        {
+          "text": "TableDynamicObject",
+          "url": "table/dynamic-object"
+        },
+        {
+          "text": "TableSearch",
+          "url": "table/search"
+        },
+        {
+          "text": "TableFilter",
+          "url": "table/filter"
+        },
+        {
+          "text": "TableFixHeader",
+          "url": "table/header"
+        },
+        {
+          "text": "TableHeaderGroup",
+          "url": "table/multi-header"
+        },
+        {
+          "text": "TablePage",
+          "url": "table/page"
+        },
+        {
+          "text": "TableToolbar",
+          "url": "table/toolbar"
+        },
+        {
+          "text": "TableEdit",
+          "url": "table/edit"
+        },
+        {
+          "text": "TableTracking",
+          "url": "table/tracking"
+        },
+        {
+          "text": "TableExcel",
+          "url": "table/excel"
+        },
+        {
+          "text": "TableDynamicExcel",
+          "url": "table/dynamic-excel"
+        },
+        {
+          "text": "TableExport",
+          "url": "table/export"
+        },
+        {
+          "text": "TableAutoRefresh",
+          "url": "table/auto-refresh"
+        },
+        {
+          "text": "TableFooter",
+          "url": "table/footer"
+        },
+        {
+          "text": "TableDialog",
+          "url": "table/dialog"
+        },
+        {
+          "text": "TableTree",
+          "url": "table/tree"
+        },
+        {
+          "text": "TableLoading",
+          "url": "table/loading"
+        },
+        {
+          "text": "TableVirtualization",
+          "url": "table/virtualization"
+        },
+        {
+          "text": "TableAttribute",
+          "url": "table/attribute"
+        }
+      ]
+    },
+    {
+      "text": "DataComponents",
+      "icon": "fa-fw fa-solid fa-database",
+      "items": [
+        {
+          "text": "Ajax",
+          "url": "ajax"
+        },
+        {
+          "text": "Affix",
+          "url": "affix"
+        },
+        {
+          "text": "Avatar",
+          "url": "avatar"
+        },
+        {
+          "text": "Badge",
+          "url": "badge"
+        },
+        {
+          "text": "ShieldBadge",
+          "url": "shield-badge"
+        },
+        {
+          "text": "BarcodeReader",
+          "url": "barcode-reader"
+        },
+        {
+          "text": "BarcodeGenerator",
+          "url": "barcode-generator"
+        },
+        {
+          "text": "Block",
+          "url": "block"
+        },
+        {
+          "text": "Card",
+          "url": "card"
+        },
+        {
+          "text": "Calendar",
+          "url": "calendar"
+        },
+        {
+          "text": "Camera",
+          "url": "camera"
+        },
+        {
+          "text": "Captcha",
+          "url": "captcha"
+        },
+        {
+          "text": "Carousel",
+          "url": "carousel"
+        },
+        {
+          "text": "Circle",
+          "url": "circle"
+        },
+        {
+          "text": "Collapse",
+          "url": "collapse"
+        },
+        {
+          "text": "CountUp",
+          "url": "count-up"
+        },
+        {
+          "text": "CodeEditor",
+          "url": "code-editors"
+        },
+        {
+          "text": "Display",
+          "url": "display"
+        },
+        {
+          "text": "DropdownWidget",
+          "url": "dropdown-widget"
+        },
+        {
+          "text": "ExportPdfButton",
+          "url": "export-pdf-button"
+        },
+        {
+          "text": "Empty",
+          "url": "empty"
+        },
+        {
+          "text": "FileIcon",
+          "url": "file-icon"
+        },
+        {
+          "text": "FileViewer",
+          "url": "file-viewer"
+        },
+        {
+          "text": "JitViewer",
+          "url": "jit-viewer"
+        },
+        {
+          "text": "HikVision",
+          "url": "hik-vision"
+        },
+        {
+          "text": "GroupBox",
+          "url": "group-box"
+        },
+        {
+          "text": "Gantt",
+          "url": "gantt"
+        },
+        {
+          "text": "Handwritten",
+          "url": "handwritten"
+        },
+        {
+          "text": "BootstrapBlazorIcon",
+          "url": "icon"
+        },
+        {
+          "text": "IFrame",
+          "url": "iframe"
+        },
+        {
+          "text": "LinkButton",
+          "url": "link-button"
+        },
+        {
+          "text": "ListView",
+          "url": "list-view"
+        },
+        {
+          "text": "ImageViewer",
+          "url": "image-viewer"
+        },
+        {
+          "text": "ImageCropper",
+          "url": "image-cropper"
+        },
+        {
+          "text": "MindMap",
+          "url": "mind-map"
+        },
+        {
+          "text": "Mermaid",
+          "url": "mermaid"
+        },
+        {
+          "text": "OfficeViewer",
+          "url": "office-viewer"
+        },
+        {
+          "text": "EmbedPdf",
+          "url": "embed-pdf"
+        },
+        {
+          "text": "PdfReader",
+          "url": "pdf-reader"
+        },
+        {
+          "text": "PdfViewer",
+          "url": "pdf-viewer"
+        },
+        {
+          "text": "Player",
+          "url": "player"
+        },
+        {
+          "text": "Print",
+          "url": "print"
+        },
+        {
+          "text": "QueryBuilder",
+          "url": "query-builder"
+        },
+        {
+          "text": "QRCode",
+          "url": "qr-code"
+        },
+        {
+          "text": "Repeater",
+          "url": "repeater"
+        },
+        {
+          "text": "RDKit",
+          "url": "rdkit"
+        },
+        {
+          "text": "Search",
+          "url": "search"
+        },
+        {
+          "text": "Segmented",
+          "url": "segmented"
+        },
+        {
+          "text": "SmilesDrawer",
+          "url": "smiles-drawer"
+        },
+        {
+          "text": "SignaturePad",
+          "url": "signature-pad"
+        },
+        {
+          "text": "SwitchButton",
+          "url": "switch-button"
+        },
+        {
+          "text": "SvgEditor",
+          "url": "svg-editors"
+        },
+        {
+          "text": "Tag",
+          "url": "tag"
+        },
+        {
+          "text": "TaskDashBoard",
+          "url": "task-board"
+        },
+        {
+          "text": "Timeline",
+          "url": "timeline"
+        },
+        {
+          "text": "Topology",
+          "url": "topology"
+        },
+        {
+          "text": "TreeView",
+          "url": "tree-view"
+        },
+        {
+          "text": "Transition",
+          "url": "transition"
+        },
+        {
+          "text": "Typed",
+          "url": "typed"
+        },
+        {
+          "text": "UniverSheet",
+          "url": "univer-sheet"
+        },
+        {
+          "text": "VideoPlayer",
+          "url": "video-player"
+        },
+        {
+          "text": "Waterfall",
+          "url": "tutorials/waterfall"
+        },
+        {
+          "text": "Watermark",
+          "url": "watermark"
+        }
+      ]
+    },
+    {
+      "text": "Charts",
+      "icon": "fa-fw fa-solid fa-chart-line",
+      "count": 5,
+      "items": [
+        {
+          "text": "ChartSummary",
+          "url": "chart/index"
+        },
+        {
+          "text": "ChartLine",
+          "url": "chart/line"
+        },
+        {
+          "text": "ChartBar",
+          "url": "chart/bar"
+        },
+        {
+          "text": "ChartPie",
+          "url": "chart/pie"
+        },
+        {
+          "text": "ChartDoughnut",
+          "url": "chart/doughnut"
+        },
+        {
+          "text": "ChartBubble",
+          "url": "chart/bubble"
+        }
+      ]
+    },
+    {
+      "text": "NotificationComponents",
+      "icon": "fa-fw fa-solid fa-comments",
+      "items": [
+        {
+          "text": "Alert",
+          "url": "alert"
+        },
+        {
+          "text": "ConsoleLogger",
+          "url": "console"
+        },
+        {
+          "text": "ContextMenu",
+          "url": "context-menu"
+        },
+        {
+          "text": "CountButton",
+          "url": "count-button"
+        },
+        {
+          "text": "DialButton",
+          "url": "dial-button"
+        },
+        {
+          "text": "Dialog",
+          "url": "dialog"
+        },
+        {
+          "text": "Drawer",
+          "url": "drawer"
+        },
+        {
+          "text": "DriverJs",
+          "url": "driver-js"
+        },
+        {
+          "text": "EditDialog",
+          "url": "edit-dialog"
+        },
+        {
+          "text": "FlipClock",
+          "url": "flip-clock"
+        },
+        {
+          "text": "FullScreenButton",
+          "url": "fullscreen-button"
+        },
+        {
+          "text": "NetworkMonitor",
+          "url": "network-monitor"
+        },
+        {
+          "text": "Light",
+          "url": "light"
+        },
+        {
+          "text": "IntersectionObserver",
+          "url": "intersection-observer"
+        },
+        {
+          "text": "Marquee",
+          "url": "marquee"
+        },
+        {
+          "text": "Message",
+          "url": "message"
+        },
+        {
+          "text": "Meet",
+          "url": "meet"
+        },
+        {
+          "text": "Modal",
+          "url": "modal"
+        },
+        {
+          "text": "Notification",
+          "url": "notification"
+        },
+        {
+          "text": "PopConfirm",
+          "url": "pop-confirm"
+        },
+        {
+          "text": "Popover",
+          "url": "popover"
+        },
+        {
+          "text": "Progress",
+          "url": "progress"
+        },
+        {
+          "text": "Reconnector",
+          "url": "reconnector"
+        },
+        {
+          "text": "Responsive",
+          "url": "responsive"
+        },
+        {
+          "text": "SearchDialog",
+          "url": "search-dialog"
+        },
+        {
+          "text": "SlideButton",
+          "url": "slide-button"
+        },
+        {
+          "text": "Spinner",
+          "url": "spinner"
+        },
+        {
+          "text": "SweetAlert",
+          "url": "sweet-alert"
+        },
+        {
+          "text": "Terms",
+          "url": "term"
+        },
+        {
+          "text": "Timer",
+          "url": "timer"
+        },
+        {
+          "text": "Toast",
+          "url": "toast"
+        },
+        {
+          "text": "Tooltip",
+          "url": "tooltip"
+        },
+        {
+          "text": "WinBox",
+          "url": "win-box"
+        }
+      ]
+    },
+    {
+      "text": "AIService",
+      "icon": "fa-fw fa-solid fa-user-gear",
+      "items": [
+        {
+          "text": "AzureOpenAI",
+          "url": "ai-chat"
+        },
+        {
+          "text": "AzureOpenAIImage",
+          "url": "ai-image"
+        }
+      ]
+    },
+    {
+      "text": "SpeechComponents",
+      "icon": "fa-fw fa-solid fa-microphone",
+      "count": 5,
+      "items": [
+        {
+          "text": "SpeechIntro",
+          "url": "speech/index"
+        },
+        {
+          "text": "Recognizer",
+          "url": "speech/recognizer"
+        },
+        {
+          "text": "Synthesizer",
+          "url": "speech/synthesizer"
+        },
+        {
+          "text": "SpeechWave",
+          "url": "speech/wave"
+        },
+        {
+          "text": "WebSpeech",
+          "url": "speech/web-speech"
+        }
+      ]
+    },
+    {
+      "text": "SocketComponents",
+      "icon": "fa-fw fa-solid fa-satellite-dish text-danger",
+      "count": 2,
+      "items": [
+        {
+          "text": "TcpSocketFactory",
+          "url": "socket-factory"
+        },
+        {
+          "text": "SocketManualReceive",
+          "url": "socket/manual-receive"
+        },
+        {
+          "text": "SocketAutoReceive",
+          "url": "socket/auto-receive"
+        },
+        {
+          "text": "DataPackageAdapter",
+          "url": "socket/adapter"
+        },
+        {
+          "text": "SocketAutoConnect",
+          "url": "socket/auto-connect"
+        },
+        {
+          "text": "SocketDataEntity",
+          "url": "socket/data-entity"
+        }
+      ]
+    },
+    {
+      "text": "ModbusComponents",
+      "icon": "fa-fw fa-solid fa-satellite-dish text-danger",
+      "count": 2,
+      "items": [
+        {
+          "text": "ModbusFactory",
+          "url": "modbus-factory"
+        }
+      ]
+    },
+    {
+      "text": "SerialPortComponents",
+      "icon": "fa-fw fa-solid fa-satellite-dish text-danger",
+      "count": 2,
+      "items": [
+        {
+          "text": "SerialPortFactory",
+          "url": "serial-port-factory"
+        }
+      ]
+    },
+    {
+      "text": "Services",
+      "icon": "fa-fw fa-solid fa-screwdriver-wrench",
+      "items": [
+        {
+          "text": "AzureTranslator",
+          "url": "translator"
+        },
+        {
+          "text": "BaiduOcr",
+          "url": "ocr"
+        },
+        {
+          "text": "Bluetooth",
+          "url": "blue-tooth"
+        },
+        {
+          "text": "BrowserFinger",
+          "url": "browser-finger"
+        },
+        {
+          "text": "Clipboard",
+          "url": "clipboard-service"
+        },
+        {
+          "text": "Client",
+          "url": "client"
+        },
+        {
+          "text": "ConnectionService",
+          "url": "connection-service"
+        },
+        {
+          "text": "DialogService",
+          "url": "dialog-service"
+        },
+        {
+          "text": "Dispatch",
+          "url": "dispatch"
+        },
+        {
+          "text": "Dom2ImageService",
+          "url": "dom2image"
+        },
+        {
+          "text": "Download",
+          "url": "download"
+        },
+        {
+          "text": "DrawerService",
+          "url": "drawer-service"
+        },
+        {
+          "text": "FullScreen",
+          "url": "fullscreen"
+        },
+        {
+          "text": "EyeDropper",
+          "url": "eye-dropper"
+        },
+        {
+          "text": "Festival",
+          "url": "festival"
+        },
+        {
+          "text": "Holiday",
+          "url": "holiday"
+        },
+        {
+          "text": "Geolocation",
+          "url": "geolocation"
+        },
+        {
+          "text": "Html2Image",
+          "url": "html2image"
+        },
+        {
+          "text": "Html2Pdf",
+          "url": "html2pdf"
+        },
+        {
+          "text": "HtmlRenderer",
+          "url": "html-renderer"
+        },
+        {
+          "text": "Locator",
+          "url": "locator"
+        },
+        {
+          "text": "Lookup",
+          "url": "lookup"
+        },
+        {
+          "text": "Mask",
+          "url": "mask"
+        },
+        {
+          "text": "OpcDaService",
+          "url": "opc-da"
+        },
+        {
+          "text": "OpcUaService",
+          "url": "opc-ua"
+        },
+        {
+          "text": "PrintService",
+          "url": "print-service"
+        },
+        {
+          "text": "ThemeProvider",
+          "url": "theme-provider"
+        },
+        {
+          "text": "TotpService",
+          "url": "otp-service"
+        },
+        {
+          "text": "Title",
+          "url": "title"
+        },
+        {
+          "text": "AudioDevice",
+          "url": "audio-device"
+        },
+        {
+          "text": "VideoDevice",
+          "url": "video-device"
+        },
+        {
+          "text": "WebSerial",
+          "url": "web-serial"
+        },
+        {
+          "text": "ZipArchive",
+          "url": "zip-archive"
+        }
+      ]
+    },
+    {
+      "text": "Icons",
+      "icon": "fa-fw fa-solid fa-icons",
+      "items": [
+        {
+          "text": "FAIcon",
+          "url": "fa-icon"
+        },
+        {
+          "text": "BootstrapIcon",
+          "url": "bs-icon"
+        },
+        {
+          "text": "MaterialIcon",
+          "url": "md-icon"
+        },
+        {
+          "text": "FluentSystemIcon",
+          "url": "fluent-icon"
+        },
+        {
+          "text": "OctIcon",
+          "url": "oct-icon"
+        },
+        {
+          "text": "UniverIcon",
+          "url": "univer-icon"
+        },
+        {
+          "text": "IconPark",
+          "url": "icon-park"
+        },
+        {
+          "text": "ElementIcon",
+          "url": "element-icon"
+        },
+        {
+          "text": "AntDesignIcon",
+          "url": "ant-design-icon"
+        }
+      ]
+    },
+    {
+      "text": "OtherComponents",
+      "icon": "fa-fw fa-solid fas fa-share-nodes",
+      "count": 3,
+      "items": [
+        {
+          "text": "MouseFollowerIntro",
+          "url": "mouse-follower"
+        },
+        {
+          "text": "Live2DDisplayIntro",
+          "url": "live2d-display"
+        },
+        {
+          "text": "Splitting",
+          "url": "splitting"
+        }
+      ]
+    },
+    {
+      "text": "Utility",
+      "icon": "fa-fw fa-solid fa-code",
+      "items": [
+        {
+          "text": "JSExtension",
+          "url": "js-extensions"
+        },
+        {
+          "text": "OnlineText",
+          "url": "online"
+        }
+      ]
+    }
+  ],
   "src": {
     "ai-chat": "AzureOpenAI\\Chats",
     "ai-image": "AzureOpenAI\\Images",
-    "ajax": "Ajaxs",
-    "alert": "Alerts",
-    "anchor-link": "AnchorLinks",
-    "anchor": "Anchors",
-    "auto-complete": "AutoCompletes",
-    "auto-fill": "AutoFills",
-    "auto-redirect": "AutoRedirects",
-    "avatar": "Avatars",
-    "badge": "Badges",
-    "barcode-reader": "BarcodeReaders",
-    "block": "Blocks",
-    "blue-tooth": "Bluetooth",
-    "breadcrumb": "Breadcrumbs",
-    "browser-finger": "BrowserFingers",
-    "button": "Buttons",
-    "calendar": "Calendars",
-    "camera": "Cameras",
-    "captcha": "Captchas",
-    "card": "Cards",
-    "carousel": "Carousels",
-    "cascader": "Cascaders",
+    "ajax": "Data\\Ajaxs",
+    "alert": "Notification\\Alerts",
+    "anchor-link": "Navigation\\AnchorLinks",
+    "anchor": "Navigation\\Anchors",
+    "auto-complete": "Form\\AutoCompletes",
+    "auto-fill": "Form\\AutoFills",
+    "auto-redirect": "Navigation\\AutoRedirects",
+    "avatar": "Data\\Avatars",
+    "badge": "Data\\Badges",
+    "barcode-reader": "Data\\BarcodeReaders",
+    "block": "Data\\Blocks",
+    "blue-tooth": "Services\\Bluetooth",
+    "breadcrumb": "Navigation\\Breadcrumbs",
+    "browser-finger": "Services\\BrowserFingers",
+    "button": "Form\\Buttons",
+    "calendar": "Data\\Calendars",
+    "camera": "Data\\Cameras",
+    "captcha": "Data\\Captchas",
+    "card": "Data\\Cards",
+    "carousel": "Data\\Carousels",
+    "cascader": "Form\\Cascaders",
     "chart/bar": "Charts\\Bar",
     "chart/bubble": "Charts\\Bubble",
     "chart/doughnut": "Charts\\Doughnut",
     "chart/line": "Charts\\Line",
     "chart/pie": "Charts\\Pie",
-    "checkbox-list": "CheckboxLists",
-    "checkbox": "Checkboxs",
-    "cherry-markdown": "CherryMarkdowns",
-    "circle": "Circles",
-    "client": "Client",
-    "clock-picker": "ClockPickers",
-    "code-editors": "CodeEditors",
-    "collapse": "Collapses",
-    "color-picker": "ColorPickers",
-    "console": "Consoles",
-    "context-menu": "ContextMenus",
-    "count-up": "CountUps",
-    "count-button": "CountButtons",
-    "datetime-picker": "DateTimePickers",
-    "datetime-range": "DateTimeRanges",
-    "dialog": "Dialogs",
-    "dial-button": "DialButtons",
-    "dispatch": "Dispatches",
-    "display": "Displays",
-    "divider": "Dividers",
-    "dom2image": "Dom2Images",
+    "checkbox-list": "Form\\CheckboxLists",
+    "checkbox": "Form\\Checkboxs",
+    "cherry-markdown": "Form\\CherryMarkdowns",
+    "circle": "Data\\Circles",
+    "client": "Services\\Client",
+    "clock-picker": "Form\\ClockPickers",
+    "code-editors": "Data\\CodeEditors",
+    "collapse": "Data\\Collapses",
+    "color-picker": "Form\\ColorPickers",
+    "console": "Notification\\Consoles",
+    "context-menu": "Notification\\ContextMenus",
+    "count-up": "Data\\CountUps",
+    "count-button": "Notification\\CountButtons",
+    "datetime-picker": "Form\\DateTimePickers",
+    "datetime-range": "Form\\DateTimeRanges",
+    "dialog": "Notification\\Dialogs",
+    "dial-button": "Notification\\DialButtons",
+    "dispatch": "Services\\Dispatches",
+    "display": "Data\\Displays",
+    "divider": "Layout\\Dividers",
+    "dom2image": "Services\\Dom2Images",
     "dock-view/col": "DockViews\\DockViewCol",
     "dock-view/complex": "DockViews\\DockViewComplex",
     "dock-view/nest": "DockViews\\DockViewNest",
@@ -66,132 +1405,132 @@
     "dock-view2/visible": "DockViews2\\DockViewVisible",
     "dock-view2/layout": "DockViews2\\DockViewLayout",
     "dock-view2/title": "DockViews2\\DockViewTitle",
-    "download": "Downloads",
-    "drag-drop": "DragDrops",
-    "drawer": "Drawers",
-    "driver-js": "DriverDotnetJs",
-    "dropdown": "Dropdowns",
-    "dropdown-widget": "DropdownWidgets",
-    "edit-dialog": "EditDialogs",
-    "editor-form": "EditorForms",
-    "editor": "Editors",
-    "empty": "Empties",
-    "eye-dropper": "EyeDroppers",
-    "export-pdf-button": "ExportPdfButtons",
-    "file-icon": "FileIcons",
-    "flip-clock": "FlipClocks",
-    "file-viewer": "FileViewers",
-    "floating-label": "FloatingLabels",
-    "footer": "Footers",
-    "fullscreen": "FullScreens",
-    "gantt": "Gantts",
-    "geolocation": "Geolocations",
-    "global-exception": "GlobalException",
-    "go-top": "GoTops",
-    "group-box": "GroupBoxes",
-    "handwritten": "Handwrittens",
-    "html-renderer": "HtmlRenderers",
-    "html2image": "Html2Images",
-    "html2pdf": "Html2Pdfs",
-    "label": "Labels",
-    "layout": "Layouts",
-    "light": "Lights",
-    "link-button": "LinkButtons",
-    "list-group": "ListGroups",
-    "list-view": "ListViews",
-    "live2d-display": "Live2DDisplays",
-    "locator": "Locators",
-    "logout": "Logouts",
-    "icon": "BootstrapBlazorIcons",
-    "iframe": "IFrames",
-    "image-viewer": "ImageViewers",
-    "input-number": "InputNumbers",
-    "input-currency": "InputCurrencies",
-    "input": "Inputs",
-    "input-group": "InputGroups",
-    "ip": "Ips",
-    "intersection-observer": "IntersectionObservers",
-    "jit-viewer": "JitViewers",
-    "mask": "Masks",
-    "markdown": "Markdowns",
-    "marquee": "Marquees",
-    "menu": "Menus",
-    "message": "Messages",
-    "mind-map": "MindMaps",
-    "mermaid": "Mermaids",
-    "modal": "Modals",
-    "mouse-follower": "MouseFollowers",
-    "multi-select": "MultiSelects",
-    "navigation": "Navigation",
-    "notification": "Notifications",
-    "ocr": "BaiduOcr",
-    "onscreen-keyboard": "OnScreenKeyboards",
-    "pagination": "Paginations",
-    "pdf-reader": "PdfReaders",
-    "pdf-viewer": "PdfViewers",
-    "pop-confirm": "PopoverConfirms",
-    "popover": "Popovers",
-    "progress": "Progress",
-    "print": "Print",
-    "pulse-button": "PulseButtons",
-    "qr-code": "QRCodes",
-    "query-builder": "QueryBuilders",
-    "web-serial": "WebSerials",
-    "radio": "Radios",
-    "rate": "Rates",
-    "reconnector": "Reconnectors",
-    "repeater": "Repeaters",
-    "responsive": "Responsives",
-    "ribbon-tab": "RibbonTabs",
-    "row": "Rows",
-    "scroll": "Scrolls",
-    "search-dialog": "SearchDialogs",
-    "search": "Searches",
-    "select": "Selects",
-    "select-generic": "SelectGenerics",
-    "select-object": "SelectObjects",
-    "select-tree": "SelectTrees",
-    "select-table": "SelectTables",
-    "segmented": "Segmenteds",
-    "slider": "Sliders",
-    "slide-button": "SlideButtons",
-    "signature-pad": "SignaturePads",
-    "signature-responsive": "SignaturePadPageResponsive",
-    "skeleton": "Skeletons",
+    "download": "Services\\Downloads",
+    "drag-drop": "Layout\\DragDrops",
+    "drawer": "Notification\\Drawers",
+    "driver-js": "Notification\\DriverDotnetJs",
+    "dropdown": "Navigation\\Dropdowns",
+    "dropdown-widget": "Data\\DropdownWidgets",
+    "edit-dialog": "Notification\\EditDialogs",
+    "editor-form": "Form\\EditorForms",
+    "editor": "Form\\Editors",
+    "empty": "Data\\Empties",
+    "eye-dropper": "Services\\EyeDroppers",
+    "export-pdf-button": "Data\\ExportPdfButtons",
+    "file-icon": "Data\\FileIcons",
+    "flip-clock": "Notification\\FlipClocks",
+    "file-viewer": "Data\\FileViewers",
+    "floating-label": "Form\\FloatingLabels",
+    "footer": "Layout\\Footers",
+    "fullscreen": "Services\\FullScreens",
+    "gantt": "Data\\Gantts",
+    "geolocation": "Services\\Geolocations",
+    "global-exception": "..\\Pages\\GlobalException",
+    "go-top": "Navigation\\GoTops",
+    "group-box": "Data\\GroupBoxes",
+    "handwritten": "Data\\Handwrittens",
+    "html-renderer": "Services\\HtmlRenderers",
+    "html2image": "Services\\Html2Images",
+    "html2pdf": "Services\\Html2Pdfs",
+    "label": "..\\Pages\\Labels",
+    "layout": "Layout\\Layouts",
+    "light": "Notification\\Lights",
+    "link-button": "Data\\LinkButtons",
+    "list-group": "Form\\ListGroups",
+    "list-view": "Data\\ListViews",
+    "live2d-display": "Others\\Live2DDisplays",
+    "locator": "Services\\Locators",
+    "logout": "Navigation\\Logouts",
+    "icon": "Data\\BootstrapBlazorIcons",
+    "iframe": "Data\\IFrames",
+    "image-viewer": "Data\\ImageViewers",
+    "input-number": "Form\\InputNumbers",
+    "input-currency": "Form\\InputCurrencies",
+    "input": "Form\\Inputs",
+    "input-group": "Form\\InputGroups",
+    "ip": "Form\\Ips",
+    "intersection-observer": "Notification\\IntersectionObservers",
+    "jit-viewer": "Data\\JitViewers",
+    "mask": "Services\\Masks",
+    "markdown": "Form\\Markdowns",
+    "marquee": "Notification\\Marquees",
+    "menu": "Navigation\\Menus",
+    "message": "Notification\\Messages",
+    "mind-map": "Data\\MindMaps",
+    "mermaid": "Data\\Mermaids",
+    "modal": "Notification\\Modals",
+    "mouse-follower": "Others\\MouseFollowers",
+    "multi-select": "Form\\MultiSelects",
+    "navigation": "Navigation\\Navigation",
+    "notification": "Notification\\Notifications",
+    "ocr": "Services\\BaiduOcr",
+    "onscreen-keyboard": "Form\\OnScreenKeyboards",
+    "pagination": "Navigation\\Paginations",
+    "pdf-reader": "Data\\PdfReaders",
+    "pdf-viewer": "Data\\PdfViewers",
+    "pop-confirm": "Notification\\PopoverConfirms",
+    "popover": "Notification\\Popovers",
+    "progress": "Notification\\Progress",
+    "print": "Data\\Print",
+    "pulse-button": "Form\\PulseButtons",
+    "qr-code": "Data\\QRCodes",
+    "query-builder": "Data\\QueryBuilders",
+    "web-serial": "Services\\WebSerials",
+    "radio": "Form\\Radios",
+    "rate": "Form\\Rates",
+    "reconnector": "Notification\\Reconnectors",
+    "repeater": "Data\\Repeaters",
+    "responsive": "Notification\\Responsives",
+    "ribbon-tab": "Navigation\\RibbonTabs",
+    "row": "Layout\\Rows",
+    "scroll": "Layout\\Scrolls",
+    "search-dialog": "Notification\\SearchDialogs",
+    "search": "Data\\Searches",
+    "select": "Form\\Selects",
+    "select-generic": "Form\\SelectGenerics",
+    "select-object": "Form\\SelectObjects",
+    "select-tree": "Form\\SelectTrees",
+    "select-table": "Form\\SelectTables",
+    "segmented": "Data\\Segmenteds",
+    "slider": "Form\\Sliders",
+    "slide-button": "Notification\\SlideButtons",
+    "signature-pad": "Data\\SignaturePads",
+    "signature-responsive": "Data\\SignaturePadPageResponsive",
+    "skeleton": "Layout\\Skeletons",
     "speech/wave": "Speeches\\SpeechWaves",
     "speech/recognizer": "Speeches\\Recognizers",
     "speech/synthesizer": "Speeches\\Synthesizers",
     "speech/web-speech": "Speeches\\WebSpeeches",
-    "spinner": "Spinners",
-    "splitting": "Splittings",
-    "split": "Splits",
-    "stack": "Stacks",
-    "step": "Steps",
-    "sweet-alert": "SweetAlerts",
-    "switch-button": "SwitchButtons",
-    "switch": "Switches",
-    "svg-editors": "SvgEditors",
-    "tab": "Tabs",
-    "tag": "Tags",
-    "textarea": "TextAreas",
-    "time-picker": "TimePickers",
-    "timeline": "Timelines",
-    "timer": "Timers",
-    "title": "Titles",
-    "toast": "Toasts",
-    "toggle": "Toggles",
-    "tooltip": "Tooltips",
-    "topology": "Topologies",
-    "transfer": "Transfers",
-    "transition": "Transitions",
-    "tree-view": "TreeViews",
-    "upload-input": "UploadInputs",
-    "upload-button": "UploadButtons",
-    "upload-card": "UploadCards",
-    "upload-avatar": "UploadAvatars",
-    "upload-drop": "UploadDrops",
-    "validate-form": "ValidateForms",
-    "video-player": "VideoPlayers",
+    "spinner": "Notification\\Spinners",
+    "splitting": "Others\\Splittings",
+    "split": "Layout\\Splits",
+    "stack": "Layout\\Stacks",
+    "step": "Navigation\\Steps",
+    "sweet-alert": "Notification\\SweetAlerts",
+    "switch-button": "Data\\SwitchButtons",
+    "switch": "Form\\Switches",
+    "svg-editors": "Data\\SvgEditors",
+    "tab": "Navigation\\Tabs",
+    "tag": "Data\\Tags",
+    "textarea": "Form\\TextAreas",
+    "time-picker": "Form\\TimePickers",
+    "timeline": "Data\\Timelines",
+    "timer": "Notification\\Timers",
+    "title": "Services\\Titles",
+    "toast": "Notification\\Toasts",
+    "toggle": "Form\\Toggles",
+    "tooltip": "Notification\\Tooltips",
+    "topology": "Data\\Topologies",
+    "transfer": "Form\\Transfers",
+    "transition": "Data\\Transitions",
+    "tree-view": "Data\\TreeViews",
+    "upload-input": "Form\\UploadInputs",
+    "upload-button": "Form\\UploadButtons",
+    "upload-card": "Form\\UploadCards",
+    "upload-avatar": "Form\\UploadAvatars",
+    "upload-drop": "Form\\UploadDrops",
+    "validate-form": "Form\\ValidateForms",
+    "video-player": "Data\\VideoPlayers",
     "table": "Table\\Tables",
     "table/cell": "Table\\TablesCell",
     "table/auto-refresh": "Table\\TablesAutoRefresh",
@@ -224,49 +1563,49 @@
     "table/tree": "Table\\TablesTree",
     "table/virtualization": "Table\\TablesVirtualization",
     "table/wrap": "Table\\TablesWrap",
-    "translator": "Translators",
-    "js-extensions": "JSRuntimeExtensions",
-    "clipboard-service": "Clipboards",
-    "image-cropper": "ImageCroppers",
-    "barcode-generator": "BarcodeGenerators",
-    "sortable-list": "SortableLists",
-    "win-box": "WinBoxes",
-    "player": "Players",
-    "rdkit": "RDKits",
-    "smiles-drawer": "SmilesDrawers",
-    "affix": "Affixs",
-    "watermark": "Watermarks",
-    "typed": "Typeds",
-    "univer-sheet": "UniverSheets",
-    "shield-badge": "ShieldBadges",
-    "otp-input": "OtpInputs",
-    "otp-service": "OtpServices",
-    "video-device": "VideoDevices",
-    "audio-device": "AudioDevices",
-    "fullscreen-button": "FullScreenButtons",
-    "meet": "Meets",
-    "vditor": "Vditors",
-    "office-viewer": "OfficeViewers",
+    "translator": "Services\\Translators",
+    "js-extensions": "Utility\\JSRuntimeExtensions",
+    "clipboard-service": "Services\\Clipboards",
+    "image-cropper": "Data\\ImageCroppers",
+    "barcode-generator": "Data\\BarcodeGenerators",
+    "sortable-list": "Layout\\SortableLists",
+    "win-box": "Notification\\WinBoxes",
+    "player": "Data\\Players",
+    "rdkit": "Data\\RDKits",
+    "smiles-drawer": "Data\\SmilesDrawers",
+    "affix": "Data\\Affixs",
+    "watermark": "Data\\Watermarks",
+    "typed": "Data\\Typeds",
+    "univer-sheet": "Data\\UniverSheets",
+    "shield-badge": "Data\\ShieldBadges",
+    "otp-input": "Form\\OtpInputs",
+    "otp-service": "Services\\OtpServices",
+    "video-device": "Services\\VideoDevices",
+    "audio-device": "Services\\AudioDevices",
+    "fullscreen-button": "Notification\\FullScreenButtons",
+    "meet": "Notification\\Meets",
+    "vditor": "Form\\Vditors",
+    "office-viewer": "Data\\OfficeViewers",
     "socket-factory": "Sockets\\SocketFactories",
     "socket/manual-receive": "Sockets\\ManualReceives",
     "socket/auto-receive": "Sockets\\AutoReceives",
     "socket/adapter": "Sockets\\Adapters",
     "socket/auto-connect": "Sockets\\AutoReconnects",
     "socket/data-entity": "Sockets\\DataEntities",
-    "network-monitor": "NetworkMonitors",
-    "toolbar": "Toolbars",
-    "opc-da": "OpcDa",
-    "opc-ua": "OpcUa",
-    "navbar": "Navbars",
-    "task-board": "TaskBoard",
+    "network-monitor": "Notification\\NetworkMonitors",
+    "toolbar": "Layout\\Toolbars",
+    "opc-da": "Services\\OpcDa",
+    "opc-ua": "Services\\OpcUa",
+    "navbar": "Layout\\Navbars",
+    "task-board": "Data\\TaskBoard",
     "modbus-factory": "Modbus\\ModbusFactories",
     "serial-port-factory": "SerialPorts\\SerialPortFactories",
-    "select-region": "SelectRegions",
-    "select-city": "SelectCities",
-    "select-province": "SelectProvinces",
-    "hik-vision": "HikVisions",
-    "embed-pdf": "EmbedPdfs",
-    "term": "Terms"
+    "select-region": "Form\\SelectRegions",
+    "select-city": "Form\\SelectCities",
+    "select-province": "Form\\SelectProvinces",
+    "hik-vision": "Data\\HikVisions",
+    "embed-pdf": "Data\\EmbedPdfs",
+    "term": "Notification\\Terms"
   },
   "video": {
     "table": "BV1ap4y1x7Qn?p=1",
