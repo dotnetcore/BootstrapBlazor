@@ -42,7 +42,9 @@ class CodeSnippetService(
                 content = await GetFileContentAsync(fileName);
 
                 // 源码修正
-                var type = typeName.Replace('\\', '.');
+                var type = typeName.StartsWith("..\\", StringComparison.Ordinal)
+                    ? Path.GetFileName(typeName.Replace('\\', '/'))
+                    : typeName.Replace('\\', '.');
                 var assembly = typeof(CodeSnippetService).Assembly;
                 var fullTypeName = $"BootstrapBlazor.Server.Components.Samples.{type}";
                 if (assembly.GetType(fullTypeName) == null && type.Contains('.'))
