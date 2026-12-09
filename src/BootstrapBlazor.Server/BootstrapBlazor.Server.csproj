@@ -22,7 +22,7 @@
   <ItemGroup>
     <PackageReference Include="BootstrapBlazor.AntDesignIcon" Version="11.0.0" />
     <PackageReference Include="BootstrapBlazor.Authenticator" Version="11.0.1" />
-    <PackageReference Include="BootstrapBlazor.AzureOpenAI" Version="11.0.5" />
+    <PackageReference Include="BootstrapBlazor.AzureOpenAI" Version="11.1.0" />
     <PackageReference Include="BootstrapBlazor.AzureTranslator" Version="11.0.2" />
     <PackageReference Include="BootstrapBlazor.BaiduSpeech" Version="11.0.1" />
     <PackageReference Include="BootstrapBlazor.BaiduOcr" Version="11.0.1" />

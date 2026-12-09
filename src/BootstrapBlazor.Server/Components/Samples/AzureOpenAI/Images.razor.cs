@@ -20,13 +20,7 @@ public partial class Images
     private ILogger<Images>? Logger { get; set; }
 
     [Inject, NotNull]
-    private IAzureOpenAIImageService? ImageService { get; set; }
-
-    [Inject, NotNull]
-    private IAzureMaiImageService? MaiService { get; set; }
-
-    [Inject, NotNull]
-    private IConfiguration? Configuration { get; set; }
+    private IAzureOpenAIFactory? AzureOpenAIFactory { get; set; }
 
     [Inject, NotNull]
     private IStringLocalizer<Images>? Localizer { get; set; }
@@ -71,8 +65,8 @@ public partial class Images
         _prompt = Localizer["DefaultPrompt"];
         _imageProviders =
         [
-            new("AzureOpenAIImage", "MAI-Image-2.7-Flash"),
-            new("AzureMaiImage", "gpt-image-2.5-flare")
+            new("MAI-Image-2.7-Flash", "MAI-Image-2.7-Flash"),
+            new("gpt-image-2.5-flare", "gpt-image-2.5-flare")
         ];
         _code = await BrowserFingerService.GetFingerCodeAsync() ?? "BootstrapBlazor";
         _currentCount = Cache.GetOrAdd(_code, _ => TotalCount);
@@ -128,8 +122,8 @@ public partial class Images
             Logger.LogInformation("Starting image generation with {ImageProvider}", _imageProvider);
             var imageTask = _imageProvider switch
             {
-                "AzureOpenAIImage" => ImageService.GenerateImageAsync(prompt, cts.Token),
-                "AzureMaiImage" => MaiService.GenerateImageAsync(prompt, cts.Token),
+                "gpt-image-2.5-flare" => AzureOpenAIFactory.CreateImageService(_imageProvider).GenerateImageAsync(prompt, cts.Token),
+                "MAI-Image-2.7-Flash" => AzureOpenAIFactory.CreateMaiImageService(_imageProvider).GenerateImageAsync(prompt, cts.Token),
                 _ => throw new InvalidOperationException($"Unknown image provider: {_imageProvider}")
             };
             while (!imageTask.IsCompleted)

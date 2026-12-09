@@ -15,7 +15,7 @@ public partial class Chats
 {
     [Inject]
     [NotNull]
-    private IAzureOpenAIChatService? ChatService { get; set; }
+    private IAzureOpenAIFactory? AzureOpenAIFactory { get; set; }
 
     [Inject]
     [NotNull]
@@ -35,6 +35,13 @@ public partial class Chats
 
     private string? _context;
 
+    private string _chatModel = "gpt-6.1-sol";
+    private readonly List<SelectedItem> _chatModels =
+    [
+        new("gpt-6-luna", "gpt-6-luna"),
+        new("gpt-6.1-sol", "gpt-6.1-sol")
+    ];
+
     private List<AzureOpenAIChatMessage> Messages { get; } = [];
 
     private static string? GetStackClass(ChatRole role) => CssBuilder.Default("msg-stack")
@@ -46,10 +53,14 @@ public partial class Chats
     private string? _code;
     private int _currentCount;
     private bool _isDisabled;
+    private bool _isGenerating;
     private string? _timer;
     private AzureOpenAIChatMessage? _timerMessage;
     private CancellationTokenSource? _cts;
     private bool _disposed;
+
+    private IAzureOpenAIChatService? _chatService;
+    private string? _chatServiceModel;
 
     /// <summary>
     /// <inheritdoc/>
@@ -86,9 +97,15 @@ public partial class Chats
 
     private async Task GetCompletionsAsync()
     {
+        if (_isDisabled || _isGenerating)
+        {
+            return;
+        }
+
         _context = _context?.TrimEnd('\n') ?? string.Empty;
         if (!string.IsNullOrEmpty(_context))
         {
+            _isGenerating = true;
             var context = _context;
             _context = string.Empty;
             Messages.Add(new AzureOpenAIChatMessage() { Role = ChatRole.User, Content = context });
@@ -112,7 +129,12 @@ public partial class Chats
             try
             {
                 bool first = true;
-                await foreach (var chatMessage in ChatService.GetChatCompletionsStreamingAsync(chatContext, cts.Token))
+                if (_chatService is null || _chatServiceModel != _chatModel)
+                {
+                    _chatService = AzureOpenAIFactory.CreateChatService(_chatModel);
+                    _chatServiceModel = _chatModel;
+                }
+                await foreach (var chatMessage in _chatService.GetChatCompletionsStreamingAsync(chatContext, cts.Token))
                 {
                     if (first)
                     {
@@ -141,6 +163,7 @@ public partial class Chats
             {
                 cts.Cancel();
                 await timerTask;
+                _isGenerating = false;
                 _timer = FormatElapsed(stopwatch.Elapsed);
                 if (_cts == cts)
                 {
@@ -203,7 +226,7 @@ public partial class Chats
     private void CreateNewTopic()
     {
         _context = null;
-        ChatService.CreateNewTopic();
+        _chatService?.CreateNewTopic();
         Messages.Clear();
         _timerMessage = null;
         _timer = null;
