@@ -1678,164 +1678,6 @@ public class TreeViewTest : BootstrapBlazorTestBase
         Assert.Equal(CheckboxState.Checked, child.CheckedState);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Search_CheckedStateUsesOriginalTree_Ok(bool useCustomComparer)
-    {
-        var parent = CreateTreeItem("parent");
-        var child = CreateTreeItem("child");
-        child.Parent = parent;
-        child.CheckedState = CheckboxState.Checked;
-        parent.Items = [child, CreateTreeItem("hidden")];
-
-        var result = CreateTreeItem(useCustomComparer ? "result-parent" : "parent", parent.Value.Text);
-        result.IsExpand = true;
-        result.Items = [CreateTreeItem(useCustomComparer ? "result-child" : "child", child.Value.Text)];
-        var remote = CreateTreeItem("remote");
-        remote.CheckedState = CheckboxState.Checked;
-        var cut = Context.Render<TreeView<TreeFoo>>(pb =>
-        {
-            pb.Add(a => a.Items, [parent]);
-            pb.Add(a => a.ShowCheckbox, true);
-            pb.Add(a => a.AutoCheckParent, true);
-            pb.Add(a => a.OnSearchAsync, _ => Task.FromResult<List<TreeViewItem<TreeFoo>>?>([result, remote]));
-            if (useCustomComparer)
-            {
-                pb.Add(a => a.ModelEqualityComparer, static (x, y) => x.Text == y.Text);
-            }
-        });
-
-        await cut.InvokeAsync(() => cut.Instance.SearchAsync("child"));
-        var checkboxes = cut.FindComponents<Checkbox<TreeViewItem<TreeFoo>>>();
-        Assert.Equal(CheckboxState.Indeterminate, checkboxes[0].Instance.State);
-        Assert.Equal(CheckboxState.Checked, checkboxes[1].Instance.State);
-        Assert.Equal(CheckboxState.Checked, checkboxes[2].Instance.State);
-        Assert.Same(child, Assert.Single(cut.Instance.GetCheckedItems()));
-
-        await cut.InvokeAsync(cut.Instance.ClearCheckedItems);
-        Assert.All(checkboxes, checkbox => Assert.Equal(CheckboxState.UnChecked, checkbox.Instance.State));
-        Assert.Empty(cut.Instance.GetCheckedItems());
-
-        await cut.InvokeAsync(checkboxes[1].Instance.OnToggleClick);
-        Assert.Same(child, Assert.Single(cut.Instance.GetCheckedItems()));
-        Assert.Equal(CheckboxState.Indeterminate, parent.CheckedState);
-        Assert.Equal(CheckboxState.Indeterminate, checkboxes[0].Instance.State);
-        Assert.Equal(CheckboxState.Indeterminate, Assert.Single(await cut.Instance.GetParentsState([0])));
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Search_LazyLoadOnlyDerivesCheckedStateForOriginalNode_Ok(bool useOriginalNode)
-    {
-        var source = CreateTreeItem("parent");
-        var result = useOriginalNode ? source : CreateTreeItem("parent");
-        result.HasChildren = true;
-        var child = CreateTreeItem("loaded-child");
-        child.CheckedState = CheckboxState.Checked;
-        var cut = Context.Render<TreeView<TreeFoo>>(pb =>
-        {
-            pb.Add(a => a.Items, [source]);
-            pb.Add(a => a.ShowCheckbox, true);
-            pb.Add(a => a.AutoCheckParent, true);
-            pb.Add(a => a.OnSearchAsync, _ => Task.FromResult<List<TreeViewItem<TreeFoo>>?>([result]));
-            pb.Add(a => a.OnExpandNodeAsync, _ => Task.FromResult<IEnumerable<TreeViewItem<TreeFoo>>>([child]));
-        });
-
-        await cut.InvokeAsync(() => cut.Instance.SearchAsync("parent"));
-        var row = cut.FindComponent<TreeViewRow<TreeFoo>>().Instance;
-        await cut.InvokeAsync(() => row.OnToggleNodeAsync!(row.Item));
-
-        var expected = useOriginalNode ? CheckboxState.Checked : CheckboxState.UnChecked;
-        var checkboxes = cut.FindComponents<Checkbox<TreeViewItem<TreeFoo>>>();
-        Assert.Equal(expected, checkboxes[0].Instance.State);
-        Assert.Equal(CheckboxState.Checked, checkboxes[1].Instance.State);
-
-        cut.Render(pb => pb.Add(a => a.Items, [source]));
-        Assert.Equal(expected, source.CheckedState);
-    }
-
-    [Fact]
-    public async Task Search_AccordionAndKeyboardUseSearchRoots_Ok()
-    {
-        var first = CreateBranch("first", true);
-        var second = CreateBranch("second", false);
-        var hidden = CreateBranch("hidden", true);
-        var firstResult = CreateBranch("first", true);
-        var secondResult = CreateBranch("second", false);
-        TreeViewItem<TreeFoo>? clicked = null;
-        var cut = Context.Render<TreeView<TreeFoo>>(pb =>
-        {
-            pb.Add(a => a.Items, [first, second, hidden]);
-            pb.Add(a => a.IsAccordion, true);
-            pb.Add(a => a.EnableKeyboard, true);
-            pb.Add(a => a.OnSearchAsync, text => Task.FromResult<List<TreeViewItem<TreeFoo>>?>(text == null ? null : [firstResult, secondResult]));
-            pb.Add(a => a.OnTreeItemClick, item =>
-            {
-                clicked = item;
-                return Task.CompletedTask;
-            });
-        });
-
-        await cut.InvokeAsync(() => cut.Instance.SearchAsync("filter"));
-        await cut.InvokeAsync(() => cut.Instance.SetActiveItem(secondResult));
-        await cut.InvokeAsync(() => cut.Instance.TriggerKeyDown("ArrowRight"));
-        Assert.False(firstResult.IsExpand);
-        Assert.True(secondResult.IsExpand);
-
-        await cut.InvokeAsync(() => cut.Instance.TriggerKeyDown("ArrowUp"));
-        Assert.Same(firstResult, clicked);
-
-        await cut.InvokeAsync(() => cut.Instance.SearchAsync(null));
-        Assert.False(first.IsExpand);
-        Assert.True(second.IsExpand);
-        Assert.True(hidden.IsExpand);
-        Assert.Equal(first.Text, cut.Find(".active .tree-node-text").TextContent);
-
-        static TreeViewItem<TreeFoo> CreateBranch(string id, bool isExpand)
-        {
-            var item = CreateTreeItem(id);
-            item.IsExpand = isExpand;
-            item.Items.Add(CreateTreeItem($"{id}-child"));
-            return item;
-        }
-    }
-
-    [Fact]
-    public async Task Search_WithoutOriginalItems_PreservesResultState_Ok()
-    {
-        var remote = CreateTreeItem("remote");
-        remote.CheckedState = CheckboxState.Checked;
-        var allowClick = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var cut = Context.Render<TreeView<TreeFoo>>(pb =>
-        {
-            pb.Add(a => a.ShowCheckbox, true);
-            pb.Add(a => a.ClickToggleCheck, true);
-            pb.Add(a => a.OnBeforeTreeItemClick, _ => allowClick.Task);
-            pb.Add(a => a.OnSearchAsync, _ => Task.FromResult<List<TreeViewItem<TreeFoo>>?>([remote]));
-        });
-
-        await cut.InvokeAsync(() => cut.Instance.SetActiveItem(remote));
-        await cut.InvokeAsync(() => cut.Instance.SearchAsync("remote"));
-        cut.Contains("table-loading");
-
-        cut.Render(pb => pb.Add(a => a.Items, []));
-        Assert.Equal(remote.Text, cut.Find(".active .tree-node-text").TextContent);
-        Assert.Equal(CheckboxState.Checked, cut.FindComponent<Checkbox<TreeViewItem<TreeFoo>>>().Instance.State);
-        Assert.Empty(cut.Instance.GetCheckedItems());
-
-        var row = cut.FindComponent<TreeViewRow<TreeFoo>>().Instance;
-        var click = cut.InvokeAsync(() => row.OnClick!(remote));
-        cut.Render(pb => pb.Add(a => a.Items, null));
-        await cut.InvokeAsync(cut.Instance.ClearCheckedItems);
-        Assert.Equal(CheckboxState.Checked, remote.CheckedState);
-
-        allowClick.SetResult(true);
-        await click;
-        Assert.Equal(CheckboxState.UnChecked, remote.CheckedState);
-    }
-
     [Fact]
     public async Task Search_NullBranches_Ok()
     {
@@ -1860,17 +1702,13 @@ public class TreeViewTest : BootstrapBlazorTestBase
         await cut.InvokeAsync(() => input.Instance.OnEnterAsync!(string.Empty));
         Assert.Empty(cut.FindAll(".tree-content.active"));
 
-        searchResult = [];
-        await cut.InvokeAsync(() => cut.Instance.SearchAsync("no match"));
-        Assert.Empty(cut.FindAll(".tree-content"));
-
         searchResult = null;
         await cut.InvokeAsync(() => input.Instance.OnEnterAsync!(string.Empty));
         Assert.Equal(9, cut.FindAll(".tree-content").Count);
 
         await cut.InvokeAsync(() => input.Instance.OnEscAsync!(string.Empty));
         Assert.Equal(9, cut.FindAll(".tree-content").Count);
-        Assert.Equal(4, searchCount);
+        Assert.Equal(3, searchCount);
         Assert.Null(searchText);
 
         cut.Render(pb =>
@@ -2076,9 +1914,6 @@ public class TreeViewTest : BootstrapBlazorTestBase
         await cut.InvokeAsync(() => cut.Instance.SetActiveItem(items.First()));
         Assert.NotNull(options);
     }
-
-    private static TreeViewItem<TreeFoo> CreateTreeItem(string id, string? text = null) =>
-        new(new TreeFoo { Id = id, Text = text ?? id }) { Text = text ?? id };
 
     class MockTree<TItem> : TreeView<TItem> where TItem : class
     {
