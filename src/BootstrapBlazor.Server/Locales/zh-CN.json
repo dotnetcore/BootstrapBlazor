@@ -6200,6 +6200,7 @@
     "TranslatorsInjectService": "注入服务",
     "TranslatorsInput": "待翻译文本",
     "TranslatorsInputRequired": "请输入待翻译文本。",
+    "TranslatorsInputSample": "Blazor 是基于 HTML、CSS 和 C# 的现代前端 Web 框架，可帮助你更快地生成 Web 应用。使用 Blazor，你可以使用可从客户端和服务器运行的可重用组件生成 Web 应用，以便提供出色的 Web 体验。",
     "TranslatorsNormalIntro": "通过调用 <code>TranslateAsync</code> 进行文本翻译",
     "TranslatorsNormalTitle": "基础用法",
     "TranslatorsOutput": "翻译结果",

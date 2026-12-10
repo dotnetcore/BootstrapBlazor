@@ -42,6 +42,17 @@ public partial class Translators
         _languages.AddRange(sourceArray.Select(static i => new SelectedItem(i, new CultureInfo(i).NativeName)));
         _sourceLanguages.Add(new SelectedItem("auto", Localizer["TranslatorsAutoDetect"]));
         _sourceLanguages.AddRange(_languages);
+        _input = Localizer["TranslatorsInputSample"];
+
+        // 如果是英文环境，则默认目标语言为中文
+        if (CultureInfo.CurrentUICulture.Name == "en-US")
+        {
+            _targetLanguage = "zh-CN";
+        }
+        else
+        {
+            _targetLanguage = "en-US";
+        }
     }
 
     private async Task OnClickTranslate()
