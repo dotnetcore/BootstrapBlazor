@@ -179,14 +179,6 @@ internal class JsonStringLocalizer(Assembly assembly, string typeName, string ba
 
     private List<LocalizedString>? _allLocalizedStrings;
 
-    private long _allLocalizedStringsVersion;
-
-    private string? _allLocalizedStringsCulture;
-
-    private bool _allLocalizedStringsIncludeParentCultures;
-
-    private readonly object _allLocalizedStringsLock = new();
-
     /// <summary>
     /// <para lang="zh">获取当前语言的所有资源信息</para>
     /// <para lang="en">Get all resource info of current culture</para>
@@ -194,26 +186,15 @@ internal class JsonStringLocalizer(Assembly assembly, string typeName, string ba
     /// <param name="includeParentCultures"></param>
     public override IEnumerable<LocalizedString> GetAllStrings(bool includeParentCultures)
     {
-        lock (_allLocalizedStringsLock)
+        if (_allLocalizedStrings == null)
         {
-            var version = CacheManager.LocalizerVersion;
-            var cultureName = CultureInfo.CurrentUICulture.Name;
-            if (_allLocalizedStrings == null
-                || _allLocalizedStringsVersion != version
-                || _allLocalizedStringsCulture != cultureName
-                || _allLocalizedStringsIncludeParentCultures != includeParentCultures)
-            {
-                var items = GetAllStringsFromService()
-                    ?? GetAllStringsFromBase()
-                    ?? GetAllStringsFromJson();
+            var items = GetAllStringsFromService()
+                ?? GetAllStringsFromBase()
+                ?? GetAllStringsFromJson();
 
-                _allLocalizedStrings = MergeResolveLocalizers(items);
-                _allLocalizedStringsVersion = version;
-                _allLocalizedStringsCulture = cultureName;
-                _allLocalizedStringsIncludeParentCultures = includeParentCultures;
-            }
-            return _allLocalizedStrings;
+            _allLocalizedStrings = MergeResolveLocalizers(items);
         }
+        return _allLocalizedStrings;
 
         // <para lang="zh">1. 从注入服务中获取所有资源信息</para>
         // <para lang="en">1. Get all resource info from injected service</para>

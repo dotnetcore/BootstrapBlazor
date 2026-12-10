@@ -105,12 +105,10 @@ internal class CacheManager : ICacheManager
         if (key is not null)
         {
             Cache.Remove(key);
-            UpdateLocalizerVersion();
         }
         else if (Cache is MemoryCache c)
         {
             c.Compact(100);
-            UpdateLocalizerVersion();
         }
     }
 
@@ -263,20 +261,6 @@ internal class CacheManager : ICacheManager
     #endregion
 
     #region Localizer
-    private static long _localizerVersion;
-
-    /// <summary>
-    /// <para lang="zh">获得 本地化资源缓存版本号 清理缓存或者强制重新加载后发生变化</para>
-    /// <para lang="en">Gets localization resource cache version, changes after clearing cache or forcing reload</para>
-    /// </summary>
-    internal static long LocalizerVersion => Interlocked.Read(ref _localizerVersion);
-
-    /// <summary>
-    /// <para lang="zh">更新 本地化资源缓存版本号</para>
-    /// <para lang="en">Update localization resource cache version</para>
-    /// </summary>
-    internal static void UpdateLocalizerVersion() => Interlocked.Increment(ref _localizerVersion);
-
     /// <summary>
     /// <para lang="zh">通过 Type 获得 <see cref="IStringLocalizer"/> 实例</para>
     /// <para lang="en">Get <see cref="IStringLocalizer"/> instance by Type</para>
@@ -357,7 +341,6 @@ internal class CacheManager : ICacheManager
         if (forceLoad)
         {
             Instance.Cache.Remove(key);
-            UpdateLocalizerVersion();
         }
 
         var localizedItems = Instance.GetOrCreate(key, entry =>
