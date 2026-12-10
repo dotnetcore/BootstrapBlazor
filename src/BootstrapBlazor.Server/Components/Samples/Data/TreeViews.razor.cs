@@ -59,6 +59,9 @@ public sealed partial class TreeViews
 
     private TreeView<TreeFoo>? SetActiveTreeView { get; set; }
 
+    [NotNull]
+    private TreeView<TreeFoo>? SearchTreeView { get; set; }
+
     private List<TreeViewItem<TreeFoo>>? AsyncItems { get; set; }
 
     private List<TreeViewItem<TreeFoo>> MaxItems { get; set; } = TreeFoo.GetTreeItems();
