@@ -132,8 +132,8 @@ public partial class TreeView<TItem> : IModelEqualityComparer<TItem>
     /// <para lang="en">Gets or sets the search callback method. Default is null. It is invoked again with a null search term when the search is reset</para>
     /// </summary>
     /// <remarks>
-    /// <para lang="zh">搜索栏可通过 <see cref="ShowSearch"/> 显示，也可调用 <see cref="SearchAsync"/> 触发搜索。回调返回 null 时显示原始数据。</para>
-    /// <para lang="en">Display the search bar with <see cref="ShowSearch"/> or call <see cref="SearchAsync"/> to trigger a search. The original data is displayed when the callback returns null.</para>
+    /// <para lang="zh">搜索栏可通过 <see cref="ShowSearch"/> 显示，也可调用 <see cref="SearchAsync"/> 触发搜索。回调返回 null 时显示原始数据。搜索结果中与原始数据匹配的节点使用原始节点的复选状态。</para>
+    /// <para lang="en">Display the search bar with <see cref="ShowSearch"/> or call <see cref="SearchAsync"/> to trigger a search. The original data is displayed when the callback returns null. Matching search results use the checked state of the original nodes.</para>
     /// </remarks>
     [Parameter]
     public Func<string?, Task<List<TreeViewItem<TItem>>?>>? OnSearchAsync { get; set; }
@@ -771,6 +771,7 @@ public partial class TreeView<TItem> : IModelEqualityComparer<TItem>
     private async Task OnClickSearch()
     {
         _searchItems = OnSearchAsync == null ? null : await OnSearchAsync(_searchText);
+        SyncSearchCheckedStates();
         _rows = null;
         if (_activeItem != null)
         {
@@ -969,6 +970,23 @@ public partial class TreeView<TItem> : IModelEqualityComparer<TItem>
         }
     }
 
+    private void SyncSearchCheckedStates()
+    {
+        if (_searchItems == null || Items == null)
+        {
+            return;
+        }
+
+        foreach (var item in _searchItems.GetAllItems())
+        {
+            var sourceItem = _treeNodeStateCache.Find(Items, item.Value, out _);
+            if (sourceItem != null)
+            {
+                item.CheckedState = sourceItem.CheckedState;
+            }
+        }
+    }
+
     /// <summary>
     /// <para lang="zh">清除所有选中的节点</para>
     /// <para lang="en">Clear all selected nodes</para>
@@ -987,6 +1005,7 @@ public partial class TreeView<TItem> : IModelEqualityComparer<TItem>
                     _treeNodeStateCache.ToggleCheck(s);
                 });
             });
+            SyncSearchCheckedStates();
             StateHasChanged();
         }
     }
