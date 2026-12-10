@@ -307,6 +307,18 @@ internal class CacheManager : ICacheManager
     }
 
     /// <summary>
+    /// <para lang="zh">获取缓存的本地化资源集合，缓存未命中时通过工厂方法创建</para>
+    /// <para lang="en">Gets the cached localized string collection, creating it with the factory on a cache miss</para>
+    /// </summary>
+    /// <param name="key"><para lang="zh">缓存键</para><para lang="en">Cache key</para></param>
+    /// <param name="factory"><para lang="zh">缓存未命中时用于创建资源集合的方法</para><para lang="en">Factory used to create the collection on a cache miss</para></param>
+    /// <returns><para lang="zh">缓存中已有或新创建的本地化资源集合</para><para lang="en">The cached or newly created localized string collection</para></returns>
+    internal static IEnumerable<LocalizedString> GetOrUpdateAllString(string key, Func<IEnumerable<LocalizedString>> factory)
+    {
+        return Instance.GetOrCreate(key, _ => factory());
+    }
+
+    /// <summary>
     /// <para lang="zh">获取指定文化本地化资源集合</para>
     /// <para lang="en">Get localized string collection for specified culture</para>
     /// </summary>
