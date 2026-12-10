@@ -1,5 +1,5 @@
 @namespace BootstrapBlazor.Server.Components.Samples
-@page "/translator"
+@page "/ai-translator"
 @inject IStringLocalizer<Translators> Localizer
 
 <h3>@Localizer["TranslatorsTitle"]</h3>
@@ -22,8 +22,10 @@
             <Select Items="_languages" @bind-Value="_targetLanguage" ShowLabel="true" DisplayText="@Localizer["TranslatorsTo"]"></Select>
             <Textarea class="mt-3" Value="@_output" rows="8" readonly aria-label="@Localizer["TranslatorsOutput"]"></Textarea>
         </div>
+        <div class="col-12 text-end">
+            <Button Icon="fa-solid fa-language" Text="@Localizer["TranslatorsTranslate"]" IsAsync="true" OnClick="OnClickTranslate"></Button>
+        </div>
     </div>
-    <Button class="mt-3" Icon="fa-solid fa-language" Text="@Localizer["TranslatorsTranslate"]" OnClick="OnClickTranslate"></Button>
     @if (!string.IsNullOrEmpty(_error))
     {
         <div class="alert alert-warning mt-3" role="alert">@_error</div>

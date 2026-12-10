@@ -72,7 +72,7 @@ public partial class Chats
 
         _context = Localizer["ChatDefaultPrompt"];
         _code = await GetFingerCodeAsync();
-        _currentCount = Cache.GetOrAdd(_code, key => TotalCount);
+        _currentCount = Cache.GetOrAdd(_code, static key => TotalCount);
         _isDisabled = _currentCount < 1;
     }
 

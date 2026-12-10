@@ -1035,6 +1035,10 @@
       "icon": "fa-fw fa-solid fa-user-gear",
       "items": [
         {
+          "text": "AzureTranslator",
+          "url": "ai-translator"
+        },
+        {
           "text": "AzureOpenAI",
           "url": "ai-chat"
         },
@@ -1128,10 +1132,6 @@
       "text": "Services",
       "icon": "fa-fw fa-solid fa-screwdriver-wrench",
       "items": [
-        {
-          "text": "AzureTranslator",
-          "url": "translator"
-        },
         {
           "text": "BaiduOcr",
           "url": "ocr"
@@ -1341,6 +1341,7 @@
   "src": {
     "ai-chat": "AzureOpenAI\\Chats",
     "ai-image": "AzureOpenAI\\Images",
+    "ai-translator": "AzureOpenAI\\Translators",
     "ajax": "Data\\Ajaxs",
     "alert": "Notification\\Alerts",
     "anchor-link": "Navigation\\AnchorLinks",
@@ -1563,7 +1564,6 @@
     "table/tree": "Table\\TablesTree",
     "table/virtualization": "Table\\TablesVirtualization",
     "table/wrap": "Table\\TablesWrap",
-    "translator": "Services\\Translators",
     "js-extensions": "Utility\\JSRuntimeExtensions",
     "clipboard-service": "Services\\Clipboards",
     "image-cropper": "Data\\ImageCroppers",
