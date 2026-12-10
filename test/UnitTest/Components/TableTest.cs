@@ -9724,6 +9724,81 @@ public class TableTest : BootstrapBlazorTestBase
     }
 
     [Theory]
+    // 100(Name) + 80(Address) + 36(Checkbox) + 60(LineNo) + 24(Detail) + 130(ExtendButtons) + 6(Scroll)
+    [InlineData(100, null, 80, true, 436)]
+    [InlineData(100, 0, 80, true, 436)]
+    // 持久化表格宽度大于最小宽度时保持持久化宽度
+    [InlineData(1000, null, 80, true, 1000)]
+    // ColumnMinWidth 为负数时按 0 计算
+    [InlineData(50, null, -10, false, 100)]
+    // ColumnMinWidth 未设置时使用全局配置
+    [InlineData(50, null, null, false, null)]
+    public async Task TableStyle_ColumnWithoutWidth_MinWidth_Ok(int tableWidth, int? addressWidth, int? columnMinWidth, bool showExtraColumns, int? expected)
+    {
+        var state = new TableColumnClientStatus() { TableWidth = tableWidth };
+        state.Columns.Add(new TableColumnState() { Name = nameof(Foo.Name), Visible = true, Width = 100 });
+        state.Columns.Add(new TableColumnState() { Name = nameof(Foo.Address), Visible = true, Width = addressWidth });
+        state.Columns.Add(new TableColumnState() { Name = nameof(Foo.Count), Visible = false });
+
+        expected ??= 100 + Context.Services.GetRequiredService<IOptionsMonitor<BootstrapBlazorOptions>>().CurrentValue.TableSettings.ColumnMinWidth;
+
+        var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
+        var cut = Context.Render<BootstrapBlazorRoot>(pb =>
+        {
+            pb.AddChildContent<Table<Foo>>(pb =>
+            {
+                pb.Add(a => a.RenderMode, TableRenderMode.Table);
+                pb.Add(a => a.Items, Foo.GenerateFoo(localizer, 2));
+                pb.Add(a => a.ColumnMinWidth, columnMinWidth);
+                pb.Add(a => a.ScrollWidth, 6);
+                pb.Add(a => a.IsFixedHeader, showExtraColumns);
+                pb.Add(a => a.IsMultipleSelect, showExtraColumns);
+                pb.Add(a => a.CheckboxColumnWidth, 36);
+                pb.Add(a => a.ShowLineNo, showExtraColumns);
+                pb.Add(a => a.LineNoColumnWidth, 60);
+                pb.Add(a => a.DetailColumnWidth, 24);
+                pb.Add(a => a.ShowExtendButtons, showExtraColumns);
+                pb.Add(a => a.ExtendButtonColumnWidth, 130);
+                if (showExtraColumns)
+                {
+                    pb.Add(a => a.DetailRowTemplate, foo => builder => builder.AddContent(0, foo.Name));
+                }
+                pb.Add(a => a.OnLoadTableColumnClientStatus, () => Task.FromResult(state));
+                pb.Add(a => a.TableColumns, foo => builder =>
+                {
+                    builder.OpenComponent<TableColumn<Foo, string>>(0);
+                    builder.AddAttribute(1, "Field", "Name");
+                    builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, "Name", typeof(string)));
+                    builder.CloseComponent();
+
+                    builder.OpenComponent<TableColumn<Foo, string>>(0);
+                    builder.AddAttribute(1, "Field", "Address");
+                    builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, "Address", typeof(string)));
+                    builder.CloseComponent();
+
+                    builder.OpenComponent<TableColumn<Foo, int>>(0);
+                    builder.AddAttribute(1, "Field", 0);
+                    builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, "Count", typeof(int)));
+                    builder.CloseComponent();
+                });
+            });
+        });
+
+        await cut.WaitForAssertionAsync(() =>
+        {
+            if (showExtraColumns)
+            {
+                Assert.Equal($"width: {expected}px;", cut.Find(".table-fixed-header > table").GetAttribute("style"));
+                Assert.Equal($"width: {expected - 6}px;", cut.Find(".table-fixed-body > table").GetAttribute("style"));
+            }
+            else
+            {
+                Assert.Equal($"width: {expected}px;", cut.Find(".table-shim > table").GetAttribute("style"));
+            }
+        });
+    }
+
+    [Theory]
     [InlineData(null, true)]
     [InlineData(180, true)]
     [InlineData(null, false)]
