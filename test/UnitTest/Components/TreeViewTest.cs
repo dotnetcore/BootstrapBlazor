@@ -1594,13 +1594,60 @@ public class TreeViewTest : BootstrapBlazorTestBase
         });
 
         Assert.Equal(result.Text, Assert.Single(cut.FindAll(".tree-node-text")).TextContent);
-        Assert.Equal(CheckboxState.UnChecked, cut.FindComponent<Checkbox<TreeViewItem<TreeFoo>>>().Instance.State);
+        Assert.Equal(CheckboxState.Checked, cut.FindComponent<Checkbox<TreeViewItem<TreeFoo>>>().Instance.State);
 
         await cut.InvokeAsync(() => cut.Instance.SearchAsync(null));
 
         Assert.Equal(["node", null], searchTerms);
         Assert.Equal(item.Text, Assert.Single(cut.FindAll(".tree-node-text")).TextContent);
         Assert.Equal(CheckboxState.Checked, cut.FindComponent<Checkbox<TreeViewItem<TreeFoo>>>().Instance.State);
+    }
+
+    [Fact]
+    public async Task Search_CheckedItems_PreserveState_Ok()
+    {
+        var root = new TreeViewItem<TreeFoo>(new TreeFoo { Id = "root" }) { IsExpand = true };
+        root.Items =
+        [
+            new(new TreeFoo { Id = "first" }),
+            new(new TreeFoo { Id = "second" }),
+            new(new TreeFoo { Id = "third" })
+        ];
+        var searchRoot = new TreeViewItem<TreeFoo>(new TreeFoo { Id = "root" }) { IsExpand = true };
+        searchRoot.Items =
+        [
+            new(new TreeFoo { Id = "first" }),
+            new(new TreeFoo { Id = "second" }),
+            new(new TreeFoo { Id = "third" }) { CheckedState = CheckboxState.Checked },
+            new(new TreeFoo { Id = "other" }) { CheckedState = CheckboxState.Checked }
+        ];
+        var cut = Context.Render<TreeView<TreeFoo>>(pb =>
+        {
+            pb.Add(a => a.Items, [root]);
+            pb.Add(a => a.ShowCheckbox, true);
+            pb.Add(a => a.OnSearchAsync, text => Task.FromResult<List<TreeViewItem<TreeFoo>>?>(
+                text == null ? null : [searchRoot]));
+        });
+
+        var checkboxes = cut.FindComponents<Checkbox<TreeViewItem<TreeFoo>>>();
+        await cut.InvokeAsync(checkboxes[1].Instance.OnToggleClick);
+        await cut.InvokeAsync(checkboxes[2].Instance.OnToggleClick);
+        await cut.InvokeAsync(() => cut.Instance.SearchAsync("match"));
+
+        checkboxes = cut.FindComponents<Checkbox<TreeViewItem<TreeFoo>>>();
+        Assert.Equal(CheckboxState.Checked, checkboxes[1].Instance.State);
+        Assert.Equal(CheckboxState.Checked, checkboxes[2].Instance.State);
+        Assert.Equal(CheckboxState.UnChecked, checkboxes[3].Instance.State);
+        Assert.Equal(CheckboxState.Checked, checkboxes[4].Instance.State);
+
+        await cut.InvokeAsync(() => cut.Instance.ClearCheckedItems());
+        checkboxes = cut.FindComponents<Checkbox<TreeViewItem<TreeFoo>>>();
+        Assert.Equal(CheckboxState.UnChecked, checkboxes[1].Instance.State);
+        Assert.Equal(CheckboxState.UnChecked, checkboxes[2].Instance.State);
+        Assert.Equal(CheckboxState.Checked, checkboxes[4].Instance.State);
+
+        await cut.InvokeAsync(() => cut.Instance.SearchAsync(null));
+        Assert.Empty(cut.Instance.GetCheckedItems());
     }
 
     [Fact]
