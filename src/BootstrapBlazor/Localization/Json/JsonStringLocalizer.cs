@@ -177,8 +177,6 @@ internal class JsonStringLocalizer(Assembly assembly, string typeName, string ba
         }
     }
 
-    private List<LocalizedString>? _allLocalizedStrings;
-
     /// <summary>
     /// <para lang="zh">获取当前语言的所有资源信息</para>
     /// <para lang="en">Get all resource info of current culture</para>
@@ -186,15 +184,16 @@ internal class JsonStringLocalizer(Assembly assembly, string typeName, string ba
     /// <param name="includeParentCultures"></param>
     public override IEnumerable<LocalizedString> GetAllStrings(bool includeParentCultures)
     {
-        if (_allLocalizedStrings == null)
+        var cultureName = CultureInfo.CurrentUICulture.Name;
+        var cacheKey = $"{nameof(JsonStringLocalizer)}-{nameof(GetAllStrings)}-{Assembly.GetUniqueName()}-{typeName}-{cultureName}-{includeParentCultures}";
+        return CacheManager.GetOrUpdateAllString(cacheKey, () =>
         {
             var items = GetAllStringsFromService()
                 ?? GetAllStringsFromBase()
                 ?? GetAllStringsFromJson();
 
-            _allLocalizedStrings = MergeResolveLocalizers(items);
-        }
-        return _allLocalizedStrings;
+            return MergeResolveLocalizers(items);
+        });
 
         // <para lang="zh">1. 从注入服务中获取所有资源信息</para>
         // <para lang="en">1. Get all resource info from injected service</para>
