@@ -168,7 +168,11 @@
 <DemoBlock Title="@Localizer["TreeViewShowSearchTitle"]"
            Introduction="@Localizer["TreeViewShowSearchIntro"]"
            Name="ShowSearch">
-    <TreeView Items="@SearchItems1" ShowSearch="true" OnSearchAsync="@OnSearchAsync"></TreeView>
+    <div class="mb-3">
+        <Button Text="@Localizer["TreeViewSearchMethodButton"]" OnClick="@(() => SearchTreeView.SearchAsync("Navigation one"))"></Button>
+        <Button Text="@Localizer["TreeViewResetSearchMethodButton"]" OnClick="@(() => SearchTreeView.SearchAsync(null))" class="ms-2"></Button>
+    </div>
+    <TreeView @ref="SearchTreeView" Items="@SearchItems1" ShowSearch="true" OnSearchAsync="@OnSearchAsync"></TreeView>
 </DemoBlock>
 
 <DemoBlock Title="@Localizer["TreeViewMaxSelectedCountTitle"]"
