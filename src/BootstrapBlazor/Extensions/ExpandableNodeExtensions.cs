@@ -65,7 +65,7 @@ public static class ExpandableNodeExtensions
     /// <para lang="zh">向下级联设置复选状态</para>
     /// <para lang="en">Cascade set check state downwards</para>
     /// </summary>
-    public static void SetChildrenCheck<TNode, TItem>(this TNode node, TreeNodeCache<TNode, TItem> cache) where TNode : ICheckableNode<TItem>
+    public static void SetChildrenCheck<TNode, TItem>(this TNode node, TreeNodeCache<TNode, TItem>? cache) where TNode : ICheckableNode<TItem>
     {
         if (node.CheckedState == CheckboxState.Indeterminate)
         {
@@ -75,7 +75,7 @@ public static class ExpandableNodeExtensions
         foreach (var item in node.Items.OfType<TNode>())
         {
             item.CheckedState = node.CheckedState;
-            cache.ToggleCheck(item);
+            cache?.ToggleCheck(item);
 
             // <para lang="zh">设置子节点</para>
             // <para lang="en">Set child nodes</para>
@@ -90,7 +90,7 @@ public static class ExpandableNodeExtensions
     /// <para lang="zh">向上级联设置复选状态</para>
     /// <para lang="en">Cascade set check state upwards</para>
     /// </summary>
-    public static void SetParentCheck<TNode, TItem>(this TNode node, TreeNodeCache<TNode, TItem> cache) where TNode : ICheckableNode<TItem>
+    public static void SetParentCheck<TNode, TItem>(this TNode node, TreeNodeCache<TNode, TItem>? cache) where TNode : ICheckableNode<TItem>
     {
         var parent = node.Parent;
         while (parent is TNode p)
@@ -131,7 +131,7 @@ public static class ExpandableNodeExtensions
                 p.CheckedState = CheckboxState.Indeterminate;
             }
 
-            cache.ToggleCheck(p);
+            cache?.ToggleCheck(p);
             parent = p.Parent;
         }
     }

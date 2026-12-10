@@ -132,8 +132,8 @@ public partial class TreeView<TItem> : IModelEqualityComparer<TItem>
     /// <para lang="en">Gets or sets the search callback method. Default is null. It is invoked again with a null search term when the search is reset</para>
     /// </summary>
     /// <remarks>
-    /// <para lang="zh">搜索栏可通过 <see cref="ShowSearch"/> 显示，也可调用 <see cref="SearchAsync"/> 触发搜索。回调返回 null 时显示原始数据。匹配节点的勾选状态以 <see cref="Items"/> 为准；<see cref="GetCheckedItems()"/> 仅返回原始数据中的节点。</para>
-    /// <para lang="en">Display the search bar with <see cref="ShowSearch"/> or call <see cref="SearchAsync"/> to trigger a search. The original data is displayed when the callback returns null. Matching nodes use the checked state from <see cref="Items"/>; <see cref="GetCheckedItems()"/> only returns nodes from the original data.</para>
+    /// <para lang="zh">搜索栏可通过 <see cref="ShowSearch"/> 显示，也可调用 <see cref="SearchAsync"/> 触发搜索。回调返回 null 时显示原始数据。搜索结果使用回调返回的勾选状态，不会自动继承 <see cref="Items"/> 的状态。手动切换勾选仍会更新匹配的原始节点；<see cref="GetCheckedItems()"/> 仅返回原始数据中的节点。</para>
+    /// <para lang="en">Display the search bar with <see cref="ShowSearch"/> or call <see cref="SearchAsync"/> to trigger a search. The original data is displayed when the callback returns null. Search results use the checked state supplied by the callback without inheriting it from <see cref="Items"/>. Toggling a checkbox still updates the matching original node; <see cref="GetCheckedItems()"/> only returns nodes from the original data.</para>
     /// </remarks>
     [Parameter]
     public Func<string?, Task<List<TreeViewItem<TItem>>?>>? OnSearchAsync { get; set; }
@@ -902,17 +902,18 @@ public partial class TreeView<TItem> : IModelEqualityComparer<TItem>
         }
 
         // 仅在懒加载新增子节点后同步级联勾选状态 普通展开/折叠不重算 防止覆盖用户显式设置的节点状态
-        if (ShowCheckbox && lazyLoad && node.Items.Count > 0 && ReferenceEquals(GetCheckedStateItem(node), node))
+        if (ShowCheckbox && lazyLoad && node.Items.Count > 0)
         {
+            var cache = ReferenceEquals(FindOriginalItem(node), node) ? _treeNodeStateCache : null;
             if (AutoCheckChildren)
             {
                 // 新增子节点继承本节点勾选状态
-                node.SetChildrenCheck(_treeNodeStateCache);
+                node.SetChildrenCheck(cache);
             }
             if (AutoCheckParent)
             {
                 // 由新增子节点状态派生本节点及其祖先节点状态
-                node.Items[0].SetParentCheck(_treeNodeStateCache);
+                node.Items[0].SetParentCheck(cache);
             }
         }
         StateHasChanged();
@@ -920,34 +921,31 @@ public partial class TreeView<TItem> : IModelEqualityComparer<TItem>
 
     private async Task OnCheckStateChanged(TreeViewItem<TItem> item, CheckboxState state)
     {
-        var node = GetCheckedStateItem(item);
-        node.CheckedState = state;
-        _treeNodeStateCache.ToggleCheck(node);
-
-        if (AutoCheckChildren && state != CheckboxState.Indeterminate)
+        var originalItem = FindOriginalItem(item);
+        if (!ReferenceEquals(originalItem, item))
         {
-            // 向下级联操作
-            node.SetChildrenCheck(_treeNodeStateCache);
-            if (_searchItems == null)
-            {
-                _ = InvokeVoidAsync("setChildrenState", Id, Rows.IndexOf(item), state);
-            }
+            SetNodeCheckedState(item, state, null);
         }
 
-        if (AutoCheckParent)
+        if (originalItem != null)
         {
-            // 向上级联操作
-            node.SetParentCheck(_treeNodeStateCache);
-            if (_searchItems == null)
-            {
-                _ = InvokeVoidAsync("setParentState", Id, Interop, nameof(GetParentsState), Rows.IndexOf(item));
-            }
+            SetNodeCheckedState(originalItem, state, _treeNodeStateCache);
         }
 
         if (_searchItems != null)
         {
-            _rows = null;
             StateHasChanged();
+        }
+        else
+        {
+            if (AutoCheckChildren && state != CheckboxState.Indeterminate)
+            {
+                _ = InvokeVoidAsync("setChildrenState", Id, Rows.IndexOf(item), state);
+            }
+            if (AutoCheckParent)
+            {
+                _ = InvokeVoidAsync("setParentState", Id, Interop, nameof(GetParentsState), Rows.IndexOf(item));
+            }
         }
 
         if (OnTreeItemChecked != null)
@@ -956,23 +954,28 @@ public partial class TreeView<TItem> : IModelEqualityComparer<TItem>
         }
     }
 
-    private TreeViewItem<TItem> GetCheckedStateItem(TreeViewItem<TItem> item) =>
-        _searchItems != null && Items != null && _treeNodeStateCache.TryFind(Items, item.Value, out var sourceItem) ? sourceItem : item;
-
-    private void CopyCheckedStateToSearchItems()
+    private TreeViewItem<TItem>? FindOriginalItem(TreeViewItem<TItem> item)
     {
-        if (_searchItems is not { Count: > 0 } || Items is not { Count: > 0 })
+        if (_searchItems == null)
         {
-            return;
+            return item;
         }
 
-        var sourceItems = ModelEqualityComparer == null
-            ? Items.Concat(Items.GetAllSubItems()).ToLookup(static item => item.Value, new ModelHashSetComparer<TItem>(this))
-            : null;
-        foreach (var item in _searchItems.GetAllItems())
+        return Items == null ? null : _treeNodeStateCache.Find(Items, item.Value, out _);
+    }
+
+    private void SetNodeCheckedState(TreeViewItem<TItem> item, CheckboxState state, TreeNodeCache<TreeViewItem<TItem>, TItem>? cache)
+    {
+        item.CheckedState = state;
+        cache?.ToggleCheck(item);
+
+        if (AutoCheckChildren)
         {
-            var sourceItem = sourceItems == null ? GetCheckedStateItem(item) : sourceItems[item.Value].FirstOrDefault();
-            item.CheckedState = sourceItem?.CheckedState ?? item.CheckedState;
+            item.SetChildrenCheck(cache);
+        }
+        if (AutoCheckParent)
+        {
+            item.SetParentCheck(cache);
         }
     }
 
@@ -1017,18 +1020,7 @@ public partial class TreeView<TItem> : IModelEqualityComparer<TItem>
 
     private List<TreeViewItem<TItem>>? _rows = null;
 
-    private List<TreeViewItem<TItem>> Rows
-    {
-        get
-        {
-            if (_rows == null)
-            {
-                CopyCheckedStateToSearchItems();
-                _rows = GetTreeItems().ToFlat();
-            }
-            return _rows;
-        }
-    }
+    private List<TreeViewItem<TItem>> Rows => _rows ??= GetTreeItems().ToFlat();
 
     private List<TreeViewItem<TItem>> GetTreeItems() => _searchItems ?? Items;
 
