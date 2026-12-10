@@ -452,7 +452,8 @@ public partial class TreeView<TItem> : IModelEqualityComparer<TItem>
 
             if (_activeItem != null)
             {
-                _activeItem = _treeNodeStateCache.Find(Items, _activeItem.Value, out _);
+                // 查找 Items 与 搜索数据集合
+                _activeItem = _treeNodeStateCache.Find(Rows, _activeItem.Value, out _);
             }
 
             if (_init == false)
