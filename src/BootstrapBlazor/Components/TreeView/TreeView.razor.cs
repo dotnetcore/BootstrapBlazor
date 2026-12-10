@@ -131,7 +131,10 @@ public partial class TreeView<TItem> : IModelEqualityComparer<TItem>
     /// <para lang="zh">获得/设置 搜索回调方法，默认为 null。重置搜索时以 null 作为搜索条件再次调用</para>
     /// <para lang="en">Gets or sets the search callback method. Default is null. It is invoked again with a null search term when the search is reset</para>
     /// </summary>
-    /// <remarks>Enabled by setting <see cref="ShowSearch"/> to true.</remarks>
+    /// <remarks>
+    /// <para lang="zh">搜索栏可通过 <see cref="ShowSearch"/> 显示，也可调用 <see cref="SearchAsync"/> 触发搜索。回调返回 null 时显示原始数据。</para>
+    /// <para lang="en">Display the search bar with <see cref="ShowSearch"/> or call <see cref="SearchAsync"/> to trigger a search. The original data is displayed when the callback returns null.</para>
+    /// </remarks>
     [Parameter]
     public Func<string?, Task<List<TreeViewItem<TItem>>?>>? OnSearchAsync { get; set; }
 
@@ -814,6 +817,19 @@ public partial class TreeView<TItem> : IModelEqualityComparer<TItem>
             parent = p.Parent;
         }
     }
+
+    /// <summary>
+    /// <para lang="zh">使用指定条件触发搜索并刷新树节点</para>
+    /// <para lang="en">Triggers a search with the specified term and refreshes the tree nodes.</para>
+    /// <para><version>11.2.1</version></para>
+    /// </summary>
+    /// <param name="searchText">搜索条件；传入 null 可通知回调重置搜索 / The search term; pass null to notify the callback to reset the search.</param>
+    /// <returns>表示搜索操作的异步任务 / A task representing the asynchronous search operation.</returns>
+    /// <remarks>
+    /// <para lang="zh">通过 <see cref="OnSearchAsync"/> 提供搜索结果；未设置回调或回调返回 null 时显示原始数据。</para>
+    /// <para lang="en">Use <see cref="OnSearchAsync"/> to provide search results. The original data is displayed if the callback is not set or returns null.</para>
+    /// </remarks>
+    public Task SearchAsync(string? searchText) => OnEnterAsync(searchText);
 
     /// <summary>
     /// <para lang="zh">设置数据集方法</para>
