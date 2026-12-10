@@ -20,7 +20,7 @@ public partial class Translators
 
     private string _sourceLanguage = "auto";
 
-    private string _targetLanguage = "es-ES";
+    private string _targetLanguage = "en-US";
 
     private string _input = "";
 
@@ -39,7 +39,7 @@ public partial class Translators
     {
         base.OnInitialized();
 
-        _languages.AddRange(sourceArray.Select(i => new SelectedItem(i, new CultureInfo(i).NativeName)));
+        _languages.AddRange(sourceArray.Select(static i => new SelectedItem(i, new CultureInfo(i).NativeName)));
         _sourceLanguages.Add(new SelectedItem("auto", Localizer["TranslatorsAutoDetect"]));
         _sourceLanguages.AddRange(_languages);
     }
@@ -56,12 +56,19 @@ public partial class Translators
 
         var sourceLanguage = _sourceLanguage == "auto" ? null : _sourceLanguage;
         var results = await TranslatorService.TranslateAsync(_targetLanguage, _input, sourceLanguage);
-        var translation = results.FirstOrDefault()?.Translations.FirstOrDefault();
-        if (translation == null)
+        if (results.Count == 0)
         {
             _error = Localizer["TranslatorsFailed"];
             return;
         }
-        _output = translation.Text;
+
+        var translations = results[0].Translations;
+        if (translations.Count == 0)
+        {
+            _error = Localizer["TranslatorsFailed"];
+            return;
+        }
+
+        _output = translations[0].Text;
     }
 }
