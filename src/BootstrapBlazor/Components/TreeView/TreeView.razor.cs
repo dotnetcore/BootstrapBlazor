@@ -684,7 +684,7 @@ public partial class TreeView<TItem> : IModelEqualityComparer<TItem>
         {
             if (state == CheckboxState.Checked)
             {
-                var items = GetCheckedItems().Where(i => i.HasChildren == false).ToList();
+                var items = GetCheckedItems().Where(static i => i.HasChildren == false).ToList();
                 var count = items.Count + item.GetAllTreeSubItems().Count();
                 ret = count < MaxSelectedCount;
             }
@@ -978,7 +978,7 @@ public partial class TreeView<TItem> : IModelEqualityComparer<TItem>
     /// <para lang="zh">获得所有选中的节点集合</para>
     /// <para lang="en">Gets all selected node collections</para>
     /// </summary>
-    public IEnumerable<TreeViewItem<TItem>> GetCheckedItems() => Items.Aggregate(new List<TreeViewItem<TItem>>(), (t, item) =>
+    public IEnumerable<TreeViewItem<TItem>> GetCheckedItems() => Items.Aggregate(new List<TreeViewItem<TItem>>(), static (t, item) =>
     {
         t.Add(item);
         t.AddRange(item.GetAllSubItems().OfType<TreeViewItem<TItem>>());
@@ -1031,7 +1031,7 @@ public partial class TreeView<TItem> : IModelEqualityComparer<TItem>
     }
 #endif
 
-    private bool GetActive(TreeViewItem<TItem> item) => _activeItem == null ? false : this.Equals<TItem>(_activeItem.Value, item.Value);
+    private bool GetActive(TreeViewItem<TItem> item) => _activeItem != null && this.Equals<TItem>(_activeItem.Value, item.Value);
 
     private int GetIndex(TreeViewItem<TItem> item) => Rows.IndexOf(item);
 }
