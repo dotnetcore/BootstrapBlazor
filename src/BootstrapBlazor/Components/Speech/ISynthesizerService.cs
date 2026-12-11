@@ -9,13 +9,18 @@ namespace BootstrapBlazor.Components;
 /// <para lang="zh">语音合成服务</para>
 /// <para lang="en">Speech Synthesis Service</para>
 /// </summary>
-/// <param name="provider"></param>
-public class SynthesizerService(ISynthesizerProvider provider)
+public interface ISynthesizerService
 {
     /// <summary>
-    /// <para lang="zh">语音合成回调方法</para>
-    /// <para lang="en">Speech Synthesis Callback Method</para>
+    /// 
     /// </summary>
-    /// <param name="option"></param>
-    public Task InvokeAsync(SynthesizerOption option) => provider.InvokeAsync(option);
+    /// <returns></returns>
+
+    Task SynthesizerOnceAsync(string inputText, string speechSynthesisLanguage);
+
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <returns></returns>
+    Task CloseAsync();
 }
