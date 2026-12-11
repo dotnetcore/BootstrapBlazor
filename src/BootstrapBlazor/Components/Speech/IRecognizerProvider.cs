@@ -16,7 +16,5 @@ public interface IRecognizerProvider
     /// <para lang="en">Creates or retrieves a speech recognition service. The caller should asynchronously dispose the service after use.</para>
     /// <para><version>11.2.1</version></para>
     /// </summary>
-    /// <returns><para lang="zh">语音识别服务。</para><para lang="en">The speech recognition service.</para></returns>
-    /// <exception cref="NotSupportedException"><para lang="zh">提供程序不支持创建识别服务。</para><para lang="en">The provider does not support creating recognition services.</para></exception>
     IRecognizerService CreateRecognizer();
 }
