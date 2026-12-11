@@ -8986,6 +8986,60 @@ public class TableTest : BootstrapBlazorTestBase
     }
 
     [Fact]
+    public void DynamicContext_ResetColumns_Ok()
+    {
+        var resetColumnsCount = 0;
+        Context.JSInterop.SetupVoid("updateTableState", invocation =>
+        {
+            var options = invocation.Arguments[1];
+            if (options?.GetType().GetProperty("ResetColumns")?.GetValue(options) is true)
+            {
+                resetColumnsCount++;
+            }
+            return true;
+        });
+
+        static DataTableDynamicContext CreateContext(bool addColumn)
+        {
+            var data = new DataTable();
+            data.Columns.Add("Name", typeof(string));
+            if (addColumn)
+            {
+                data.Columns.Add("Address", typeof(string));
+                data.Rows.Add("Test", "Home");
+            }
+            else
+            {
+                data.Rows.Add("Test");
+            }
+            return new DataTableDynamicContext(data);
+        }
+
+        var context = CreateContext(false);
+        var cut = Context.Render<BootstrapBlazorRoot>(pb =>
+        {
+            pb.AddChildContent<Table<DynamicObject>>(pb =>
+            {
+                pb.Add(a => a.RenderMode, TableRenderMode.Table);
+                pb.Add(a => a.AllowResizing, true);
+                pb.Add(a => a.DynamicContext, context);
+            });
+        });
+        var table = cut.FindComponent<Table<DynamicObject>>();
+        table.WaitForAssertion(() => Assert.Contains("Test", table.Markup));
+        Assert.Equal(0, resetColumnsCount);
+
+        // 动态增加可见列后应重置列宽
+        context = CreateContext(true);
+        table.Render(pb => pb.Add(a => a.DynamicContext, context));
+        table.WaitForAssertion(() =>
+        {
+            Assert.NotNull(table.Find("th[data-bb-field='Address']"));
+            Assert.True(resetColumnsCount > 0);
+        });
+    }
+
+    [Fact]
     public void IsStrip_Ok()
     {
         var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();

@@ -129,7 +129,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         .AddClass("table-footer-fixed", IsFixedFooter)
         .Build();
 
-    private bool FixedColumn => FixedExtendButtonsColumn || FixedMultipleColumn || FixedDetailRowHeaderColumn || FixedLineNoColumn || Columns.Any(c => c.Fixed);
+    private bool FixedColumn => FixedExtendButtonsColumn || FixedMultipleColumn || FixedDetailRowHeaderColumn || FixedLineNoColumn || Columns.Any(static c => c.Fixed);
 
     /// <summary>
     /// <para lang="zh">获得 Body 内行样式</para>
@@ -631,7 +631,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public List<ITableColumn> Columns { get; } = new(50);
+    public List<ITableColumn> Columns { get; } = [with(50)];
 
     /// <summary>
     /// <para lang="zh">获得/设置 明细行模板 <see cref="IsDetails" /></para>
@@ -1017,7 +1017,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
 
     private bool IsDataTableDynamicContext => DynamicContext is DataTableDynamicContext;
 
-    private List<ITableColumn> _columns = [];
+    private readonly List<ITableColumn> _columns = [];
 
     /// <summary>
     /// <inheritdoc/>
@@ -1198,7 +1198,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
             await BuildTableColumnsAsync();
 
             // set default sortName
-            var col = Columns.Find(i => i is { Sortable: true, DefaultSort: true });
+            var col = Columns.Find(static i => i is { Sortable: true, DefaultSort: true });
             if (col != null)
             {
                 SortName = col.GetFieldName();
@@ -1478,6 +1478,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
 
     private void ResetTableColumns()
     {
+        var visibleColumnNames = _visibleColumnsCache.Select(static col => col.GetFieldName()).ToArray();
         _visibleColumnsCache.Clear();
         FirstFixedColumnCache.Clear();
         LastFixedColumnCache.Clear();
@@ -1574,9 +1575,15 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
                 }
             }
         }
+
+        if (!visibleColumnNames.SequenceEqual(_visibleColumnsCache.Select(static col => col.GetFieldName())))
+        {
+            _resetColumns = true;
+            _invoke = true;
+        }
     }
 
-    private TableColumnState CreateTableColumnState(ITableColumn col) => new TableColumnState()
+    private TableColumnState CreateTableColumnState(ITableColumn col) => new()
     {
         DisplayName = col.GetDisplayName(),
         Name = col.GetFieldName(),
