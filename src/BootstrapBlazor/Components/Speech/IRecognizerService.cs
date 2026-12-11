@@ -13,15 +13,30 @@ namespace BootstrapBlazor.Components;
 public interface IRecognizerService : IAsyncDisposable
 {
     /// <summary>
-    /// <para lang="zh">按指定语言、超时和回调配置启动一次语音识别。</para>
-    /// <para lang="en">Starts a single speech recognition operation using the specified language, timeout, and callback options.</para>
+    /// <para lang="zh">使用指定的识别语言和目标语言启动一次语音识别，并通过回调报告状态和识别结果。</para>
+    /// <para lang="en">Starts a single speech recognition operation for the specified recognition and target languages, reporting status and results through the callback.</para>
     /// <para><version>11.2.1</version></para>
     /// </summary>
-    Task RecognizeOnceAsync(string speechRecognitionLanguage, string targetLanguage);
+    /// <param name="speechRecognitionLanguage">识别语音使用的语言代码 / Language code used for speech recognition.</param>
+    /// <param name="targetLanguage">识别结果的目标语言代码 / Target language code for the recognized speech.</param>
+    /// <param name="callback">接收识别状态和结果的回调 / Callback receiving recognition status and results.</param>
+    /// <param name="cancellationToken">取消识别操作的令牌 / Token to cancel the recognition operation.</param>
+    /// <returns>表示识别操作的任务 / A task representing the recognition operation.</returns>
+    Task RecognizeOnceAsync(string speechRecognitionLanguage, string targetLanguage, Func<RecognizerStatus, string?, Task> callback, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// <para lang="zh">关闭当前语音识别，状态通过最近配置的回调返回。</para>
-    /// <para lang="en">Closes the current recognition operation and reports its status through the most recently configured callback.</para>
+    /// <para lang="zh">以异步流持续识别指定语言的语音，逐条返回识别文本及其是否为最终结果。</para>
+    /// <para lang="en">Continuously recognizes speech in the specified language, yielding recognized text and whether each result is final.</para>
+    /// <para><version>11.2.1</version></para>
+    /// </summary>
+    /// <param name="speechRecognitionLanguage">识别语音使用的语言代码 / Language code used for speech recognition.</param>
+    /// <param name="cancellationToken">取消识别操作的令牌 / Token to cancel the recognition operation.</param>
+    /// <returns>包含识别文本及最终结果标记的异步流 / An async stream of recognized text and a flag indicating whether each result is final.</returns>
+    IAsyncEnumerable<(string Text, bool IsFinal)> RecognizeContinuousAsync(string speechRecognitionLanguage, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// <para lang="zh">关闭当前语音识别操作。</para>
+    /// <para lang="en">Closes the current speech recognition operation.</para>
     /// <para><version>11.2.1</version></para>
     /// </summary>
     /// <returns><para lang="zh">表示关闭操作的任务。</para><para lang="en">A task representing the close operation.</para></returns>
