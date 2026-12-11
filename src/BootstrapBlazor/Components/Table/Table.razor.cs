@@ -1478,6 +1478,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
 
     private void ResetTableColumns()
     {
+        var visibleColumnNames = _visibleColumnsCache.Select(static col => col.GetFieldName()).ToArray();
         _visibleColumnsCache.Clear();
         FirstFixedColumnCache.Clear();
         LastFixedColumnCache.Clear();
@@ -1573,6 +1574,12 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
                     _visibleColumnsCache.Add(col);
                 }
             }
+        }
+
+        if (!visibleColumnNames.SequenceEqual(_visibleColumnsCache.Select(static col => col.GetFieldName())))
+        {
+            _resetColumns = true;
+            _invoke = true;
         }
     }
 
