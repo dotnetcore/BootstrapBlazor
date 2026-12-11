@@ -33,8 +33,8 @@ public partial class SpeechWave : IDisposable
     public Func<Task>? OnTimeout { get; set; }
 
     /// <summary>
-    /// <para lang="zh">获得/设置 总时长 默认 60 000 毫秒</para>
-    /// <para lang="en">Gets or sets Total Time. Default 60000 ms</para>
+    /// <para lang="zh">获得/设置总时长，默认 60 000 毫秒；为 0 时不限制时长。</para>
+    /// <para lang="en">Gets or sets the total time in milliseconds. Defaults to 60000; 0 means no limit.</para>
     /// </summary>
     [Parameter]
     public int TotalTime { get; set; } = 60 * 1000;
@@ -50,7 +50,9 @@ public partial class SpeechWave : IDisposable
 
     private string? TotalTimeSpanString => $"{TimeSpan.FromMilliseconds(TotalTime):mm\\:ss}";
 
-    private string? UsedTimeSpanString => $"{_usedTimeSpan:mm\\:ss}";
+    private string? UsedTimeSpanString => _usedTimeSpan.TotalHours >= 1
+        ? $"{_usedTimeSpan:hh\\:mm\\:ss}"
+        : $"{_usedTimeSpan:mm\\:ss}";
 
     private bool _run;
     private TimeSpan _usedTimeSpan;
@@ -89,7 +91,7 @@ public partial class SpeechWave : IDisposable
                 {
                     await Task.Delay(1000, _token.Token);
                     _usedTimeSpan = _usedTimeSpan.Add(TimeSpan.FromSeconds(1));
-                    if (_usedTimeSpan.TotalMilliseconds >= TotalTime)
+                    if (TotalTime != 0 && _usedTimeSpan.TotalMilliseconds >= TotalTime)
                     {
                         Show = false;
                         if (OnTimeout != null)
