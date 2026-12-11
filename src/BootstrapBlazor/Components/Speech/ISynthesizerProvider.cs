@@ -6,14 +6,15 @@
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// <para lang="zh">ISynthesizerProvider 语音合成接口</para>
-/// <para lang="en">ISynthesizerProvider Speech Synthesis Interface</para>
+/// <para lang="zh">创建语音合成服务的工厂接口。</para>
+/// <para lang="en">Factory interface for creating speech synthesis services.</para>
 /// </summary>
 public interface ISynthesizerProvider
 {
     /// <summary>
-    /// <para lang="zh">语音合成回调方法</para>
-    /// <para lang="en">Speech Synthesis Callback Method</para>
+    /// <para lang="zh">创建语音合成服务。</para>
+    /// <para lang="en">Creates a speech synthesis service.</para>
+    /// <para><version>11.2.1</version></para>
     /// </summary>
-    Task InvokeAsync(SynthesizerOption option);
+    ISynthesizerService CreateSynthesizer();
 }
