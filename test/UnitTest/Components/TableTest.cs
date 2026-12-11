@@ -9026,16 +9026,20 @@ public class TableTest : BootstrapBlazorTestBase
             });
         });
         var table = cut.FindComponent<Table<DynamicObject>>();
-        table.WaitForAssertion(() => Assert.Contains("Test", table.Markup));
-        Assert.Equal(0, resetColumnsCount);
+        table.WaitForAssertion(() =>
+        {
+            Assert.Contains("Test", table.Markup);
+            Assert.True(resetColumnsCount > 0);
+        });
+        var initialResetColumnsCount = resetColumnsCount;
 
-        // 动态增加可见列后应重置列宽
+        // 动态增加可见列后应再次重置列宽
         context = CreateContext(true);
         table.Render(pb => pb.Add(a => a.DynamicContext, context));
         table.WaitForAssertion(() =>
         {
             Assert.NotNull(table.Find("th[data-bb-field='Address']"));
-            Assert.True(resetColumnsCount > 0);
+            Assert.True(resetColumnsCount > initialResetColumnsCount);
         });
     }
 
