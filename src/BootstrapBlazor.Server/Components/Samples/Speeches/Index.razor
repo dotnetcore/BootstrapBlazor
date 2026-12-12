@@ -21,10 +21,10 @@
 
 <div class="row">
     <div class="col-12 col-sm-auto">
-        <Button Text="@Localizer["SpeechButtonText"]" Icon="fa-fw fa-solid fa-microphone" OnClick="OnStart" style="margin: 1.5rem 0;" />
+        <Button Text="@Localizer["SpeechButtonText"]" Icon="fa-fw fa-solid fa-microphone" OnClick="OnStart" IsDisabled="@_busy" style="margin: 1.5rem 0;" />
     </div>
     <div class="col-12 col-sm-auto">
-        <SpeechWave Show="Show" TotalTime="@TotalTime" class="my-3" />
+        <SpeechWave Show="Show" TotalTime="30000" class="my-3" />
     </div>
 </div>
 
@@ -37,16 +37,16 @@
 <p><b>Program.cs</b></p>
 
 <Pre>// @Localizer["SpeechTips1Text"]
-<b><i>builder.Services.AddBootstrapBlazorBaiduSpeech();</i></b></Pre>
+<b><i>builder.Services.AddBootstrapBlazorAzureSpeech();</i></b></Pre>
 
 <p class="code-label">@Localizer["SpeechTips2"]</p>
 
 <Pre>// @Localizer["SpeechTips2Text1"]
 [Inject]
 [NotNull]
-private RecognizerService? RecognizerService { get; set; }
+private IRecognizerProvider? RecognizerProvider { get; set; }
 
 // @Localizer["SpeechTips2Text2"]
 [Inject]
 [NotNull]
-private SynthesizerService? SynthesizerService { get; set; }</Pre>
+private ISynthesizerProvider? SynthesizerProvider { get; set; }</Pre>
