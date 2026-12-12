@@ -12,6 +12,7 @@
     <File Path="localization/zh-TW.json" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="../../orca/workspaces/BootstrapBlazor.Extensions/feat-ai-speech/src/components/BootstrapBlazor.AzureSpeech/BootstrapBlazor.AzureSpeech.csproj" />
     <Project Path="src/BootstrapBlazor.Server/BootstrapBlazor.Server.csproj" />
     <Project Path="src/BootstrapBlazor/BootstrapBlazor.csproj" />
   </Folder>

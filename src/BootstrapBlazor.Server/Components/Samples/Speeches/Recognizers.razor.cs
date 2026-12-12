@@ -1,61 +1,103 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the Apache 2.0 License
 // See the LICENSE file in the project root for more information.
 // Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
+
+using System.Text;
 
 namespace BootstrapBlazor.Server.Components.Samples.Speeches;
 
 /// <summary>
 /// 语音识别组件示例代码
 /// </summary>
-public partial class Recognizers
+public partial class Recognizers : IAsyncDisposable
 {
-    private bool Start { get; set; }
+    [Inject, NotNull]
+    private IStringLocalizer<Recognizers>? Localizer { get; set; }
 
-    private string? Result { get; set; }
+    [Inject, NotNull]
+    private IRecognizerProvider? RecognizerProvider { get; set; }
 
-    private string ButtonText { get; set; } = "开始识别";
+    [Inject, NotNull]
+    private ToastService? ToastService { get; set; }
+
+    [Inject, NotNull]
+    private ILogger<Recognizers>? Logger { get; set; }
+
+    private IRecognizerService? _recognizer;
+
+    private bool _start;
+
+    private bool _isStopping;
+
+    private string? _result;
+
+    private string ButtonText => _start ? Localizer["RecognizerStop"] : Localizer["RecognizerStart"];
 
     private async Task OnStart()
     {
-        if (ButtonText == "开始识别")
+        if (_isStopping) return;
+
+        if (_start)
         {
-            await RecognizerService.RecognizeOnceAsync(Recognize, 5000);
+            await Stop();
         }
         else
         {
-            Start = false;
-            ButtonText = "开始识别";
-            StateHasChanged();
-            await RecognizerService.CloseAsync(Recognize);
+            await Start();
         }
     }
 
-    private async Task OnTimeout()
+    private async Task Stop()
     {
-        await RecognizerService.CloseAsync(Recognize);
+        // 结束语音识别逻辑
+        _isStopping = true;
+        if (_recognizer is not null)
+        {
+            await _recognizer.CloseAsync();
+        }
     }
 
-    private Task Recognize(RecognizerStatus status, string? result)
+    private async Task Start()
     {
-        if (status == RecognizerStatus.Start)
+        // 开始语音识别逻辑
+        _start = true;
+        _result = null;
+        var finalText = new StringBuilder();
+        try
         {
-            Start = true;
-            ButtonText = "结束识别";
+            _recognizer ??= RecognizerProvider.CreateRecognizer();
+            await foreach (var (text, isFinal) in _recognizer.RecognizeContinuousAsync("zh-CN"))
+            {
+                if (isFinal)
+                {
+                    finalText.Append(text);
+                }
+                _result = isFinal ? finalText.ToString() : $"{finalText}{text}";
+                await InvokeAsync(StateHasChanged);
+            }
         }
-        else if (status == RecognizerStatus.Finished)
+        catch (Exception ex)
         {
-            Result = result;
-            Start = false;
-            ButtonText = "开始识别";
+            Logger.LogError(ex, "Speech recognition failed.");
+            await ToastService.Error("", $"{Localizer["RecognizerError"]}: {ex.Message}");
         }
-        else
+        finally
         {
-            Result = "";
-            Start = false;
-            ButtonText = "开始识别";
+            _result = finalText.ToString();
+            _start = false;
+            _isStopping = false;
+            await InvokeAsync(StateHasChanged);
         }
-        StateHasChanged();
-        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        if (_recognizer is not null)
+        {
+            await _recognizer.DisposeAsync();
+        }
+        GC.SuppressFinalize(this);
     }
 }

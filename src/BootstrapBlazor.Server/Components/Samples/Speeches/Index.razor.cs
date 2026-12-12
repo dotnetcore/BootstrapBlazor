@@ -1,4 +1,4 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the Apache 2.0 License
 // See the LICENSE file in the project root for more information.
 // Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
@@ -16,11 +16,11 @@ public partial class Index
 
     [Inject]
     [NotNull]
-    private RecognizerService? RecognizerService { get; set; }
+    private IRecognizerService? RecognizerService { get; set; }
 
     [Inject]
     [NotNull]
-    private SynthesizerService? SynthesizerService { get; set; }
+    private ISynthesizerService? SynthesizerService { get; set; }
 
     [Inject]
     [NotNull]
@@ -38,7 +38,7 @@ public partial class Index
     private int TotalTime { get; set; } = 5000;
 
     /// <summary>
-    /// OnInitializedAsync 方法
+    /// <inheritdoc/>
     /// </summary>
     /// <returns></returns>
     protected override async Task OnInitializedAsync()
@@ -49,7 +49,7 @@ public partial class Index
     private async Task OnStart()
     {
         TotalTime = 5000;
-        await RecognizerService.RecognizeOnceAsync(Recognizer, TotalTime);
+        await RecognizerService.RecognizeOnceAsync("zh-CN", "en-US", Recognizer);
     }
 
     private Task Recognizer(RecognizerStatus status, string? result)
@@ -79,22 +79,7 @@ public partial class Index
         if (CheckReceivedData(result))
         {
             var text = "您确认要把灯打开吗？请确认";
-            await SynthesizerService.SynthesizerOnceAsync(text, async status =>
-            {
-                if (status == SynthesizerStatus.Synthesizer)
-                {
-                    ConsoleMessages.Add(new ConsoleMessageItem()
-                    {
-                        Message = text,
-                        Color = Color.Warning
-                    });
-                    StateHasChanged();
-                }
-                if (status == SynthesizerStatus.Finished)
-                {
-                    await RecognizerConfirm();
-                }
-            });
+            await SynthesizerService.SynthesizerOnceAsync(text, "zh-CN", null);
         }
     });
 
@@ -104,7 +89,7 @@ public partial class Index
         TotalTime = 3000;
         StateHasChanged();
         await Task.Delay(300);
-        await RecognizerService.RecognizeOnceAsync(Confirm, TotalTime);
+        await RecognizerService.RecognizeOnceAsync("zh-CN", "en-US", Recognizer);
     }
 
     private async Task Confirm(RecognizerStatus status, string? result)
@@ -139,19 +124,19 @@ public partial class Index
             //模拟后台执行任务
             await Task.Delay(2000);
 
-            await SynthesizerService.SynthesizerOnceAsync("已经为您打开", status =>
-            {
-                if (status == SynthesizerStatus.Synthesizer)
-                {
-                    ConsoleMessages.Add(new ConsoleMessageItem()
-                    {
-                        Message = "已经为您打开",
-                        Color = Color.Danger
-                    });
-                    StateHasChanged();
-                }
-                return Task.CompletedTask;
-            });
+            //await SynthesizerService.SynthesizerOnceAsync("已经为您打开", "zh-CN", (status, error) =>
+            //{
+            //    if (status == SynthesizerStatus.Synthesizer)
+            //    {
+            //        ConsoleMessages.Add(new ConsoleMessageItem()
+            //        {
+            //            Message = "已经为您打开",
+            //            Color = Color.Danger
+            //        });
+            //        StateHasChanged();
+            //    }
+            //    return Task.CompletedTask;
+            //});
         }
     }
 

@@ -1,7 +1,5 @@
-﻿@page "/speech/recognizer"
+@page "/speech/recognizer"
 @inherits BootstrapComponentBase
-@inject IStringLocalizer<Recognizers> Localizer
-@inject RecognizerService RecognizerService
 
 <h3>@Localizer["RecognizersTitle"]</h3>
 <h4>@Localizer["RecognizersSubTitle"]</h4>
@@ -13,12 +11,11 @@
     <p>@((MarkupString)Localizer["RecognizerNormalTips"].Value)</p>
     <div class="row">
         <div class="col-12 col-sm-6 text-center">
-            <SpeechWave Show="Start" TotalTime="5000" OnTimeout="OnTimeout" class="my-3" />
-            <Button Text="@ButtonText" Icon="fa-fw fa-solid fa-microphone" OnClick="OnStart" />
+            <SpeechWave Show="_start" TotalTime="0" class="my-3" />
+            <Button Text="@ButtonText" Icon="fa-fw fa-solid fa-microphone" OnClick="OnStart" IsDisabled="@_isStopping" />
         </div>
         <div class="col-12 col-sm-6">
-            <Textarea Value="@Result" rows="6" />
+            <Textarea @bind-Value="_result" rows="6" />
         </div>
     </div>
 </DemoBlock>
-

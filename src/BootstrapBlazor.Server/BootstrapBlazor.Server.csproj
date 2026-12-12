@@ -96,6 +96,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\..\orca\workspaces\BootstrapBlazor.Extensions\feat-ai-speech\src\components\BootstrapBlazor.AzureSpeech\BootstrapBlazor.AzureSpeech.csproj" />
     <ProjectReference Include="..\BootstrapBlazor\BootstrapBlazor.csproj" />
   </ItemGroup>
 
