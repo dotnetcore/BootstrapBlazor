@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for more information.
 // Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
-using Microsoft.JSInterop;
 using System.Globalization;
 using System.Net;
 
@@ -28,16 +27,20 @@ public partial class Synthesizers : IAsyncDisposable
 
     private bool Start { get; set; }
 
+    private bool _isStopping;
+
     private string? InputText { get; set; } = "我是一段文本，稍后由语音合成并朗读";
 
     private string ButtonText => Localizer[Start ? "SynthesizerStop" : "SynthesizerStart"];
 
-    private SynthesizerService? _synthesizerService;
+    private ISynthesizerService? _synthesizerService;
 
     private string _language = string.Empty;
 
     private async Task OnStart()
     {
+        if (_isStopping) return;
+
         if (Start)
         {
             await CloseAsync();
@@ -60,13 +63,13 @@ public partial class Synthesizers : IAsyncDisposable
         Start = true;
         try
         {
-            _synthesizerService ??= SynthesizerProvider.CreateSynthesizer() as SynthesizerService
-                ?? throw new InvalidOperationException("The configured speech synthesizer does not support error callbacks.");
+            _synthesizerService ??= SynthesizerProvider.CreateSynthesizer();
             await _synthesizerService.SynthesizerOnceAsync(InputText, language,
-                (status, error) => OnSynthesisAsync(language, status, error));
+                (status, error) => OnSynthesisCallbackAsync(language, status, error));
         }
         catch (Exception ex)
         {
+            Start = false;
             Logger.LogError(ex, "Unable to start speech synthesis.");
             await ShowErrorAsync(language, ex.Message);
         }
@@ -74,7 +77,7 @@ public partial class Synthesizers : IAsyncDisposable
 
     private async Task CloseAsync()
     {
-        Start = false;
+        _isStopping = true;
         try
         {
             if (_synthesizerService != null)
@@ -87,15 +90,21 @@ public partial class Synthesizers : IAsyncDisposable
             Logger.LogError(ex, "Unable to stop speech synthesis.");
             await ShowErrorAsync(_language, ex.Message);
         }
+        finally
+        {
+            Start = false;
+            _isStopping = false;
+        }
     }
 
-    private Task OnSynthesisAsync(string language, SynthesizerStatus status, string? error) => InvokeAsync(async () =>
+    private Task OnSynthesisCallbackAsync(string language, SynthesizerStatus status, string? error) => InvokeAsync(async () =>
     {
         if (status is SynthesizerStatus.Finished or SynthesizerStatus.Cancel or SynthesizerStatus.Error)
         {
             Start = false;
             StateHasChanged();
         }
+
         if (status == SynthesizerStatus.Error)
         {
             await ShowErrorAsync(language, error);
@@ -112,14 +121,7 @@ public partial class Synthesizers : IAsyncDisposable
     {
         if (_synthesizerService is not null)
         {
-            try
-            {
-                await _synthesizerService.CloseAsync();
-            }
-            catch (JSDisconnectedException ex)
-            {
-                Logger.LogDebug(ex, "The browser disconnected while closing speech synthesis.");
-            }
+            await _synthesizerService.DisposeAsync();
         }
         GC.SuppressFinalize(this);
     }
