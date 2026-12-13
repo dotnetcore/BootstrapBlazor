@@ -368,7 +368,7 @@
     "Radio": "Radio",
     "Rate": "Rate",
     "RDKit": "RDKit",
-    "Recognizer": "Recognizer",
+    "Recognizer": "Azure Speech Recognition",
     "Reconnector": "Reconnector",
     "Repeater": "Repeater",
     "Responsive": "Responsive",
@@ -413,7 +413,7 @@
     "SweetAlert": "SweetAlert",
     "Switch": "Switch",
     "SwitchButton": "Switch Button",
-    "Synthesizer": "Synthesizer",
+    "Synthesizer": "Azure Speech Synthesis",
     "Tab": "Tab",
     "TableAttribute": "Attribute",
     "TableAutoRefresh": "AutoRefresh",
@@ -939,6 +939,29 @@
     "PromptRequired": "Enter an image description.",
     "Remaining": "This feature uses the <code>paid Azure OpenAI</code> API. You can try it <b>{1}</b> times; <b>{0}</b> attempts remain.",
     "Title": "Azure OpenAI Image Generation"
+  },
+  "BootstrapBlazor.Server.Components.Samples.AzureOpenAI.Recognizers": {
+    "RecognizerNormalDescription": "Instructions for use",
+    "RecognizerNormalIntro": "Continuously recognize speech and display text as you speak",
+    "RecognizerNormalTips": "Click <b>Start recognition</b>, allow microphone access, and start speaking. Text appears on the right as it is recognized; click Stop recognition to stop listening.",
+    "RecognizerNormalTitle": "Common usage",
+    "RecognizerError": "Speech recognition failed",
+    "RecognizerNoMatch": "No speech was recognized. Please try again.",
+    "RecognizerStart": "Start recognition",
+    "RecognizerStop": "Stop recognition",
+    "RecognizersSubTitle": "Convert speech to text with a voice capture device",
+    "RecognizersTitle": "Recognizer Speech Recognition"
+  },
+  "BootstrapBlazor.Server.Components.Samples.AzureOpenAI.Synthesizers": {
+    "SynthesizerErrorMessage": "Language code: {0}. Check the language code, voice name, and Azure service configuration. Details: {1}",
+    "SynthesizerErrorTitle": "Speech synthesis failed",
+    "SynthesizerErrorUnknown": "No error details were provided",
+    "SynthesizerNormalIntro": "After clicking to start synthesis, perform speech synthesis on the text content",
+    "SynthesizerNormalTitle": "Common usage",
+    "SynthesizerStart": "Start synthesis",
+    "SynthesizerStop": "Stop synthesis",
+    "SynthesizersSubTitle": "Convert text content to speech",
+    "SynthesizersTitle": "Synthesizer speech synthesis"
   },
   "BootstrapBlazor.Server.Components.Samples.Badges": {
     "BasicusageIntro": "Small badge assembly in a variety of colors is available",
@@ -4732,18 +4755,6 @@
     "SpeechTips2Text2": "speech synthesis service",
     "SpeechTitle": "Speech Recognition and Synthesis"
   },
-  "BootstrapBlazor.Server.Components.Samples.Speeches.Recognizers": {
-    "RecognizerNormalDescription": "Instructions for use",
-    "RecognizerNormalIntro": "Continuously recognize speech and display text as you speak",
-    "RecognizerNormalTips": "Click <b>Start recognition</b>, allow microphone access, and start speaking. Text appears on the right as it is recognized; click Stop recognition to stop listening.",
-    "RecognizerNormalTitle": "Common usage",
-    "RecognizerError": "Speech recognition failed",
-    "RecognizerNoMatch": "No speech was recognized. Please try again.",
-    "RecognizerStart": "Start recognition",
-    "RecognizerStop": "Stop recognition",
-    "RecognizersSubTitle": "Convert speech to text with a voice capture device",
-    "RecognizersTitle": "Recognizer Speech Recognition"
-  },
   "BootstrapBlazor.Server.Components.Samples.Speeches.SpeechWaves": {
     "NormalIntro": "Displays the waveform plot",
     "NormalTitle": "Basic usage",
@@ -4755,17 +4766,6 @@
     "ValueButtonText2": "Show",
     "ValueIntro": "Use the <code>Show</code> value to control whether the waveform plot is displayed",
     "ValueTitle": "Parameters control whether it is displayed"
-  },
-  "BootstrapBlazor.Server.Components.Samples.Speeches.Synthesizers": {
-    "SynthesizerErrorMessage": "Language code: {0}. Check the language code, voice name, and Azure service configuration. Details: {1}",
-    "SynthesizerErrorTitle": "Speech synthesis failed",
-    "SynthesizerErrorUnknown": "No error details were provided",
-    "SynthesizerNormalIntro": "After clicking to start synthesis, perform speech synthesis on the text content",
-    "SynthesizerNormalTitle": "Common usage",
-    "SynthesizerStart": "Start synthesis",
-    "SynthesizerStop": "Stop synthesis",
-    "SynthesizersSubTitle": "Convert text content to speech",
-    "SynthesizersTitle": "Synthesizer speech synthesis"
   },
   "BootstrapBlazor.Server.Components.Samples.Speeches.WebSpeeches": {
     "WebSpeechNormalIntro": "After entering the text, select the corresponding language to read aloud",
