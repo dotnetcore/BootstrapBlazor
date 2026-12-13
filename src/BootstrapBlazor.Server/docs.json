@@ -1031,39 +1031,39 @@
       ]
     },
     {
-      "text": "AIService",
+      "text": "AzureService",
       "icon": "fa-fw fa-solid fa-user-gear",
       "items": [
         {
           "text": "AzureTranslator",
-          "url": "ai-translator"
+          "url": "azure-translator"
         },
         {
           "text": "AzureOpenAI",
-          "url": "ai-chat"
+          "url": "azure-chat"
         },
         {
           "text": "AzureOpenAIImage",
-          "url": "ai-image"
+          "url": "azure-image"
+        },
+        {
+          "text": "AzureRecognizer",
+          "url": "azure-recognizer"
+        },
+        {
+          "text": "AzureSynthesizer",
+          "url": "azure-synthesizer"
         }
       ]
     },
     {
       "text": "SpeechComponents",
       "icon": "fa-fw fa-solid fa-microphone",
-      "count": 5,
+      "count": 3,
       "items": [
         {
           "text": "SpeechIntro",
           "url": "speech/index"
-        },
-        {
-          "text": "Recognizer",
-          "url": "speech/recognizer"
-        },
-        {
-          "text": "Synthesizer",
-          "url": "speech/synthesizer"
         },
         {
           "text": "SpeechWave",
@@ -1339,9 +1339,11 @@
     }
   ],
   "src": {
-    "ai-chat": "AzureOpenAI\\Chats",
-    "ai-image": "AzureOpenAI\\Images",
-    "ai-translator": "AzureOpenAI\\Translators",
+    "azure-chat": "AzureOpenAI\\Chats",
+    "azure-image": "AzureOpenAI\\Images",
+    "azure-translator": "AzureOpenAI\\Translators",
+    "azure-recognizer": "AzureOpenAI\\Recognizers",
+    "azure-synthesizer": "AzureOpenAI\\Synthesizers",
     "ajax": "Data\\Ajaxs",
     "alert": "Notification\\Alerts",
     "anchor-link": "Navigation\\AnchorLinks",
@@ -1499,8 +1501,6 @@
     "signature-responsive": "Data\\SignaturePadPageResponsive",
     "skeleton": "Layout\\Skeletons",
     "speech/wave": "Speeches\\SpeechWaves",
-    "speech/recognizer": "Speeches\\Recognizers",
-    "speech/synthesizer": "Speeches\\Synthesizers",
     "speech/web-speech": "Speeches\\WebSpeeches",
     "spinner": "Notification\\Spinners",
     "splitting": "Others\\Splittings",

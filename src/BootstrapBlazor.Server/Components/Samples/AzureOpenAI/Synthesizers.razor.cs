@@ -6,7 +6,7 @@
 using System.Globalization;
 using System.Net;
 
-namespace BootstrapBlazor.Server.Components.Samples.Speeches;
+namespace BootstrapBlazor.Server.Components.Samples.AzureOpenAI;
 
 /// <summary>
 /// 语音合成组件示例代码
