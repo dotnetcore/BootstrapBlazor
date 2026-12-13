@@ -7,31 +7,8 @@ using System.Runtime.CompilerServices;
 
 namespace UnitTest.Components;
 
-public class RecognizerTest : SpeechTestBase
+public class SpeechWaveTest : BootstrapBlazorTestBase
 {
-    [Fact]
-    public async Task Recognizer_Ok()
-    {
-        var result = "";
-        var recognizerService = Context.Services.GetRequiredService<RecognizerService>();
-        var option = new RecognizerOption()
-        {
-            MethodName = "Test",
-            TargetLanguage = "zh-CN",
-            SpeechRecognitionLanguage = "zh-CN",
-            AutoRecognizerElapsedMilliseconds = 5000,
-            Callback = new Func<RecognizerStatus, string?, Task>((status, v) =>
-            {
-                result = v;
-                return Task.CompletedTask;
-            })
-        };
-        await recognizerService.InvokeAsync(option);
-
-        Assert.Equal("MockSpeechProvider", result);
-        Assert.Equal(5000, option.AutoRecognizerElapsedMilliseconds);
-    }
-
     [Fact]
     public void SpeechWave_Show_Test()
     {
@@ -47,7 +24,14 @@ public class RecognizerTest : SpeechTestBase
             pb.Add(a => a.TotalTime, 60000);
         });
         cut.Contains("speech-wave");
-        cut.Contains("<span>01:00</span>");
+        cut.Contains("01:00");
+
+        SetUsedTimeSpan(cut.Instance) = TimeSpan.FromHours(2);
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.Show, true);
+        });
+        cut.Contains("02:00:00");
     }
 
     [Fact]
@@ -58,6 +42,29 @@ public class RecognizerTest : SpeechTestBase
             pb.Add(a => a.ShowUsedTime, false);
         });
         cut.DoesNotContain("speech-wave-time");
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3000)]
+    public void SpeechWave_BeforeTimeout_Test(int totalTime)
+    {
+        var timeout = false;
+        var cut = Context.Render<SpeechWave>(pb =>
+        {
+            pb.Add(a => a.Show, true);
+            pb.Add(a => a.TotalTime, totalTime);
+            pb.Add(a => a.OnTimeout, () =>
+            {
+                timeout = true;
+                return Task.CompletedTask;
+            });
+        });
+
+        cut.WaitForAssertion(() => Assert.Equal("00:01", cut.Find(".used-time").TextContent), TimeSpan.FromSeconds(5));
+        Assert.True(cut.Instance.Show);
+        Assert.False(timeout);
+        cut.Render(pb => pb.Add(a => a.Show, false));
     }
 
     [Fact]
@@ -112,4 +119,7 @@ public class RecognizerTest : SpeechTestBase
 
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "get_IsShow")]
     static extern bool GetShow(SpeechWave @this);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_usedTimeSpan")]
+    static extern ref TimeSpan SetUsedTimeSpan(SpeechWave @this);
 }
