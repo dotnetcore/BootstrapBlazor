@@ -5,12 +5,12 @@
 
 using System.Globalization;
 
-namespace BootstrapBlazor.Server.Components.Samples.Speeches;
+namespace BootstrapBlazor.Server.Components.Samples.Tutorials;
 
 /// <summary>
 /// Speeches 示例
 /// </summary>
-public partial class Index : IDisposable
+public partial class Speech : IDisposable
 {
     [Inject, NotNull]
     private IRecognizerProvider? RecognizerProvider { get; set; }
@@ -19,11 +19,11 @@ public partial class Index : IDisposable
     private ISynthesizerProvider? SynthesizerProvider { get; set; }
 
     [Inject, NotNull]
-    private ILogger<Index>? Logger { get; set; }
+    private ILogger<Speech>? Logger { get; set; }
 
     [Inject]
     [NotNull]
-    private IStringLocalizer<Index>? Localizer { get; set; }
+    private IStringLocalizer<Speech>? Localizer { get; set; }
 
     private List<ConsoleMessageItem> ConsoleMessages { get; } = [];
 
