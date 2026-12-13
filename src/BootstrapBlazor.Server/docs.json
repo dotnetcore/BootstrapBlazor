@@ -1063,7 +1063,7 @@
       "items": [
         {
           "text": "SpeechIntro",
-          "url": "speech/index"
+          "url": "tutorials/speech"
         },
         {
           "text": "SpeechWave",
@@ -1500,8 +1500,8 @@
     "signature-pad": "Data\\SignaturePads",
     "signature-responsive": "Data\\SignaturePadPageResponsive",
     "skeleton": "Layout\\Skeletons",
-    "speech/wave": "Speeches\\SpeechWaves",
-    "speech/web-speech": "Speeches\\WebSpeeches",
+    "speech/wave": "Notification\\SpeechWaves",
+    "speech/web-speech": "Services\\WebSpeeches",
     "spinner": "Notification\\Spinners",
     "splitting": "Others\\Splittings",
     "split": "Layout\\Splits",
