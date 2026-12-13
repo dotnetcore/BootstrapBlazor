@@ -5,7 +5,7 @@
 
 using System.Text;
 
-namespace BootstrapBlazor.Server.Components.Samples.Speeches;
+namespace BootstrapBlazor.Server.Components.Samples.AzureOpenAI;
 
 /// <summary>
 /// 语音识别组件示例代码
