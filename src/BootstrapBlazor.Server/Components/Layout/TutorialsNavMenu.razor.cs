@@ -52,6 +52,11 @@ public partial class TutorialsNavMenu
             },
             new()
             {
+                Text = Localizer["SpeechSummary"],
+                Url = "tutorials/speech"
+            },
+            new()
+            {
                 Text = Localizer["LoginSummary"],
                 Url = "tutorials/login",
                 Items =

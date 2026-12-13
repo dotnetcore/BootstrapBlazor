@@ -1,4 +1,4 @@
-﻿@page "/speech/index"
+@page "/tutorials/speech"
 @inherits BootstrapComponentBase
 @layout MainLayout
 
@@ -37,16 +37,49 @@
 <p><b>Program.cs</b></p>
 
 <Pre>// @Localizer["SpeechTips1Text"]
-<b><i>builder.Services.AddBootstrapBlazorAzureSpeech();</i></b></Pre>
+builder.Services.AddBootstrapBlazorAzureSpeech();</Pre>
+
+<p><b>appsettings.json</b></p>
+
+<Pre>{
+  "AzureSpeechOption": {
+    "Key": "&lt;your Azure Speech key&gt;",
+    "EndPoint": "&lt;your Azure Speech endpoint URL&gt;"
+  }
+}</Pre>
 
 <p class="code-label">@Localizer["SpeechTips2"]</p>
 
 <Pre>// @Localizer["SpeechTips2Text1"]
-[Inject]
-[NotNull]
+[Inject, NotNull]
 private IRecognizerProvider? RecognizerProvider { get; set; }
 
+private async Task RecognizeAsync(string language, CancellationToken token)
+{
+    await using var recognizer = RecognizerProvider.CreateRecognizer();
+    await foreach (var (text, isFinal) in recognizer.RecognizeContinuousAsync(language, token))
+    {
+        if (isFinal &amp;&amp; !string.IsNullOrWhiteSpace(text))
+        {
+            WriteMessage(text, Color.Success);
+            break;
+        }
+    }
+}
+
 // @Localizer["SpeechTips2Text2"]
-[Inject]
-[NotNull]
-private ISynthesizerProvider? SynthesizerProvider { get; set; }</Pre>
+[Inject, NotNull]
+private ISynthesizerProvider? SynthesizerProvider { get; set; }
+
+private async Task SynthesizeAsync(string text, string language)
+{
+    await using var synthesizer = SynthesizerProvider.CreateSynthesizer();
+    await synthesizer.SynthesizerOnceAsync(text, language, (status, error) =>
+    {
+        if (status == SynthesizerStatus.Error)
+        {
+            WriteMessage(error ?? Localizer["SpeechFailed"], Color.Danger);
+        }
+        return Task.CompletedTask;
+    });
+}</Pre>
