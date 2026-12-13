@@ -1,4 +1,4 @@
-﻿@using Microsoft.AspNetCore.Components.Web.Virtualization
+@using Microsoft.AspNetCore.Components.Web.Virtualization
 @namespace BootstrapBlazor.Components
 @typeparam TItem
 @inherits BootstrapModuleComponentBase
@@ -29,7 +29,7 @@ else
             @if (SearchTemplate == null)
             {
                 <BootstrapInputGroup class="tree-search">
-                    <BootstrapInput @bind-Value="@_searchText" OnEnterAsync="@OnEnterAsync" OnEscAsync="@OnEscAsync" />
+                    <BootstrapInput @bind-Value="@_searchText" OnEnterAsync="@OnEnterAsync" OnEscAsync="@OnEscAsync" SkipValidate="true" ShowLabel="false" />
                     @if (ShowResetSearchButton)
                     {
                         <Button Icon="@ClearSearchIcon" OnClickWithoutRender="OnClickResetSearch" class="tree-search-reset"></Button>
