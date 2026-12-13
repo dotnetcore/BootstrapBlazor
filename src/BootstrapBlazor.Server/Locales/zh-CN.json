@@ -159,7 +159,7 @@
     "UpdateTooltip": "点击查看更新日志"
   },
   "BootstrapBlazor.Server.Components.Layout.NavMenu": {
-    "AIService": "AI 服务",
+    "AzureService": "Azure 服务",
     "Affix": "固钉组件 Affix",
     "Ajax": "数据传输 Ajax",
     "Alert": "警告框 Alert",
@@ -172,9 +172,9 @@
     "AutoRedirect": "自动跳转 AutoRedirect",
     "Avatar": "头像框 Avatar",
     "AvatarUpload": "头像上传组件 AvatarUpload",
-    "AzureOpenAI": "AI 聊天服务",
-    "AzureOpenAIImage": "AI 图片生成",
-    "AzureTranslator": "AI 翻译服务",
+    "AzureOpenAI": "Azure 聊天服务",
+    "AzureOpenAIImage": "Azure 图片生成",
+    "AzureTranslator": "Azure 翻译服务",
     "Badge": "徽章 Badge",
     "BaiduOcr": "文字识别服务 IBaiduOcr",
     "BarcodeGenerator": "条码生成器 BarcodeGenerator",

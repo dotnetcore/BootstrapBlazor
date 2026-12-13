@@ -1031,20 +1031,20 @@
       ]
     },
     {
-      "text": "AIService",
+      "text": "AzureService",
       "icon": "fa-fw fa-solid fa-user-gear",
       "items": [
         {
           "text": "AzureTranslator",
-          "url": "ai-translator"
+          "url": "azure-translator"
         },
         {
           "text": "AzureOpenAI",
-          "url": "ai-chat"
+          "url": "azure-chat"
         },
         {
           "text": "AzureOpenAIImage",
-          "url": "ai-image"
+          "url": "azure-image"
         }
       ]
     },
@@ -1339,9 +1339,9 @@
     }
   ],
   "src": {
-    "ai-chat": "AzureOpenAI\\Chats",
-    "ai-image": "AzureOpenAI\\Images",
-    "ai-translator": "AzureOpenAI\\Translators",
+    "azure-chat": "AzureOpenAI\\Chats",
+    "azure-image": "AzureOpenAI\\Images",
+    "azure-translator": "AzureOpenAI\\Translators",
     "ajax": "Data\\Ajaxs",
     "alert": "Notification\\Alerts",
     "anchor-link": "Navigation\\AnchorLinks",
