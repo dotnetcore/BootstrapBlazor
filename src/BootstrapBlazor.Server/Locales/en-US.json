@@ -493,6 +493,7 @@
     "MemorialMode": "Memorial",
     "MFA": "MFA",
     "OnlineSheet": "UniverSheet",
+    "SpeechSummary": "Speech Recognition and Synthesis",
     "TranslateSummary": "Translate",
     "WaterfallSummary": "Waterfall"
   },
