@@ -1,4 +1,4 @@
-﻿@use "../../wwwroot/scss/variables" as *;
+@use "../../wwwroot/scss/variables" as *;
 
 .tree-view {
     --bb-tree-padding: #{$bb-tree-padding};
@@ -22,6 +22,7 @@
     flex-direction: column;
 
     .tree-search {
+        padding: var(--bb-tree-padding);
         padding-bottom: .5rem;
     }
 
