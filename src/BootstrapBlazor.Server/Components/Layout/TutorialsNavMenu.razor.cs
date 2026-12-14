@@ -52,11 +52,6 @@ public partial class TutorialsNavMenu
             },
             new()
             {
-                Text = Localizer["SpeechSummary"],
-                Url = "tutorials/speech"
-            },
-            new()
-            {
                 Text = Localizer["LoginSummary"],
                 Url = "tutorials/login",
                 Items =
@@ -130,6 +125,11 @@ public partial class TutorialsNavMenu
             {
                 Text = Localizer["MFA"],
                 Url = "tutorials/mfa",
+            },
+            new()
+            {
+                Text = Localizer["SpeechSummary"],
+                Url = "tutorials/speech"
             }
         ]);
     }

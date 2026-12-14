@@ -6,9 +6,13 @@
 
 <h4>@Localizer["SpeechDescription"]</h4>
 
-<p>@((MarkupString)Localizer["SpeechDescription1"].Value) <a href="https://www.nuget.org/packages?q=@NugetPackageName" target="_blank"><code>@NugetPackageName</code></a>，@Localizer["SpeechDescription2"]</p>
+<div class="mb-3">
+    <RadioList @bind-Value="@_providerKey" Items="@_providers" ShowLabel="true" DisplayText="@Localizer["SpeechProvider"]" IsDisabled="@_busy"></RadioList>
+</div>
 
-<PackageTips Name="@NugetPackageName"></PackageTips>
+<p>@((MarkupString)Localizer[IsBaiduSpeech ? "SpeechBaiduDescription1" : "SpeechDescription1"].Value) <a href="https://www.nuget.org/packages?q=@_providerKey" target="_blank"><code>@_providerKey</code></a>，@Localizer["SpeechDescription2"]</p>
+
+<PackageTips @key="_providerKey" Name="@_providerKey"></PackageTips>
 
 <p class="code-label">@Localizer["SpeechLiTitle"]</p>
 
@@ -36,17 +40,38 @@
 
 <p><b>Program.cs</b></p>
 
-<Pre>// @Localizer["SpeechTips1Text"]
+@if (IsBaiduSpeech)
+{
+    <Pre @key="@($"{_providerKey}-program")">// @Localizer["SpeechBaiduTips1Text"]
+builder.Services.AddBootstrapBlazorBaiduSpeech();</Pre>
+}
+else
+{
+    <Pre @key="@($"{_providerKey}-program")">// @Localizer["SpeechTips1Text"]
 builder.Services.AddBootstrapBlazorAzureSpeech();</Pre>
+}
 
 <p><b>appsettings.json</b></p>
 
-<Pre>{
+@if (IsBaiduSpeech)
+{
+    <Pre @key="@($"{_providerKey}-config")">{
+  "BaiduSpeechOption": {
+    "AppId": 12345678,
+    "ApiKey": "&lt;your Baidu Speech API key&gt;",
+    "SecretKey": "&lt;your Baidu Speech secret key&gt;"
+  }
+}</Pre>
+}
+else
+{
+    <Pre @key="@($"{_providerKey}-config")">{
   "AzureSpeechOption": {
     "Key": "&lt;your Azure Speech key&gt;",
     "EndPoint": "&lt;your Azure Speech endpoint URL&gt;"
   }
 }</Pre>
+}
 
 <p class="code-label">@Localizer["SpeechTips2"]</p>
 
@@ -71,15 +96,25 @@ private async Task RecognizeAsync(string language, CancellationToken token)
 [Inject, NotNull]
 private ISynthesizerProvider? SynthesizerProvider { get; set; }
 
-private async Task SynthesizeAsync(string text, string language)
+private async Task SynthesizeAsync(string text, string language, CancellationToken token)
 {
     await using var synthesizer = SynthesizerProvider.CreateSynthesizer();
+    var playback = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
     await synthesizer.SynthesizerOnceAsync(text, language, (status, error) =>
     {
-        if (status == SynthesizerStatus.Error)
+        switch (status)
         {
-            WriteMessage(error ?? Localizer["SpeechFailed"], Color.Danger);
+            case SynthesizerStatus.Finished:
+                playback.TrySetResult();
+                break;
+            case SynthesizerStatus.Cancel:
+                playback.TrySetCanceled();
+                break;
+            case SynthesizerStatus.Error:
+                playback.TrySetException(new InvalidOperationException(error));
+                break;
         }
         return Task.CompletedTask;
     });
+    await playback.Task.WaitAsync(token);
 }</Pre>

@@ -12,11 +12,11 @@ namespace BootstrapBlazor.Server.Components.Samples.Tutorials;
 /// </summary>
 public partial class Speech : IDisposable
 {
-    [Inject, NotNull]
-    private IRecognizerProvider? RecognizerProvider { get; set; }
+    private const string AzureSpeechKey = "BootstrapBlazor.AzureSpeech";
+    private const string BaiduSpeechKey = "BootstrapBlazor.BaiduSpeech";
 
     [Inject, NotNull]
-    private ISynthesizerProvider? SynthesizerProvider { get; set; }
+    private IServiceProvider? ServiceProvider { get; set; }
 
     [Inject, NotNull]
     private ILogger<Speech>? Logger { get; set; }
@@ -27,7 +27,11 @@ public partial class Speech : IDisposable
 
     private List<ConsoleMessageItem> ConsoleMessages { get; } = [];
 
-    private const string NugetPackageName = "BootstrapBlazor.AzureSpeech";
+    private string _providerKey = AzureSpeechKey;
+
+    private List<SelectedItem> _providers = [];
+
+    private bool IsBaiduSpeech => _providerKey == BaiduSpeechKey;
 
     private readonly CancellationTokenSource _lifetime = new();
 
@@ -35,16 +39,29 @@ public partial class Speech : IDisposable
 
     private bool Show { get; set; }
 
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        _providers =
+        [
+            new(AzureSpeechKey, Localizer["AzureSpeech"]),
+            new(BaiduSpeechKey, Localizer["BaiduSpeech"])
+        ];
+    }
+
     private async Task OnStart()
     {
         if (_busy) return;
 
         _busy = true;
+        var providerKey = _providerKey;
         var token = _lifetime.Token;
         var language = CultureInfo.CurrentUICulture.Name == "zh-CN" ? "zh-CN" : "en-US";
         try
         {
-            var command = await ListenAsync(language, token);
+            var command = await ListenAsync(providerKey, language, token);
             if (command is null) return;
             var matched = language == "zh-CN"
                 ? command.Contains('灯') && command.Contains("打开")
@@ -55,8 +72,8 @@ public partial class Speech : IDisposable
                 return;
             }
 
-            await SpeakAsync(Localizer["SpeechPrompt"], language, token);
-            var answer = await ListenAsync(language, token);
+            await SpeakAsync(providerKey, Localizer["SpeechPrompt"], language, token);
+            var answer = await ListenAsync(providerKey, language, token);
             if (answer is null) return;
             if (!string.Equals(answer.Trim().TrimEnd('。', '.', '！', '!', '？', '?'), Localizer["SpeechConfirm"].Value, StringComparison.OrdinalIgnoreCase))
             {
@@ -67,7 +84,7 @@ public partial class Speech : IDisposable
             WriteMessage(Localizer["SpeechSending"], Color.Warning);
             //模拟后台执行任务
             await Task.Delay(2000, token);
-            await SpeakAsync(Localizer["SpeechCompleted"], language, token);
+            await SpeakAsync(providerKey, Localizer["SpeechCompleted"], language, token);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -84,10 +101,11 @@ public partial class Speech : IDisposable
         }
     }
 
-    private async Task<string?> ListenAsync(string language, CancellationToken token)
+    private async Task<string?> ListenAsync(string providerKey, string language, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        await using var recognizer = RecognizerProvider.CreateRecognizer();
+        var recognizerProvider = ServiceProvider.GetRequiredKeyedService<IRecognizerProvider>(providerKey);
+        await using var recognizer = recognizerProvider.CreateRecognizer();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromSeconds(30));
         Show = true;
@@ -115,11 +133,12 @@ public partial class Speech : IDisposable
         return null;
     }
 
-    private async Task SpeakAsync(string text, string language, CancellationToken token)
+    private async Task SpeakAsync(string providerKey, string text, string language, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         WriteMessage(text, Color.Success);
-        await using var synthesizer = SynthesizerProvider.CreateSynthesizer();
+        var synthesizerProvider = ServiceProvider.GetRequiredKeyedService<ISynthesizerProvider>(providerKey);
+        await using var synthesizer = synthesizerProvider.CreateSynthesizer();
         var playback = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         await synthesizer.SynthesizerOnceAsync(text, language, (status, error) =>
         {

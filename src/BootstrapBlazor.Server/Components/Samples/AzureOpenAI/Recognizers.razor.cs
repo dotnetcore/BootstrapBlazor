@@ -12,11 +12,14 @@ namespace BootstrapBlazor.Server.Components.Samples.AzureOpenAI;
 /// </summary>
 public partial class Recognizers : IAsyncDisposable
 {
+    private const string AzureSpeechKey = "BootstrapBlazor.AzureSpeech";
+    private const string BaiduSpeechKey = "BootstrapBlazor.BaiduSpeech";
+
     [Inject, NotNull]
     private IStringLocalizer<Recognizers>? Localizer { get; set; }
 
     [Inject, NotNull]
-    private IRecognizerProvider? RecognizerProvider { get; set; }
+    private IServiceProvider? ServiceProvider { get; set; }
 
     [Inject, NotNull]
     private ToastService? ToastService { get; set; }
@@ -24,7 +27,13 @@ public partial class Recognizers : IAsyncDisposable
     [Inject, NotNull]
     private ILogger<Recognizers>? Logger { get; set; }
 
+    private string _providerKey = AzureSpeechKey;
+
+    private List<SelectedItem> _providers = [];
+
     private IRecognizerService? _recognizer;
+
+    private string? _recognizerProviderKey;
 
     private bool _start;
 
@@ -33,6 +42,18 @@ public partial class Recognizers : IAsyncDisposable
     private string? _result;
 
     private string ButtonText => _start ? Localizer["RecognizerStop"] : Localizer["RecognizerStart"];
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        _providers =
+        [
+            new(AzureSpeechKey, Localizer["AzureSpeech"]),
+            new(BaiduSpeechKey, Localizer["BaiduSpeech"])
+        ];
+    }
 
     private async Task OnStart()
     {
@@ -66,7 +87,26 @@ public partial class Recognizers : IAsyncDisposable
         var finalText = new StringBuilder();
         try
         {
-            _recognizer ??= RecognizerProvider.CreateRecognizer();
+            if (_recognizer is not null && _recognizerProviderKey != _providerKey)
+            {
+                var oldRecognizer = _recognizer;
+                _recognizer = null;
+                _recognizerProviderKey = null;
+                await oldRecognizer.DisposeAsync();
+            }
+
+            if (_isStopping)
+            {
+                return;
+            }
+
+            if (_recognizer is null)
+            {
+                var provider = ServiceProvider.GetRequiredKeyedService<IRecognizerProvider>(_providerKey);
+                _recognizer = provider.CreateRecognizer();
+                _recognizerProviderKey = _providerKey;
+            }
+
             await foreach (var (text, isFinal) in _recognizer.RecognizeContinuousAsync("zh-CN"))
             {
                 if (isFinal)

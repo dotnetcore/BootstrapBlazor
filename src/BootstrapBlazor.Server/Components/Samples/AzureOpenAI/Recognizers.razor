@@ -9,6 +9,9 @@
            Name="Normal">
     <p><b>@Localizer["RecognizerNormalDescription"]：</b></p>
     <p>@((MarkupString)Localizer["RecognizerNormalTips"].Value)</p>
+    <div class="mb-3">
+        <RadioList @bind-Value="@_providerKey" Items="@_providers" ShowLabel="true" DisplayText="@Localizer["RecognizerProvider"]" IsDisabled="@(_start || _isStopping)"></RadioList>
+    </div>
     <div class="row">
         <div class="col-12 col-sm-6 text-center">
             <SpeechWave Show="_start" TotalTime="0" class="my-3" />
@@ -19,3 +22,29 @@
         </div>
     </div>
 </DemoBlock>
+
+<p class="code-label mt-3">@Localizer["RecognizerStep1"]</p>
+<p>@Localizer["RecognizerRegistration"] <a href="tutorials/speech">@Localizer["RecognizerConfiguration"]</a></p>
+<Pre>[Inject, NotNull]
+private IRecognizerProvider? RecognizerProvider { get; set; }</Pre>
+
+<p class="code-label">@Localizer["RecognizerStep2"]</p>
+<Pre>private IRecognizerService CreateRecognizer()
+{
+    return RecognizerProvider.CreateRecognizer();
+}</Pre>
+
+<p class="code-label">@Localizer["RecognizerStep3"]</p>
+<p>@Localizer["RecognizerLifetime"]</p>
+<Pre>private async Task&lt;string?&gt; RecognizeAsync(CancellationToken token)
+{
+    await using var recognizer = CreateRecognizer();
+    await foreach (var (text, isFinal) in recognizer.RecognizeContinuousAsync("zh-CN", token))
+    {
+        if (isFinal &amp;&amp; !string.IsNullOrWhiteSpace(text))
+        {
+            return text;
+        }
+    }
+    return null;
+}</Pre>

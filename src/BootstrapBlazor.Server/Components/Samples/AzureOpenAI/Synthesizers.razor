@@ -5,6 +5,9 @@
 <h4>@Localizer["SynthesizersSubTitle"]</h4>
 
 <DemoBlock Title="@Localizer["SynthesizerNormalTitle"]" Introduction="@Localizer["SynthesizerNormalIntro"]" ShowCode="false" Name="Normal">
+    <div class="mb-3">
+        <RadioList @bind-Value="@_providerKey" Items="@_providers" ShowLabel="true" DisplayText="@Localizer["SynthesizerProvider"]" IsDisabled="@(Start || _isStopping)"></RadioList>
+    </div>
     <div class="row">
         <div class="col-12 col-sm-6">
             <Textarea @bind-Value="InputText" rows="6" />
@@ -15,3 +18,39 @@
         </div>
     </div>
 </DemoBlock>
+
+<p class="code-label mt-3">@Localizer["SynthesizerStep1"]</p>
+<p>@Localizer["SynthesizerRegistration"] <a href="tutorials/speech">@Localizer["SynthesizerConfiguration"]</a></p>
+<Pre>[Inject, NotNull]
+private ISynthesizerProvider? SynthesizerProvider { get; set; }</Pre>
+
+<p class="code-label">@Localizer["SynthesizerStep2"]</p>
+<Pre>private ISynthesizerService CreateSynthesizer()
+{
+    return provider.CreateSynthesizer();
+}</Pre>
+
+<p class="code-label">@Localizer["SynthesizerStep3"]</p>
+<p>@Localizer["SynthesizerLifetime"]</p>
+<Pre>private async Task SynthesizeAsync(string text, CancellationToken token)
+{
+    await using var synthesizer = CreateSynthesizer();
+    var playback = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    await synthesizer.SynthesizerOnceAsync(text, "zh-CN", (status, error) =>
+    {
+        switch (status)
+        {
+            case SynthesizerStatus.Finished:
+                playback.TrySetResult();
+                break;
+            case SynthesizerStatus.Cancel:
+                playback.TrySetCanceled();
+                break;
+            case SynthesizerStatus.Error:
+                playback.TrySetException(new InvalidOperationException(error));
+                break;
+        }
+        return Task.CompletedTask;
+    });
+    await playback.Task.WaitAsync(token);
+}</Pre>
