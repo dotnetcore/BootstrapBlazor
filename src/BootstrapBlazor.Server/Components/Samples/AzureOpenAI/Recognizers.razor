@@ -9,6 +9,9 @@
            Name="Normal">
     <p><b>@Localizer["RecognizerNormalDescription"]：</b></p>
     <p>@((MarkupString)Localizer["RecognizerNormalTips"].Value)</p>
+    <div class="mb-3">
+        <RadioList @bind-Value="@_providerKey" Items="@_providers" ShowLabel="true" DisplayText="@Localizer["RecognizerProvider"]" IsDisabled="@(_start || _isStopping)"></RadioList>
+    </div>
     <div class="row">
         <div class="col-12 col-sm-6 text-center">
             <SpeechWave Show="_start" TotalTime="0" class="my-3" />

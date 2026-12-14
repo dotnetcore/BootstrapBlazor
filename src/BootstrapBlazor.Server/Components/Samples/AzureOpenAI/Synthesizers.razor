@@ -5,6 +5,9 @@
 <h4>@Localizer["SynthesizersSubTitle"]</h4>
 
 <DemoBlock Title="@Localizer["SynthesizerNormalTitle"]" Introduction="@Localizer["SynthesizerNormalIntro"]" ShowCode="false" Name="Normal">
+    <div class="mb-3">
+        <RadioList @bind-Value="@_providerKey" Items="@_providers" ShowLabel="true" DisplayText="@Localizer["SynthesizerProvider"]" IsDisabled="@(Start || _isStopping)"></RadioList>
+    </div>
     <div class="row">
         <div class="col-12 col-sm-6">
             <Textarea @bind-Value="InputText" rows="6" />

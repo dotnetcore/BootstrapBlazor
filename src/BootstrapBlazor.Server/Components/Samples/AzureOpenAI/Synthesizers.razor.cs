@@ -13,17 +13,24 @@ namespace BootstrapBlazor.Server.Components.Samples.AzureOpenAI;
 /// </summary>
 public partial class Synthesizers : IAsyncDisposable
 {
+    private const string AzureSpeechKey = "BootstrapBlazor.AzureSpeech";
+    private const string BaiduSpeechKey = "BootstrapBlazor.BaiduSpeech";
+
     [Inject, NotNull]
     private IStringLocalizer<Synthesizers>? Localizer { get; set; }
 
     [Inject, NotNull]
-    private ISynthesizerProvider? SynthesizerProvider { get; set; }
+    private IServiceProvider? ServiceProvider { get; set; }
 
     [Inject, NotNull]
     private ToastService? ToastService { get; set; }
 
     [Inject, NotNull]
     private ILogger<Synthesizers>? Logger { get; set; }
+
+    private string _providerKey = AzureSpeechKey;
+
+    private List<SelectedItem> _providers = [];
 
     private bool Start { get; set; }
 
@@ -35,7 +42,21 @@ public partial class Synthesizers : IAsyncDisposable
 
     private ISynthesizerService? _synthesizerService;
 
+    private string? _synthesizerProviderKey;
+
     private string _language = string.Empty;
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        _providers =
+        [
+            new(AzureSpeechKey, Localizer["AzureSpeech"]),
+            new(BaiduSpeechKey, Localizer["BaiduSpeech"])
+        ];
+    }
 
     private async Task OnStart()
     {
@@ -63,7 +84,26 @@ public partial class Synthesizers : IAsyncDisposable
         Start = true;
         try
         {
-            _synthesizerService ??= SynthesizerProvider.CreateSynthesizer();
+            if (_synthesizerService is not null && _synthesizerProviderKey != _providerKey)
+            {
+                var oldService = _synthesizerService;
+                _synthesizerService = null;
+                _synthesizerProviderKey = null;
+                await oldService.DisposeAsync();
+            }
+
+            if (_isStopping || !Start)
+            {
+                return;
+            }
+
+            if (_synthesizerService is null)
+            {
+                var provider = ServiceProvider.GetRequiredKeyedService<ISynthesizerProvider>(_providerKey);
+                _synthesizerService = provider.CreateSynthesizer();
+                _synthesizerProviderKey = _providerKey;
+            }
+
             await _synthesizerService.SynthesizerOnceAsync(InputText, language,
                 (status, error) => OnSynthesisCallbackAsync(language, status, error));
         }
