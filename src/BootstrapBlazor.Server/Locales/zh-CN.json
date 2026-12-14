@@ -953,7 +953,13 @@
     "RecognizerNormalTips": "点击 <b>开始识别</b> 并授权麦克风后开始讲话，识别文字会实时显示在右侧；点击结束识别停止采集。",
     "RecognizerNormalTitle": "普通用法",
     "RecognizerProvider": "语音服务",
+    "RecognizerConfiguration": "查看注册与配置说明。",
+    "RecognizerLifetime": "持续识别直到收到最终结果或取消；使用后异步释放服务。",
+    "RecognizerRegistration": "先安装并注册语音服务，在组件中注入 IServiceProvider。示例使用 Azure；使用百度语音时将 ProviderKey 改为 BootstrapBlazor.BaiduSpeech。",
     "RecognizerStart": "开始识别",
+    "RecognizerStep1": "1. 注册服务并注入依赖",
+    "RecognizerStep2": "2. 创建语音识别服务",
+    "RecognizerStep3": "3. 调用识别方法",
     "RecognizerStop": "结束识别",
     "RecognizersSubTitle": "通过语音采集设备将语音转化为文本",
     "RecognizersTitle": "Recognizer 语音识别"
@@ -967,7 +973,13 @@
     "SynthesizerNormalIntro": "点击开始合成后对文本内容进行语音合成",
     "SynthesizerNormalTitle": "普通用法",
     "SynthesizerProvider": "语音服务",
+    "SynthesizerConfiguration": "查看注册与配置说明。",
+    "SynthesizerLifetime": "合成方法只负责启动播放，通过回调等待播放结束后再异步释放服务；取消令牌可中止等待。",
+    "SynthesizerRegistration": "先安装并注册语音服务，在组件中注入 IServiceProvider。示例使用 Azure；使用百度语音时将 ProviderKey 改为 BootstrapBlazor.BaiduSpeech。",
     "SynthesizerStart": "开始合成",
+    "SynthesizerStep1": "1. 注册服务并注入依赖",
+    "SynthesizerStep2": "2. 创建语音合成服务",
+    "SynthesizerStep3": "3. 调用合成方法",
     "SynthesizerStop": "停止合成",
     "SynthesizersSubTitle": "将文本内容转化为语音",
     "SynthesizersTitle": "Synthesizer 语音合成"
@@ -6347,7 +6359,7 @@
     "SpeechFailed": "语音服务失败，请检查麦克风权限和语音服务配置。",
     "SpeechTips2": "2. 在组件中使用服务",
     "SpeechTips2Text1": "识别器会持续返回识别结果，IsFinal 为 true 表示最终结果；使用后需异步释放。",
-    "SpeechTips2Text2": "SynthesizerOnceAsync 启动语音合成并通过回调报告状态和错误；该方法不等待播放结束。",
+    "SpeechTips2Text2": "SynthesizerOnceAsync 启动语音合成并通过回调报告状态和错误；等待播放结束后再释放服务。",
     "SpeechTitle": "Speech 语音识别与合成"
   },
   "BootstrapBlazor.Server.Components.Samples.Tutorials.Translation.Translator": {

@@ -96,15 +96,25 @@ private async Task RecognizeAsync(string language, CancellationToken token)
 [Inject, NotNull]
 private ISynthesizerProvider? SynthesizerProvider { get; set; }
 
-private async Task SynthesizeAsync(string text, string language)
+private async Task SynthesizeAsync(string text, string language, CancellationToken token)
 {
     await using var synthesizer = SynthesizerProvider.CreateSynthesizer();
+    var playback = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
     await synthesizer.SynthesizerOnceAsync(text, language, (status, error) =>
     {
-        if (status == SynthesizerStatus.Error)
+        switch (status)
         {
-            WriteMessage(error ?? Localizer["SpeechFailed"], Color.Danger);
+            case SynthesizerStatus.Finished:
+                playback.TrySetResult();
+                break;
+            case SynthesizerStatus.Cancel:
+                playback.TrySetCanceled();
+                break;
+            case SynthesizerStatus.Error:
+                playback.TrySetException(new InvalidOperationException(error));
+                break;
         }
         return Task.CompletedTask;
     });
+    await playback.Task.WaitAsync(token);
 }</Pre>

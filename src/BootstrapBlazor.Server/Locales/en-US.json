@@ -953,7 +953,13 @@
     "RecognizerNormalTips": "Click <b>Start recognition</b>, allow microphone access, and start speaking. Text appears on the right as it is recognized; click Stop recognition to stop listening.",
     "RecognizerNormalTitle": "Common usage",
     "RecognizerProvider": "Speech service",
+    "RecognizerConfiguration": "See registration and configuration instructions.",
+    "RecognizerLifetime": "Recognize continuously until a final result is received or cancellation is requested; asynchronously dispose the service after use.",
+    "RecognizerRegistration": "Install and register a speech service first, then inject IServiceProvider into the component. This example uses Azure; for Baidu Speech, change ProviderKey to BootstrapBlazor.BaiduSpeech.",
     "RecognizerStart": "Start recognition",
+    "RecognizerStep1": "1. Register the service and inject dependencies",
+    "RecognizerStep2": "2. Create the speech recognition service",
+    "RecognizerStep3": "3. Call the recognition method",
     "RecognizerStop": "Stop recognition",
     "RecognizersSubTitle": "Convert speech to text with a voice capture device",
     "RecognizersTitle": "Recognizer Speech Recognition"
@@ -967,7 +973,13 @@
     "SynthesizerNormalIntro": "After clicking to start synthesis, perform speech synthesis on the text content",
     "SynthesizerNormalTitle": "Common usage",
     "SynthesizerProvider": "Speech service",
+    "SynthesizerConfiguration": "See registration and configuration instructions.",
+    "SynthesizerLifetime": "The synthesis method only starts playback. Wait for the callback to report completion before asynchronously disposing the service; the cancellation token can cancel the wait.",
+    "SynthesizerRegistration": "Install and register a speech service first, then inject IServiceProvider into the component. This example uses Azure; for Baidu Speech, change ProviderKey to BootstrapBlazor.BaiduSpeech.",
     "SynthesizerStart": "Start synthesis",
+    "SynthesizerStep1": "1. Register the service and inject dependencies",
+    "SynthesizerStep2": "2. Create the speech synthesis service",
+    "SynthesizerStep3": "3. Call the synthesis method",
     "SynthesizerStop": "Stop synthesis",
     "SynthesizersSubTitle": "Convert text content to speech",
     "SynthesizersTitle": "Synthesizer speech synthesis"
@@ -6347,7 +6359,7 @@
     "SpeechFailed": "Speech failed. Check microphone permissions and the speech service configuration.",
     "SpeechTips2": "2. Use the services in a component",
     "SpeechTips2Text1": "The recognizer yields speech results continuously; IsFinal marks a final result. Dispose it asynchronously after use.",
-    "SpeechTips2Text2": "SynthesizerOnceAsync starts speech synthesis and reports status and errors through its callback; it does not wait for playback to finish.",
+    "SpeechTips2Text2": "SynthesizerOnceAsync starts speech synthesis and reports status and errors through its callback; wait for playback to finish before disposing the service.",
     "SpeechTitle": "Speech Recognition and Synthesis"
   },
   "BootstrapBlazor.Server.Components.Samples.Tutorials.Translation.Translator": {
