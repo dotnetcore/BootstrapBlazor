@@ -489,6 +489,14 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     public Func<TItem, bool, Task>? OnToggleDetailRowCallback { get; set; }
 
     /// <summary>
+    /// <para lang="zh">获得/设置 内置行的渲染键回调。默认使用行数据对象；键应稳定且在同级行中唯一，返回 null 时不设置键。自定义行模板需自行设置键。</para>
+    /// <para lang="en">Gets or sets the render key callback for built-in rows. Defaults to the row data object; keys should be stable and unique among sibling rows. A null result leaves the row unkeyed. Custom row templates must set their own keys.</para>
+    /// <para><version>v11.2.3</version></para>
+    /// </summary>
+    [Parameter]
+    public Func<TItem, object?>? OnSetRowKeyCallback { get; set; }
+
+    /// <summary>
     /// <para lang="zh">获得/设置 工具栏下拉框按钮是否 IsPopover 默认 false</para>
     /// <para lang="en">Gets or sets Whether toolbar dropdown button is Popover. Default false</para>
     /// </summary>
@@ -2344,6 +2352,10 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
             builder.AddContent(2, RenderRowExtendButtons(item));
         }
     };
+
+    private object? GetKeyByITem(TItem item) => OnSetRowKeyCallback is not null
+        ? OnSetRowKeyCallback(item)
+        : (SortableList != null ? item : null);
 
     private RenderFragment RenderColumnList() => builder =>
     {
