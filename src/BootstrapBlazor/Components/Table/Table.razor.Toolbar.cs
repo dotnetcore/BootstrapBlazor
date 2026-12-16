@@ -1291,32 +1291,32 @@ public partial class Table<TItem>
     /// </summary>
     protected async Task DeleteAsync()
     {
-        if (DynamicContext != null)
+        await ToggleLoading(true);
+        try
         {
-            await DynamicContext.DeleteAsync(SelectedRows.OfType<IDynamicObject>());
+            if (DynamicContext != null)
+            {
+                await DynamicContext.DeleteAsync(SelectedRows.OfType<IDynamicObject>());
 
-            // 触发删除回调方法
-            await TriggerDeleteCallback();
+                // 触发删除回调方法
+                await TriggerDeleteCallback();
 
-            // 重新查询数据
-            await QueryAsync(SelectedRowsChanged.HasDelegate);
+                // 重新查询数据
+                await QueryAsync(SelectedRowsChanged.HasDelegate);
 
-            SelectedRows.Clear();
-            await OnSelectedRowsChanged();
-        }
-        else if (IsExcel)
-        {
-            await InternalOnDeleteAsync();
+                SelectedRows.Clear();
+                await OnSelectedRowsChanged();
+            }
+            else if (IsExcel)
+            {
+                await InternalOnDeleteAsync();
 
-            // 触发删除回调方法
-            await TriggerDeleteCallback();
+                // 触发删除回调方法
+                await TriggerDeleteCallback();
 
-            await QueryAsync();
-        }
-        else
-        {
-            await ToggleLoading(true);
-            try
+                await QueryAsync();
+            }
+            else
             {
                 var ret = await DeleteItemsAsync();
 
@@ -1328,10 +1328,10 @@ public partial class Table<TItem>
                     await Toast.Show(option);
                 }
             }
-            finally
-            {
-                await ToggleLoading(false);
-            }
+        }
+        finally
+        {
+            await ToggleLoading(false);
         }
 
         async Task<bool> DeleteItemsAsync()
