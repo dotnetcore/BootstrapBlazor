@@ -1110,15 +1110,17 @@ const getColumnWidthStateObject = table => {
 
 export function toggleLoadMask(id, method) {
     const table = Data.get(id)
-    if (table) {
-        const loader = [...table.el.children].find(el => el.classList.contains('table-loader'));
-        if (method === 'show') {
-            loader.classList.add('show')
-        }
-        else {
-            loader.classList.remove('show')
-        }
+    const loader = table && [...table.el.children].find(el => el.classList.contains('table-loader'))
+    if (!loader) {
+        return false
     }
+    if (method === 'show') {
+        loader.classList.add('show')
+    }
+    else {
+        loader.classList.remove('show')
+    }
+    return true
 }
 
 export async function updateTableState(id, options) {
