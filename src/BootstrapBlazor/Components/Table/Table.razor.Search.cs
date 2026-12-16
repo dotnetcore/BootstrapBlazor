@@ -203,42 +203,35 @@ public partial class Table<TItem>
     protected async Task ResetSearchClick()
     {
         await ToggleLoading(true);
-        try
+        if (UseSearchForm)
         {
-            if (UseSearchForm)
-            {
-                _searchFilter = null;
-                _advanceSearchFilter = null;
+            _searchFilter = null;
+            _advanceSearchFilter = null;
 
-                // 重置 SearchItems 中的搜索条件值
-                if (_searchItems != null)
+            // 重置 SearchItems 中的搜索条件值
+            if (_searchItems != null)
+            {
+                foreach (var item in _searchItems)
                 {
-                    foreach (var item in _searchItems)
-                    {
-                        item.Reset();
-                    }
-                    _searchFilter = _searchItems.ToFilter();
+                    item.Reset();
                 }
+                _searchFilter = _searchItems.ToFilter();
             }
-            else if (CustomerSearchModel != null)
-            {
-                CustomerSearchModel.Reset();
-            }
-            else if (OnResetSearchAsync != null)
-            {
-                await OnResetSearchAsync(SearchModel);
-            }
-            else if (SearchTemplate == null)
-            {
-                Utility.Reset(SearchModel, CreateSearchModel());
-            }
-
-            await SearchClick();
         }
-        finally
+        else if (CustomerSearchModel != null)
         {
-            await ToggleLoading(false);
+            CustomerSearchModel.Reset();
         }
+        else if (OnResetSearchAsync != null)
+        {
+            await OnResetSearchAsync(SearchModel);
+        }
+        else if (SearchTemplate == null)
+        {
+            Utility.Reset(SearchModel, CreateSearchModel());
+        }
+
+        await SearchClick();
     }
 
     private async Task OnEnterAsync(string? v)
