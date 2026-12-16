@@ -234,8 +234,7 @@ public partial class EditDialog<TModel> where TModel : class
     }
 
     /// <summary>
-    /// <para lang="zh">OnParametersSet 方法</para>
-    /// <para lang="en">OnParametersSet Method</para>
+    /// <inheritdoc/>
     /// </summary>
     protected override void OnParametersSet()
     {
@@ -306,15 +305,7 @@ public partial class EditDialog<TModel> where TModel : class
         try
         {
             await ToggleLoading(true);
-            bool save;
-            try
-            {
-                save = await OnSaveAsync(context);
-            }
-            finally
-            {
-                await ToggleLoading(false);
-            }
+            var save = await OnSaveAsync(context);
 
             if (!save)
             {
@@ -337,6 +328,7 @@ public partial class EditDialog<TModel> where TModel : class
         }
         finally
         {
+            await ToggleLoading(false);
             _isSubmitting = false;
             if (!_isDisposed)
             {
