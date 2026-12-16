@@ -306,8 +306,15 @@ public partial class EditDialog<TModel> where TModel : class
         try
         {
             await ToggleLoading(true);
-            var save = await OnSaveAsync(context);
-            await ToggleLoading(false);
+            bool save;
+            try
+            {
+                save = await OnSaveAsync(context);
+            }
+            finally
+            {
+                await ToggleLoading(false);
+            }
 
             if (!save)
             {
