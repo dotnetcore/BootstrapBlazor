@@ -550,13 +550,8 @@ public partial class Table<TItem>
             return;
         }
 
-        if (_isShowLoading == state)
-        {
-            return;
-        }
-
-        _isShowLoading = state;
         await InvokeVoidAsync("toggleLoadMask", Id, state ? "show" : "hide");
+        _isShowLoading = state;
     }
 
     /// <summary>
