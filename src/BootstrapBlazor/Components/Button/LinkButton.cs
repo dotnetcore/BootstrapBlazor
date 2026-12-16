@@ -94,7 +94,9 @@ public class LinkButton : ButtonBase
 
         if (!string.IsNullOrEmpty(Icon))
         {
-            builder.AddContent(110, new MarkupString($"<i class=\"{Icon}\"></i>"));
+            builder.OpenElement(110, "i");
+            builder.AddAttribute(111, "class", Icon);
+            builder.CloseElement();
         }
 
         if (!string.IsNullOrEmpty(ImageUrl))
@@ -104,7 +106,9 @@ public class LinkButton : ButtonBase
 
         if (!string.IsNullOrEmpty(Text))
         {
-            builder.AddContent(130, new MarkupString($"<span>{Text}</span>"));
+            builder.OpenElement(130, "span");
+            builder.AddContent(131, Text);
+            builder.CloseElement();
         }
 
         builder.AddContent(140, ChildContent);
