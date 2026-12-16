@@ -510,8 +510,14 @@ public partial class Table<TItem>
                 PageIndex = pageIndex.Value;
             }
             await ToggleLoading(true);
-            await QueryData(triggerByPagination, firstQuery, isAutoQuery);
-            await ToggleLoading(false);
+            try
+            {
+                await QueryData(triggerByPagination, firstQuery, isAutoQuery);
+            }
+            finally
+            {
+                await ToggleLoading(false);
+            }
         }
 
         if (shouldRender)

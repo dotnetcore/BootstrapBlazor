@@ -1928,9 +1928,15 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         _pageItems = request.Count;
 
         await ToggleLoading(true);
-        await QueryData(triggerByPagination: false, firstQuery: isFirstQuery);
-        isFirstQuery = false;
-        await ToggleLoading(false);
+        try
+        {
+            await QueryData(triggerByPagination: false, firstQuery: isFirstQuery);
+            isFirstQuery = false;
+        }
+        finally
+        {
+            await ToggleLoading(false);
+        }
 
         return new ItemsProviderResult<TItem>(QueryItems, TotalCount);
     }

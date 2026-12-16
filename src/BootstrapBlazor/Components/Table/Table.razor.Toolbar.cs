@@ -646,53 +646,59 @@ public partial class Table<TItem>
     public async Task AddAsync()
     {
         await ToggleLoading(true);
-        if (DynamicContext != null)
+        try
         {
-            // <para lang="zh">数据源为 DataTable 新建后重建行与列</para>
-            // <para lang="en">Data source is DataTable, rebuild rows and columns after adding</para>
-            await DynamicContext.AddAsync(SelectedRows.OfType<IDynamicObject>());
-
-            // 重新查询数据
-            await QueryAsync(false);
-
-            if (!IsKeepSelectedRowAfterAdd)
+            if (DynamicContext != null)
             {
-                SelectedRows.Clear();
+                // <para lang="zh">数据源为 DataTable 新建后重建行与列</para>
+                // <para lang="en">Data source is DataTable, rebuild rows and columns after adding</para>
+                await DynamicContext.AddAsync(SelectedRows.OfType<IDynamicObject>());
+
+                // 重新查询数据
+                await QueryAsync(false);
+
+                if (!IsKeepSelectedRowAfterAdd)
+                {
+                    SelectedRows.Clear();
+                    await OnSelectedRowsChanged();
+                }
+            }
+            else if (IsExcel)
+            {
+                await InternalOnAddAsync();
+                await QueryAsync(false);
+                await OnSelectedRowsChanged();
+            }
+            else
+            {
+                await InternalOnAddAsync();
+                EditModalTitleString = AddModalTitle;
+                if (EditMode == EditMode.Popup)
+                {
+                    await ShowEditDialog(ItemChangedType.Add);
+                }
+                else if (EditMode == EditMode.EditForm)
+                {
+                    ShowAddForm = true;
+                    ShowEditForm = false;
+                }
+                else if (EditMode == EditMode.InCell)
+                {
+                    AddInCell = true;
+                    EditInCell = false;
+                    SelectedRows.Add(EditModel);
+                }
+                else if (EditMode == EditMode.Drawer)
+                {
+                    await ShowEditDrawer(ItemChangedType.Add);
+                }
                 await OnSelectedRowsChanged();
             }
         }
-        else if (IsExcel)
+        finally
         {
-            await InternalOnAddAsync();
-            await QueryAsync(false);
-            await OnSelectedRowsChanged();
+            await ToggleLoading(false);
         }
-        else
-        {
-            await InternalOnAddAsync();
-            EditModalTitleString = AddModalTitle;
-            if (EditMode == EditMode.Popup)
-            {
-                await ShowEditDialog(ItemChangedType.Add);
-            }
-            else if (EditMode == EditMode.EditForm)
-            {
-                ShowAddForm = true;
-                ShowEditForm = false;
-            }
-            else if (EditMode == EditMode.InCell)
-            {
-                AddInCell = true;
-                EditInCell = false;
-                SelectedRows.Add(EditModel);
-            }
-            else if (EditMode == EditMode.Drawer)
-            {
-                await ShowEditDrawer(ItemChangedType.Add);
-            }
-            await OnSelectedRowsChanged();
-        }
-        await ToggleLoading(false);
     }
 
     private bool ShowEditForm { get; set; }
@@ -712,44 +718,49 @@ public partial class Table<TItem>
             else
             {
                 await ToggleLoading(true);
-
-                // 复制对象给编辑模型
-                EditModel = GetEditModel(SelectedRows[0]);
-                if (OnEditAsync != null)
+                try
                 {
-                    await OnEditAsync(EditModel);
-                }
-                else
-                {
-                    var d = DataService ?? InjectDataService;
-                    if (d is IEntityFrameworkCoreDataService ef)
+                    // 复制对象给编辑模型
+                    EditModel = GetEditModel(SelectedRows[0]);
+                    if (OnEditAsync != null)
                     {
-                        await ef.EditAsync(EditModel);
+                        await OnEditAsync(EditModel);
+                    }
+                    else
+                    {
+                        var d = DataService ?? InjectDataService;
+                        if (d is IEntityFrameworkCoreDataService ef)
+                        {
+                            await ef.EditAsync(EditModel);
+                        }
+                    }
+                    EditModalTitleString = EditModalTitle;
+
+                    if (EditMode == EditMode.Popup)
+                    {
+                        await ShowEditDialog(ItemChangedType.Update);
+                    }
+                    else if (EditMode == EditMode.EditForm)
+                    {
+                        ShowEditForm = true;
+                        ShowAddForm = false;
+                        StateHasChanged();
+                    }
+                    else if (EditMode == EditMode.InCell)
+                    {
+                        AddInCell = false;
+                        EditInCell = true;
+                        StateHasChanged();
+                    }
+                    else if (EditMode == EditMode.Drawer)
+                    {
+                        await ShowEditDrawer(ItemChangedType.Update);
                     }
                 }
-                EditModalTitleString = EditModalTitle;
-
-                if (EditMode == EditMode.Popup)
+                finally
                 {
-                    await ShowEditDialog(ItemChangedType.Update);
+                    await ToggleLoading(false);
                 }
-                else if (EditMode == EditMode.EditForm)
-                {
-                    ShowEditForm = true;
-                    ShowAddForm = false;
-                    StateHasChanged();
-                }
-                else if (EditMode == EditMode.InCell)
-                {
-                    AddInCell = false;
-                    EditInCell = true;
-                    StateHasChanged();
-                }
-                else if (EditMode == EditMode.Drawer)
-                {
-                    await ShowEditDrawer(ItemChangedType.Update);
-                }
-                await ToggleLoading(false);
             }
         }
         else
@@ -850,58 +861,64 @@ public partial class Table<TItem>
     protected async Task SaveAsync(EditContext context, ItemChangedType changedType)
     {
         await ToggleLoading(true);
-        if (await SaveModelAsync(context, changedType))
+        try
         {
-            if (EditMode == EditMode.EditForm)
+            if (await SaveModelAsync(context, changedType))
             {
-                ShowEditForm = false;
-                if (ShowAddForm)
+                if (EditMode == EditMode.EditForm)
                 {
-                    ShowAddForm = false;
-                    if (IsTracking)
+                    ShowEditForm = false;
+                    if (ShowAddForm)
+                    {
+                        ShowAddForm = false;
+                        if (IsTracking)
+                        {
+                            var index = InsertRowMode == InsertRowMode.First ? 0 : Rows.Count;
+                            Rows.Insert(index, EditModel);
+                            await InvokeItemsChanged();
+                        }
+                        else
+                        {
+                            await QueryAsync();
+                        }
+                    }
+
+                    // TODO: 如果有双绑时（bind-SelectedRow）其实这里不需要手动更新，多刷新一次
+                    StateHasChanged();
+                }
+                else if (EditMode == EditMode.InCell)
+                {
+                    EditInCell = false;
+                    AddInCell = false;
+
+                    // 通过 EditModel 恢复 编辑数据
+                    if (changedType == ItemChangedType.Add)
                     {
                         var index = InsertRowMode == InsertRowMode.First ? 0 : Rows.Count;
                         Rows.Insert(index, EditModel);
-                        await InvokeItemsChanged();
+                    }
+                    else
+                    {
+                        var index = Rows.IndexOf(SelectedRows[0]);
+                        Rows.RemoveAt(index);
+                        Rows.Insert(index, EditModel);
+                    }
+                    SelectedRows.Clear();
+                    if (ItemsChanged.HasDelegate)
+                    {
+                        await ItemsChanged.InvokeAsync(Rows);
                     }
                     else
                     {
                         await QueryAsync();
                     }
                 }
-
-                // TODO: 如果有双绑时（bind-SelectedRow）其实这里不需要手动更新，多刷新一次
-                StateHasChanged();
-            }
-            else if (EditMode == EditMode.InCell)
-            {
-                EditInCell = false;
-                AddInCell = false;
-
-                // 通过 EditModel 恢复 编辑数据
-                if (changedType == ItemChangedType.Add)
-                {
-                    var index = InsertRowMode == InsertRowMode.First ? 0 : Rows.Count;
-                    Rows.Insert(index, EditModel);
-                }
-                else
-                {
-                    var index = Rows.IndexOf(SelectedRows[0]);
-                    Rows.RemoveAt(index);
-                    Rows.Insert(index, EditModel);
-                }
-                SelectedRows.Clear();
-                if (ItemsChanged.HasDelegate)
-                {
-                    await ItemsChanged.InvokeAsync(Rows);
-                }
-                else
-                {
-                    await QueryAsync();
-                }
             }
         }
-        await ToggleLoading(false);
+        finally
+        {
+            await ToggleLoading(false);
+        }
     }
 
     /// <summary>
@@ -1180,8 +1197,14 @@ public partial class Table<TItem>
             {
                 // EFCore
                 await ToggleLoading(true);
-                await ef.CancelAsync();
-                await ToggleLoading(false);
+                try
+                {
+                    await ef.CancelAsync();
+                }
+                finally
+                {
+                    await ToggleLoading(false);
+                }
             }
         }
     }
@@ -1190,39 +1213,45 @@ public partial class Table<TItem>
     {
         bool saved;
         await ToggleLoading(true);
-        if (IsTracking)
+        try
         {
-            saved = true;
-            if (changedType == ItemChangedType.Add)
+            if (IsTracking)
             {
-                var index = InsertRowMode == InsertRowMode.First ? 0 : Rows.Count;
-                Rows.Insert(index, EditModel);
-            }
-            await InvokeItemsChanged();
-        }
-        else
-        {
-            saved = await SaveModelAsync(context, changedType);
-            if (saved)
-            {
-                if (Items != null)
+                saved = true;
+                if (changedType == ItemChangedType.Add)
                 {
-                    if (changedType == ItemChangedType.Add)
+                    var index = InsertRowMode == InsertRowMode.First ? 0 : Rows.Count;
+                    Rows.Insert(index, EditModel);
+                }
+                await InvokeItemsChanged();
+            }
+            else
+            {
+                saved = await SaveModelAsync(context, changedType);
+                if (saved)
+                {
+                    if (Items != null)
                     {
-                        await AddItem(context);
+                        if (changedType == ItemChangedType.Add)
+                        {
+                            await AddItem(context);
+                        }
+                        else if (changedType == ItemChangedType.Update)
+                        {
+                            await EditItem(context);
+                        }
                     }
-                    else if (changedType == ItemChangedType.Update)
+                    else
                     {
-                        await EditItem(context);
+                        await QueryAsync();
                     }
                 }
-                else
-                {
-                    await QueryAsync();
-                }
             }
         }
-        await ToggleLoading(false);
+        finally
+        {
+            await ToggleLoading(false);
+        }
         return saved;
     }
 
@@ -1287,16 +1316,22 @@ public partial class Table<TItem>
         else
         {
             await ToggleLoading(true);
-            var ret = await DeleteItemsAsync();
-
-            if (ShowToastAfterSaveOrDeleteModel)
+            try
             {
-                var option = GetToastOption(DeleteButtonToastTitle);
-                option.Category = ret ? ToastCategory.Success : ToastCategory.Error;
-                option.Content = string.Format(DeleteButtonToastResultContent, ret ? SuccessText : FailText, Math.Ceiling(option.Delay / 1000.0));
-                await Toast.Show(option);
+                var ret = await DeleteItemsAsync();
+
+                if (ShowToastAfterSaveOrDeleteModel)
+                {
+                    var option = GetToastOption(DeleteButtonToastTitle);
+                    option.Category = ret ? ToastCategory.Success : ToastCategory.Error;
+                    option.Content = string.Format(DeleteButtonToastResultContent, ret ? SuccessText : FailText, Math.Ceiling(option.Delay / 1000.0));
+                    await Toast.Show(option);
+                }
             }
-            await ToggleLoading(false);
+            finally
+            {
+                await ToggleLoading(false);
+            }
         }
 
         async Task<bool> DeleteItemsAsync()
