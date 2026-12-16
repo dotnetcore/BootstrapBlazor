@@ -328,10 +328,10 @@ public partial class EditDialog<TModel> where TModel : class
         }
         finally
         {
-            await ToggleLoading(false);
             _isSubmitting = false;
             if (!_isDisposed)
             {
+                await ToggleLoading(false);
                 await InvokeAsync(StateHasChanged);
             }
         }
