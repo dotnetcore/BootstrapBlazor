@@ -437,7 +437,7 @@ public static class DialogServiceExtensions
         {
             builder.OpenElement(0, "div");
             builder.AddAttribute(10, "class", "error-stack");
-            builder.AddContent(20, new MarkupString(exception.Message));
+            builder.AddContent(20, exception.Message);
             builder.CloseElement();
         };
         await ShowExceptionDialog(service, title, fragment, dialog);
