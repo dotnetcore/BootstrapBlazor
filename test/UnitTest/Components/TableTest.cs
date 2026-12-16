@@ -10141,6 +10141,7 @@ public class TableTest : BootstrapBlazorTestBase
             });
             pb.Add(a => a.RenderMode, mode);
             pb.Add(a => a.Items, items);
+            pb.Add(a => a.OnSetRowKeyCallback, item => item.Name);
         });
 
         Dictionary<string, DynamicElement> GetRows()
@@ -10177,6 +10178,86 @@ public class TableTest : BootstrapBlazorTestBase
                 Assert.Equal(name, current.Key);
             }
         }
+    }
+
+    [Theory]
+    [InlineData(TableRenderMode.Table)]
+    [InlineData(TableRenderMode.CardView)]
+    public void Table_RowKeyCallback_Not(TableRenderMode mode)
+    {
+        var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
+        var items = Foo.GenerateFoo(localizer, 3);
+        var cut = Context.Render<Table<Foo>>(pb =>
+        {
+            pb.Add(a => a.TableColumns, foo => builder =>
+            {
+                builder.OpenComponent<TableColumn<Foo, string>>(0);
+                builder.AddAttribute(1, "Field", "Name");
+                builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, "Name", typeof(string)));
+                builder.CloseComponent();
+            });
+            pb.Add(a => a.RenderMode, mode);
+            pb.Add(a => a.Items, items);
+
+            // 由于 Key 使用 item 对象本身，所以每次渲染都会重新创建行组件，无法复用
+            pb.Add(a => a.OnSetRowKeyCallback, item => item);
+        });
+
+        Dictionary<string, DynamicElement> GetRows()
+        {
+            var rowComponents = cut.FindComponents<DynamicElement>()
+                .Where(component => mode == TableRenderMode.Table
+                    ? component.Instance.TagName == "tr"
+                    : component.Instance.AdditionalAttributes?["class"]?.ToString()?.Contains("table-row") == true)
+                .ToList();
+
+            return rowComponents.ToDictionary(row => Assert.Single(row.FindAll(".table-cell")).TextContent.Trim(), row => row.Instance);
+        }
+
+        var rows = GetRows();
+        Assert.Equal(3, rows.Count);
+
+        var originalName = items[0].Name!;
+        var originalInstance = rows.First(row => row.Key.Contains(originalName)).Value;
+        var replacedRow = Foo.Generate(localizer);
+        replacedRow.Name = originalName;
+        var newItems = items.ToList();
+        newItems[0] = replacedRow;
+        cut.Render(pb => pb.Add(a => a.Items, newItems));
+
+        var newRows = GetRows();
+        Assert.Equal(3, newRows.Count);
+        var replacedInstance = newRows.First(row => row.Key.Contains(originalName)).Value;
+        Assert.False(ReferenceEquals(originalInstance, replacedInstance));
+    }
+
+    [Theory]
+    [InlineData(TableRenderMode.Table)]
+    [InlineData(TableRenderMode.CardView)]
+    public void Table_RowKeyCallback_Null_Ok(TableRenderMode mode)
+    {
+        var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
+        var callCount = 0;
+        var cut = Context.Render<Table<Foo>>(pb =>
+        {
+            pb.Add(a => a.TableColumns, foo => builder =>
+            {
+                builder.OpenComponent<TableColumn<Foo, string>>(0);
+                builder.AddAttribute(1, "Field", "Name");
+                builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, "Name", typeof(string)));
+                builder.CloseComponent();
+            });
+            pb.Add(a => a.RenderMode, mode);
+            pb.Add(a => a.Items, Foo.GenerateFoo(localizer, 3));
+            pb.Add(a => a.OnSetRowKeyCallback, item =>
+            {
+                callCount++;
+                return null;
+            });
+        });
+
+        cut.Render();
+        Assert.True(callCount >= 3);
     }
 
     [Theory]
