@@ -20,58 +20,56 @@
     }
     else
     {
-        <RenderTemplate>
-            <RenderTemplate OnBeforeRenderAsync="BuildTableColumnsAsync" OnRenderAsync="OnTableRenderAsync">
-                @if (ShowSearch && SearchMode == SearchMode.Top)
-                {
-                    @RenderSearch
-                }
+        <RenderTemplate OnBeforeRenderAsync="BuildTableColumnsAsync" OnRenderAsync="OnTableRenderAsync">
+            @if (ShowSearch && SearchMode == SearchMode.Top)
+            {
+                @RenderSearch
+            }
 
-                @if (ShowToolbar)
-                {
-                    @RenderToolbar
-                }
+            @if (ShowToolbar)
+            {
+                @RenderToolbar
+            }
 
-                @if (ShowTopPagination && IsPagination)
-                {
-                    @RenderPagination
-                }
+            @if (ShowTopPagination && IsPagination)
+            {
+                @RenderPagination
+            }
 
-                <div class="@WrapperClassName" style="@GetScrollStyleString(!IsFixedHeader)">
-                    @if (ActiveRenderMode == TableRenderMode.Table)
+            <div class="@WrapperClassName" style="@GetScrollStyleString(!IsFixedHeader)">
+                @if (ActiveRenderMode == TableRenderMode.Table)
+                {
+                    if (IsFixedHeader)
                     {
-                        if (IsFixedHeader)
-                        {
-                            @RenderFixTableHeader
-                            @RenderFixTableBody
-                        }
-                        else
-                        {
-                            @RenderTable(true)
-                        }
+                        @RenderFixTableHeader
+                        @RenderFixTableBody
                     }
                     else
                     {
-                        foreach (var item in Rows)
+                        @RenderTable(true)
+                    }
+                }
+                else
+                {
+                    foreach (var item in Rows)
+                    {
+                        OnBeforeRenderRow?.Invoke(item);
+                        if (RowTemplate != null)
                         {
-                            OnBeforeRenderRow?.Invoke(item);
-                            if (RowTemplate != null)
-                            {
-                                var columns = GetVisibleColumns();
-                                @RowTemplate(new(item, columns, ActiveRenderMode))
-                            }
-                            else
-                            {
-                                @RenderCardViewRow(item)
-                            }
+                            var columns = GetVisibleColumns();
+                            @RowTemplate(new(item, columns, ActiveRenderMode))
                         }
-                        @if (IsShowFooter)
+                        else
                         {
-                            @RenderCardViewFooter
+                            @RenderCardViewRow(item)
                         }
                     }
-                </div>
-            </RenderTemplate>
+                    @if (IsShowFooter)
+                    {
+                        @RenderCardViewFooter
+                    }
+                }
+            </div>
         </RenderTemplate>
 
         @if (!ShowTopPagination && IsPagination)
