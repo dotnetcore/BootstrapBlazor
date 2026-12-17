@@ -1646,6 +1646,11 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         {
             await OnAfterRenderCallback(this, firstRender);
         }
+
+        if (!firstRender)
+        {
+            await ToggleLoading(false);
+        }
     }
 
     private string? GetTableStyleString(bool hasHeader)
