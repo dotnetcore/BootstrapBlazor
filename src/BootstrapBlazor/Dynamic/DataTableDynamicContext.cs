@@ -134,7 +134,8 @@ public class DataTableDynamicContext : DynamicObjectContext
     {
         // 同步 DataRow 值到 DataTableDynamicObject 实例中并建立缓存
         _dataCache.Clear();
-        var ret = new List<IDynamicObject>();
+        var ret = new List<IDynamicObject>(DataTable.Rows.Count);
+        var setters = new Action<DataTableDynamicObject, object?>?[DataTable.Columns.Count];
         foreach (DataRow row in DataTable.Rows)
         {
             if (!row.IsDeletedOrDetached())
@@ -148,7 +149,8 @@ public class DataTableDynamicContext : DynamicObjectContext
                         if (!row.IsNull(col))
                         {
                             // 值不为 DBNull 时才设置属性值
-                            Utility.SetPropertyValue<object, object?>(d, col.ColumnName, row[col]);
+                            var setter = setters[col.Ordinal] ??= LambdaExtensions.SetPropertyValueLambda<DataTableDynamicObject, object?>(d, col.ColumnName).Compile();
+                            setter(d, row[col]);
                         }
                     }
 
