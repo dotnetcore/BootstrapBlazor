@@ -46,6 +46,7 @@ public class DataTableDynamicContext : DynamicObjectContext
     /// <para lang="en">Responsible for associating DataRow with Items to facilitate lookup and improve efficiency</para>
     /// </summary>
     private readonly ConcurrentDictionary<Guid, DataTableDynamicObject> _dataCache = new();
+    private readonly ConcurrentDictionary<string, Action<DataTableDynamicObject, object?>> _setters = new();
 
     private readonly List<ITableColumn> _columns;
     private readonly Action<DataTableDynamicContext, ITableColumn>? _addAttributesCallback;
@@ -134,7 +135,9 @@ public class DataTableDynamicContext : DynamicObjectContext
     {
         // 同步 DataRow 值到 DataTableDynamicObject 实例中并建立缓存
         _dataCache.Clear();
-        var ret = new List<IDynamicObject>();
+        var ret = new List<IDynamicObject>(DataTable.Rows.Count);
+        // 列顺序可能变化，仅在本次构建中按序号复用委托
+        var settersByOrdinal = new Action<DataTableDynamicObject, object?>?[DataTable.Columns.Count];
         foreach (DataRow row in DataTable.Rows)
         {
             if (!row.IsDeletedOrDetached())
@@ -148,7 +151,9 @@ public class DataTableDynamicContext : DynamicObjectContext
                         if (!row.IsNull(col))
                         {
                             // 值不为 DBNull 时才设置属性值
-                            Utility.SetPropertyValue<object, object?>(d, col.ColumnName, row[col]);
+                            var setter = settersByOrdinal[col.Ordinal] ??= _setters.GetOrAdd(col.ColumnName,
+                                static (name, model) => LambdaExtensions.SetPropertyValueLambda<DataTableDynamicObject, object?>(model, name).Compile(), d);
+                            setter(d, row[col]);
                         }
                     }
 
