@@ -9,6 +9,7 @@ using System.ComponentModel;
 using System.Data;
 using System.Linq.Expressions;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace BootstrapBlazor.Components;
 
@@ -18,6 +19,9 @@ namespace BootstrapBlazor.Components;
 /// </summary>
 public static class Utility
 {
+    // Keep the property index only as long as the emitted type is alive.
+    private static readonly ConditionalWeakTable<Type, Dictionary<string, PropertyInfo>> _dynamicProperties = [];
+
     /// <summary>
     /// <para lang="zh">获取资源文件中 <see cref="DisplayAttribute"/>/<see cref="DisplayNameAttribute"/> 标签名称方法</para>
     /// <para lang="en">Get <see cref="DisplayAttribute"/>/<see cref="DisplayNameAttribute"/> name from resource file</para>
@@ -198,20 +202,24 @@ public static class Utility
     /// </param>
     public static object? GetPropertyValue(object model, string fieldName)
     {
-        return model.GetType().Assembly.IsDynamic
-            ? ReflectionInvoke()
-            : GetPropertyValue<object, object?>(model, fieldName);
-
-        object? ReflectionInvoke()
+        var type = model.GetType();
+        if (!type.Assembly.IsDynamic)
         {
-            object? ret = null;
-            var propertyInfo = model.GetType().GetRuntimeProperties().FirstOrDefault(i => i.Name == fieldName);
-            if (propertyInfo != null)
-            {
-                ret = propertyInfo.GetValue(model);
-            }
-            return ret;
+            return GetPropertyValue<object, object?>(model, fieldName);
         }
+
+        var properties = _dynamicProperties.GetValue(type, static t =>
+        {
+            var index = new Dictionary<string, PropertyInfo>(StringComparer.Ordinal);
+            foreach (var property in t.GetRuntimeProperties())
+            {
+                index.TryAdd(property.Name, property);
+            }
+            return index;
+        });
+        return fieldName != null && properties.TryGetValue(fieldName, out var propertyInfo)
+            ? propertyInfo.GetValue(model)
+            : null;
     }
 
     /// <summary>
