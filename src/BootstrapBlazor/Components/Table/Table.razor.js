@@ -178,14 +178,14 @@ const destroyTable = table => {
         }
 
         if (table.options.enableKeyboardNavigationCell === true && table.isExcel) {
-            EventHandler.off(table.element, 'keydown')
+            EventHandler.off(table.el, 'keydown')
         }
 
         disposeColumnDrag(table.columns)
         disposeDragColumns(table.dragColumns)
 
-        if (table.element) {
-            EventHandler.off(table.element, 'click', '.col-copy');
+        if (table.el) {
+            EventHandler.off(table.el, 'click', '.col-copy');
         }
 
         if (table.handlers.setResizeHandler) {
