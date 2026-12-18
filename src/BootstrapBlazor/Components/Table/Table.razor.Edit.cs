@@ -419,27 +419,37 @@ public partial class Table<TItem>
     {
         if (ClickToSelect)
         {
-            // 多选模式清空
-            if (!IsMultipleSelect)
+            if (IsMultipleSelect)
             {
-                SelectedRows.Clear();
-            }
-
-            if (SelectedRows.Any(row => Equals(val, row)))
-            {
-                SelectedRows.RemoveAll(row => Equals(val, row));
+                if (SelectedRows.RemoveAll(row => Equals(val, row)) == 0)
+                {
+                    SelectedRows.Add(val);
+                }
+                await OnSelectedRowsChanged();
             }
             else
             {
-                SelectedRows.Add(val);
+                await SelectSingleRowAsync(val);
             }
-            await OnSelectedRowsChanged();
         }
 
         if (OnClickRowCallback != null)
         {
             await OnClickRowCallback(val);
         }
+    }
+
+    private async Task SelectSingleRowAsync(TItem item)
+    {
+        if (SelectedRows.Count == 1 && Equals(item, SelectedRows[0]))
+        {
+            SelectedRows[0] = item;
+            return;
+        }
+
+        SelectedRows.Clear();
+        SelectedRows.Add(item);
+        await OnSelectedRowsChanged();
     }
 
     private async Task OnSelectedRowsChanged()
@@ -762,11 +772,7 @@ public partial class Table<TItem>
 
     private async Task ClickEditButton(TItem item)
     {
-        SelectedRows.Clear();
-        SelectedRows.Add(item);
-        await OnSelectedRowsChanged();
-
-        // 更新行选中状态
+        await SelectSingleRowAsync(item);
         await EditAsync();
     }
 
