@@ -46,6 +46,8 @@ public partial class Checkbox<TValue> : ValidateBase<TValue>
 
     private bool IsBoolean { get; set; }
 
+    private (string Id, CheckboxState State)? _lastUpdate;
+
     /// <summary>
     /// <para lang="zh">获得/设置 按钮颜色，默认为 <see cref="Color.None"/></para>
     /// <para lang="en">Gets or sets the button color. Default is <see cref="Color.None"/></para>
@@ -157,6 +159,13 @@ public partial class Checkbox<TValue> : ValidateBase<TValue>
     {
         await base.OnAfterRenderAsync(firstRender);
 
+        if (_lastUpdate == (Id, State))
+        {
+            // 不更新相同状态，提升性能
+            return;
+        }
+
+        _lastUpdate = (Id, State);
         await InvokeVoidAsync("update", Id, State == CheckboxState.Indeterminate, State == CheckboxState.Checked);
     }
 
@@ -177,6 +186,8 @@ public partial class Checkbox<TValue> : ValidateBase<TValue>
 
     private async Task TiggerToggleClick()
     {
+        // 浏览器已切换勾选状态，即使回调拒绝变更也要重新同步。
+        _lastUpdate = null;
         var valid = true;
         CheckboxState state;
         if (State == CheckboxState.Indeterminate)
@@ -205,6 +216,8 @@ public partial class Checkbox<TValue> : ValidateBase<TValue>
     [JSInvokable]
     public ValueTask OnStateChangedAsync(CheckboxState state)
     {
+        // TreeView 可直接修改 DOM，下一次渲染时不能沿用之前的状态。
+        _lastUpdate = null;
         State = state;
         return ValueTask.CompletedTask;
     }
