@@ -104,27 +104,33 @@ internal class JsonStringLocalizer(Assembly assembly, string typeName, string ba
         return ret;
     }
 
+    private LocalizedString? GetJsonStringFromAssembly(Assembly assembly, string resourceTypeName, string name)
+    {
+        // Resolver values can change independently of the cached JSON resources.
+        // Keep the same first-match priority as MergeResolveLocalizers.
+        foreach (var item in CacheManager.GetTypeStringsFromResolve(typeName))
+        {
+            if (item.Name == name)
+            {
+                return item;
+            }
+        }
+        return CacheManager.GetJsonStringFromAssembly(assembly, resourceTypeName, name);
+    }
+
     private string? GetStringFromJson(string name)
     {
-        var localizerStrings = MergeResolveLocalizers(CacheManager.GetAllStringsByTypeName(Assembly, typeName));
-        var cacheKey = $"name={name}&culture={CultureInfo.CurrentUICulture.Name}";
         string? ret = null;
-
-        var l = localizerStrings.Find(i => i.Name == name);
+        var l = GetJsonStringFromAssembly(Assembly, typeName, name);
         if (l is { ResourceNotFound: false })
         {
             ret = l.Value;
         }
         else
         {
-            // <para lang="zh">如果没有找到资源信息则尝试从父类中查找</para>
-            // <para lang="en">If resource info not found, try to find from base class</para>
             ret ??= GetStringFromBaseType(name);
-
             if (ret is null)
             {
-                // <para lang="zh">加入缺失资源信息缓存中</para>
-                // <para lang="en">Add to missing resource info cache</para>
                 HandleMissingResourceItem(name);
             }
         }
@@ -141,9 +147,7 @@ internal class JsonStringLocalizer(Assembly assembly, string typeName, string ba
             var baseType = propertyInfo.DeclaringType;
             if (baseType != type)
             {
-                var baseAssembly = baseType.Assembly;
-                var localizerStrings = MergeResolveLocalizers(CacheManager.GetAllStringsByTypeName(baseAssembly, baseType.FullName!));
-                var l = localizerStrings.Find(i => i.Name == name);
+                var l = GetJsonStringFromAssembly(baseType.Assembly, baseType.FullName!, name);
                 if (l is { ResourceNotFound: false })
                 {
                     ret = l.Value;
