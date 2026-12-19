@@ -489,8 +489,8 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     public Func<TItem, bool, Task>? OnToggleDetailRowCallback { get; set; }
 
     /// <summary>
-    /// <para lang="zh">获得/设置 内置行的渲染键回调。默认使用行数据对象；键应稳定且在同级行中唯一，返回 null 时不设置键。自定义行模板需自行设置键。</para>
-    /// <para lang="en">Gets or sets the render key callback for built-in rows. Defaults to the row data object; keys should be stable and unique among sibling rows. A null result leaves the row unkeyed. Custom row templates must set their own keys.</para>
+    /// <para lang="zh">获得/设置 行的渲染键回调。默认仅在 SortableList 中使用行数据对象；键应稳定且在同级行中唯一，返回 null 时不设置键。</para>
+    /// <para lang="en">Gets or sets the row render key callback. By default, the row data object is used only inside a SortableList. Keys should be stable and unique among sibling rows; a null result leaves the row unkeyed.</para>
     /// <para><version>v11.2.3</version></para>
     /// </summary>
     [Parameter]
@@ -1484,6 +1484,8 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         }
     }
 
+    private readonly HashSet<string> _duplicateColumnKeys = new(StringComparer.Ordinal);
+
     private void ResetTableColumns()
     {
         var visibleColumnNames = _visibleColumnsCache.Select(static col => col.GetFieldName()).ToArray();
@@ -1581,6 +1583,17 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
                     // 增加到可见列缓存集合
                     _visibleColumnsCache.Add(col);
                 }
+            }
+        }
+
+        _duplicateColumnKeys.Clear();
+        var columnKeys = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var col in _visibleColumnsCache)
+        {
+            var key = col.GetFieldName();
+            if (!columnKeys.Add(key))
+            {
+                _duplicateColumnKeys.Add(key);
             }
         }
 
@@ -1805,7 +1818,8 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
                 IsFirstColOfTree = isTreeCol
             };
 
-            builder.AddContent(0, RenderContentCell(context));
+            // Invoke directly so all cell keys share the same region.
+            RenderContentCell(context)(builder);
         }
     };
 
@@ -2356,6 +2370,12 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     private object? GetKeyByITem(TItem item) => OnSetRowKeyCallback is not null
         ? OnSetRowKeyCallback(item)
         : (SortableList != null ? item : null);
+
+    private string? GetColumnKey(ITableColumn column)
+    {
+        var key = column.GetFieldName();
+        return string.IsNullOrEmpty(key) || _duplicateColumnKeys.Contains(key) ? null : key;
+    }
 
     private RenderFragment RenderColumnList() => builder =>
     {
