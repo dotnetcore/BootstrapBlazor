@@ -421,6 +421,7 @@ public partial class Table<TItem>
         {
             if (IsMultipleSelect)
             {
+                RenderSelectionRows([val]);
                 if (SelectedRows.RemoveAll(row => Equals(val, row)) == 0)
                 {
                     SelectedRows.Add(val);
@@ -447,6 +448,7 @@ public partial class Table<TItem>
             return;
         }
 
+        RenderSelectionRows([.. SelectedRows, item]);
         SelectedRows.Clear();
         SelectedRows.Add(item);
         await OnSelectedRowsChanged();

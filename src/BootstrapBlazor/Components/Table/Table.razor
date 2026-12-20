@@ -56,7 +56,7 @@
                         {
                             OnBeforeRenderRow?.Invoke(item);
                             var key = GetKeyByITem(item);
-                            <RenderTemplate @key="key">
+                            <RenderTemplate @key="key" ShouldRenderCallback="@(() => ShouldRenderTableRow(item))">
                                 @if (RowTemplate != null)
                                 {
                                     var columns = GetVisibleColumns();
@@ -140,7 +140,7 @@
                     {
                         OnBeforeRenderRow?.Invoke(item);
                         var key = GetKeyByITem(item);
-                        <RenderTemplate @key="key">
+                        <RenderTemplate @key="key" ShouldRenderCallback="@(() => ShouldRenderTableRow(item))">
                             @if (RowTemplate != null)
                             {
                                 var columns = GetVisibleColumns();
@@ -148,7 +148,7 @@
                             }
                             else
                             {
-                                @RenderKeyedRow(item, key)
+                                @RenderDefaultRow(item)
                                 @if (ShowDetails())
                                 {
                                     <tr class="@GetDetailRowClassString(item)">
@@ -449,10 +449,13 @@
             }
         </thead>;
 
-    RenderFragment<TItem> RenderRow => item => RenderKeyedRow(item, GetKeyByITem(item));
+    RenderFragment<TItem> RenderRow => item =>
+        @<RenderTemplate @key="GetKeyByITem(item)">
+            @RenderDefaultRow(item)
+        </RenderTemplate>;
 
-    RenderFragment RenderKeyedRow(TItem item, object? key) =>
-        @<DynamicElement @key="key" TagName="tr"
+    RenderFragment RenderDefaultRow(TItem item) =>
+        @<DynamicElement TagName="tr"
                          class="@GetRowClassString(item)" style="@GetRowStyleString(item)"
                          TriggerContextMenu="@CanTriggerContextMenu" OnContextMenu="e => OnContextMenu(e, item)"
                          TriggerTouchStart="true" OnTouchStart="e => OnTouchStart(e, item)"
