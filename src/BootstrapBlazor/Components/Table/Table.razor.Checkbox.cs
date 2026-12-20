@@ -120,6 +120,8 @@ public partial class Table<TItem>
     /// </summary>
     protected async Task OnCheck(CheckboxState state, TItem val)
     {
+        RenderSelectionRows([val]);
+
         if (state == CheckboxState.Checked)
         {
             SelectedRows.Add(val);

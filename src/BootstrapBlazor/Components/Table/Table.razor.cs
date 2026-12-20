@@ -108,6 +108,31 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         .AddClass("table-draggable", AllowDragColumn)
         .Build();
 
+    private bool _renderSelectionRowsOnly;
+    private List<TItem> _selectionChangedRows = [];
+
+    private bool ShouldRenderTableRow(TItem item) => !_renderSelectionRowsOnly
+        || RowTemplate != null
+        || _selectionChangedRows.Any(row => Equals(row, item));
+
+    private void RenderSelectionRows(IEnumerable<TItem> items)
+    {
+        if (InCellMode || ShowEditForm || SelectedRowsChanged.HasDelegate)
+        {
+            ResetSelectionRowRendering();
+            return;
+        }
+
+        _selectionChangedRows = [.. items];
+        _renderSelectionRowsOnly = true;
+    }
+
+    private void ResetSelectionRowRendering()
+    {
+        _renderSelectionRowsOnly = false;
+        _selectionChangedRows.Clear();
+    }
+
     /// <summary>
     /// <para lang="zh">获得 wrapper 样式表集合</para>
     /// <para lang="en">Get wrapper CSS Class</para>
@@ -1091,6 +1116,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     protected override void OnParametersSet()
     {
         base.OnParametersSet();
+        ResetSelectionRowRendering();
 
         if (ScrollMode == ScrollMode.Virtual && IsTree)
         {
@@ -1224,6 +1250,8 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
             }
             return;
         }
+
+        ResetSelectionRowRendering();
 
         if (_invoke)
         {
@@ -1484,7 +1512,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         }
     }
 
-    private readonly HashSet<string> _duplicateColumnKeys = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _duplicateColumnKeys = [with(StringComparer.Ordinal)];
 
     private void ResetTableColumns()
     {
