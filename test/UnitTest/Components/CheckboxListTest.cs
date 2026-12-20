@@ -28,6 +28,41 @@ public class CheckboxListTest : BootstrapBlazorTestBase
     }
 
     [Fact]
+    public void Checkbox_AfterRender_UpdatesOnlyWhenIdOrStateChanges()
+    {
+        var module = Context.JSInterop.SetupModule("./_content/BootstrapBlazor/Components/Checkbox/Checkbox.razor.js");
+        var cut = Context.Render<Checkbox<string>>(builder =>
+        {
+            builder.Add(a => a.Id, "first");
+            builder.Add(a => a.State, CheckboxState.UnChecked);
+        });
+
+        AssertUpdate(1, "first", false, false);
+
+        cut.Render();
+        AssertUpdate(1, "first", false, false);
+
+        cut.Render(builder => builder.Add(a => a.State, CheckboxState.Indeterminate));
+        AssertUpdate(2, "first", true, false);
+
+        cut.Render(builder => builder.Add(a => a.State, CheckboxState.Checked));
+        AssertUpdate(3, "first", false, true);
+
+        cut.Render(builder => builder.Add(a => a.Id, "second"));
+        AssertUpdate(4, "second", false, true);
+
+        void AssertUpdate(int count, string id, bool indeterminate, bool isChecked)
+        {
+            var updates = module.Invocations.Where(i => i.Identifier == "update").ToArray();
+            Assert.Equal(count, updates.Length);
+            Assert.Collection(updates[^1].Arguments,
+                argument => Assert.Equal(id, argument),
+                argument => Assert.Equal(indeterminate, argument),
+                argument => Assert.Equal(isChecked, argument));
+        }
+    }
+
+    [Fact]
     public void ChildContent_Ok()
     {
         var cut = Context.Render<Checkbox<string>>(builder =>

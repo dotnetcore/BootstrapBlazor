@@ -335,9 +335,9 @@ internal class CacheManager : ICacheManager
     /// <param name="cultureName"><para lang="zh">cultureName 未空时使用 CultureInfo.CurrentUICulture.Name</para><para lang="en">cultureName 未空时使用 CultureInfo.CurrentUICulture.Name</para></param>
     /// <param name="forceLoad"><para lang="zh">默认 false 使用缓存值 设置 true 时内部强制重新加载</para><para lang="en">default is false 使用缓存value Sets true 时内部强制重新加载</para></param>
     public static IEnumerable<LocalizedString>? GetJsonStringByTypeName(JsonLocalizationOptions option, Assembly assembly, string typeName, string? cultureName = null, bool forceLoad = false)
-        => assembly.IsDynamic ? null : GetJsonStringFromAssembly(option, assembly, typeName, cultureName ?? CultureInfo.CurrentUICulture.Name, forceLoad)?.Values ?? [];
+        => assembly.IsDynamic ? null : GetJsonStringFromAssembly(option, assembly, typeName, cultureName ?? CultureInfo.CurrentUICulture.Name, forceLoad)?.Values ?? Enumerable.Empty<LocalizedString>();
 
-    private static IReadOnlyDictionary<string, LocalizedString>? GetJsonStringFromAssembly(JsonLocalizationOptions option, Assembly assembly, string typeName, string cultureName, bool forceLoad)
+    private static Dictionary<string, LocalizedString>? GetJsonStringFromAssembly(JsonLocalizationOptions option, Assembly assembly, string typeName, string cultureName, bool forceLoad)
     {
         if (assembly.IsDynamic || string.IsNullOrEmpty(cultureName))
         {
