@@ -4614,6 +4614,8 @@
     "SelectTreesEditTitle": "Edit",
     "SelectTreesIsPopoverIntro": "Set <code>IsPopover</code> to <b>true</b>, use popover render UI prevent The dropdown menu cannot be fully displayed because the parent container is set to <code>overflow: hidden</code>",
     "SelectTreesIsPopoverTitle": "IsPopover",
+    "SelectTreesLazyLoadIntro": "Without setting <code>Items</code>, tree nodes are loaded on first opening of the dropdown via the <code>OnLoadItemsAsync</code> callback, and the result is reused for this component instance",
+    "SelectTreesLazyLoadTitle": "Lazy load",
     "SelectTreesNormalIntro": "Selected node",
     "SelectTreesNormalTitle": "Common usage",
     "SelectTreesTitle": "SelectTree"
