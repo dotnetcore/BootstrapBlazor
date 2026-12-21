@@ -511,7 +511,7 @@ public partial class Table<TItem>
 
     private async Task QueryAsync(bool shouldRender, int? pageIndex = null, bool triggerByPagination = false, bool firstQuery = false, bool isAutoQuery = true)
     {
-        if (ScrollMode == ScrollMode.Virtual && _virtualizeElement != null)
+        if (ScrollMode == ScrollMode.Virtual && _virtualizeElement != null && DynamicContext is null)
         {
             await _virtualizeElement.RefreshDataAsync();
         }

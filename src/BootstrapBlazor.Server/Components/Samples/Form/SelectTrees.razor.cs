@@ -26,6 +26,12 @@ public partial class SelectTrees
 
     private List<TreeViewItem<TreeFoo>> PopoverItems { get; } = TreeFoo.GetTreeItems();
 
+    private async Task<List<TreeViewItem<TreeFoo>>> OnLoadItemsAsync()
+    {
+        await Task.Delay(500);
+        return TreeFoo.GetTreeItems();
+    }
+
     [NotNull]
     private string? Value { get; set; }
 
