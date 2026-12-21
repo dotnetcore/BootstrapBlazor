@@ -64,9 +64,15 @@ public partial class SelectTree<TValue> : IModelEqualityComparer<TValue>
     /// <para lang="en">Gets or sets Hierarchical Data Collection</para>
     /// </summary>
     [Parameter]
-    [NotNull]
-    [EditorRequired]
     public List<TreeViewItem<TValue>>? Items { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">未提供 <see cref="Items"/> 时，在首次打开下拉框时加载根节点。加载结果在当前组件实例中复用。</para>
+    /// <para lang="en">Loads root nodes on first opening if <see cref="Items"/> is not supplied. The result is reused for this component instance.</para>
+    /// <para><version>v11.2.5</version></para>
+    /// </summary>
+    [Parameter]
+    public Func<Task<List<TreeViewItem<TValue>>>>? OnLoadItemsAsync { get; set; }
 
     /// <summary>
     /// <para lang="zh">SelectedItemChanged 回调方法</para>
@@ -179,9 +185,13 @@ public partial class SelectTree<TValue> : IModelEqualityComparer<TValue>
     private string? InputId => $"{Id}_input";
 
     private TreeViewItem<TValue>? _selectedItem;
-    private List<TreeViewItem<TValue>>? _itemCache;
-    private List<TreeViewItem<TValue>>? _expandedItemsCache;
-    private TreeView<TValue> _tv = default!;
+    private List<TreeViewItem<TValue>>? _loadedItems;
+    private bool _loadingItems;
+    private TreeView<TValue>? _tv;
+
+    private List<TreeViewItem<TValue>>? TreeItems => Items ?? _loadedItems;
+
+    private string? SelectedItemText => _selectedItem?.Text ?? (Items == null && OnLoadItemsAsync != null ? CurrentValueAsString : null);
 
     private string? SelectTreeCustomClassString => CssBuilder.Default(CustomClassString)
         .AddClass("select-tree", IsPopover)
@@ -215,16 +225,12 @@ public partial class SelectTree<TValue> : IModelEqualityComparer<TValue>
     {
         await base.OnParametersSetAsync();
 
-        Items ??= [];
+        if (OnLoadItemsAsync == null)
+        {
+            Items ??= [];
+        }
 
-        if (Value == null)
-        {
-            await TriggerItemChanged(s => s.IsActive);
-        }
-        else
-        {
-            await TriggerItemChanged(s => Equals(s.Value, Value));
-        }
+        await SynchronizeSelectionAsync();
     }
 
     /// <summary>
@@ -246,13 +252,47 @@ public partial class SelectTree<TValue> : IModelEqualityComparer<TValue>
         {
             CurrentValueAsString = v;
 
-            _tv.SetActiveItem(Value);
+            _tv?.SetActiveItem(Value);
         }
     }
 
-    private async Task TriggerItemChanged(Func<TreeViewItem<TValue>, bool> predicate)
+    /// <summary>
+    /// <para lang="zh">首次打开下拉框时由 JavaScript 调用，按需加载根节点。</para>
+    /// <para lang="en">Called by JavaScript on first opening to load root nodes on demand.</para>
+    /// <para><version>v11.2.5</version></para>
+    /// </summary>
+    [JSInvokable]
+    public async Task LoadItemsAsync()
     {
-        var currentItem = GetExpandedItems().FirstOrDefault(predicate);
+        if (_loadingItems || TreeItems != null || OnLoadItemsAsync is not { } loadItems || IsDisabled)
+        {
+            return;
+        }
+
+        _loadingItems = true;
+        try
+        {
+            _loadedItems = await loadItems();
+            await SynchronizeSelectionAsync();
+            StateHasChanged();
+        }
+        finally
+        {
+            _loadingItems = false;
+        }
+    }
+
+    private async Task SynchronizeSelectionAsync()
+    {
+        if (TreeItems is not { } items)
+        {
+            return;
+        }
+
+        var expandedItems = items.GetAllItems();
+        var currentItem = Value == null
+            ? expandedItems.FirstOrDefault(s => s.IsActive)
+            : expandedItems.FirstOrDefault(s => Equals(s.Value, Value));
         if (currentItem != null)
         {
             currentItem.IsActive = true;
@@ -262,16 +302,6 @@ public partial class SelectTree<TValue> : IModelEqualityComparer<TValue>
                 await ItemChanged(currentItem);
             }
         }
-    }
-
-    private List<TreeViewItem<TValue>> GetExpandedItems()
-    {
-        if (_itemCache != Items)
-        {
-            _itemCache = Items;
-            _expandedItemsCache = [.. TreeViewExtensions.GetAllItems(_itemCache)];
-        }
-        return _expandedItemsCache!;
     }
 
     private async Task OnItemClick(TreeViewItem<TValue> item)
