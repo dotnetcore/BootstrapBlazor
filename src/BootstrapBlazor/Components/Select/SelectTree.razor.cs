@@ -193,6 +193,8 @@ public partial class SelectTree<TValue> : IModelEqualityComparer<TValue>
 
     private string? SelectedItemText => _selectedItem?.Text ?? (Items == null && OnLoadItemsAsync != null ? CurrentValueAsString : null);
 
+    private string? DropdownMenuStateString => TreeItems == null ? "true" : null;
+
     private string? SelectTreeCustomClassString => CssBuilder.Default(CustomClassString)
         .AddClass("select-tree", IsPopover)
         .Build();

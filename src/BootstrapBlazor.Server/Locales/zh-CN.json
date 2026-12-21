@@ -4540,6 +4540,8 @@
     "SelectsIsEditableDesc": "开启可编辑功能后，输入值如果候选项中没有时，可以通过 <code>TextConvertToValueCallback</code> 回调方法返回新值，可以通过 <code>OnInputChangedCallback</code> 回调对 <code>Items</code> 数据源进行更新，防止页面刷新后输入值丢失",
     "SelectsIsEditableIntro": "通过设置 <code>IsEditable=\"true\"</code> 使组件可录入",
     "SelectsIsEditableTitle": "可编辑",
+    "SelectsLazyLoadIntro": "设置 <code>IsLazyLoadItems=\"true\"</code> 后，仅在首次打开下拉框时才渲染选项，虚拟滚动模式不受此设置影响",
+    "SelectsLazyLoadTitle": "懒加载",
     "SelectsNormalDescription": "本例中，第一个下拉框没有进行 <code>Value</code> 双向绑定，所以选择不同选项时仅自己变化，其余下拉框共用同一数据源 <code>Items</code> 并且双向绑定 <code>Value</code> 值，选择不同选项时一同变化",
     "SelectsNormalIntro": "提供各种颜色的下拉选择框",
     "SelectsNormalTitle": "Select 下拉选择框",

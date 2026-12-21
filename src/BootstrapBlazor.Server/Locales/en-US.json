@@ -4540,6 +4540,8 @@
     "SelectsIsEditableDesc": "After the editable function is enabled, if the input value is not in the candidate items, the new value can be returned through the <code>TextConvertToValueCallback</code> callback method, and the <code>Items</code> data source can be updated through the <code>OnInputChangedCallback</code> callback to prevent the input value from being lost after the page is refreshed.",
     "SelectsIsEditableIntro": "By setting <code>IsEditable=\"true\"</code> to make the component editable",
     "SelectsIsEditableTitle": "Editable",
+    "SelectsLazyLoadIntro": "Set <code>IsLazyLoadItems=\"true\"</code> to render options only on first opening of the dropdown. Virtual scrolling mode is not affected by this setting",
+    "SelectsLazyLoadTitle": "Lazy load",
     "SelectsNormalDescription": "In this example, the first drop-down box does not have a <code>Value</code> bidirectional binding, so you only change when you select different options, and the remaining drop-down boxes share the same data source <code>Items</code> and bind <code>Value</code> values in both directions, changing together when you select different options",
     "SelectsNormalIntro": "Drop-down selection boxes are available in a variety of colors",
     "SelectsNormalTitle": "Select drop-down selection box",
