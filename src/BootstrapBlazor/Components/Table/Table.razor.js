@@ -831,8 +831,8 @@ const setCopyColumn = table => {
 
         let content = ''
         rows.forEach(row => {
-            if (!row.classList.contains('is-detail')) {
-                const td = row.childNodes[index]
+            const td = row.cells[index]
+            if (td && !row.classList.contains('is-detail')) {
                 const v = copyCellValue(td)
                 if (v !== null) {
                     content += `${v}\n`
