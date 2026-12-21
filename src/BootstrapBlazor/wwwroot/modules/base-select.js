@@ -28,6 +28,10 @@ const initKeydownHandler = select => {
     const { confirmMethodCallback } = options;
     const keydown = e => {
         const menu = popover.toggleMenu;
+        if (menu.getAttribute('aria-busy') === 'true') {
+            return;
+        }
+
         const key = e.key;
         if (key === "Enter") {
             if (popover.isPopover) {
@@ -87,12 +91,16 @@ const initSearchHandler = select => {
 }
 
 const initShownHandler = select => {
-    const { el, search, popover } = select;
-    const shown = () => {
+    const { el, search, popover, invoke, options } = select;
+    const shown = async () => {
         if (search) {
             search.focus();
         }
-        const active = popover.toggleMenu.querySelector('.dropdown-item.active');
+        const menu = popover.toggleMenu;
+        if (options.loadMenuItems && menu.getAttribute('aria-busy') === 'true') {
+            await invoke.invokeMethodAsync(options.loadMenuItems);
+        }
+        const active = menu.querySelector('.dropdown-item.active');
         if (active) {
             scrollIntoView(el, active);
         }
