@@ -158,6 +158,14 @@ public partial class Select<TValue> : ISelect, ILookup
     public bool IsAutoClearSearchTextWhenCollapsed { get; set; }
 
     /// <summary>
+    /// <para lang="zh">是否在首次打开下拉框时才渲染选项，默认 false。虚拟滚动模式不受此设置影响。</para>
+    /// <para lang="en">Whether to render options on first opening, default false. Does not affect virtual scrolling.</para>
+    /// <para><version>v11.2.5</version></para>
+    /// </summary>
+    [Parameter]
+    public bool IsLazyLoadItems { get; set; }
+
+    /// <summary>
     /// <para lang="zh">获得/设置 下拉框关闭时的回调方法</para>
     /// <para lang="en">Gets or sets the dropdown collapsed callback method</para>
     /// </summary>
@@ -197,6 +205,12 @@ public partial class Select<TValue> : ISelect, ILookup
     private string? InputId => $"{Id}_input";
 
     private bool _init = true;
+
+    private bool _menuItemsLoaded;
+
+    private bool ShouldRenderMenuItems => !IsLazyLoadItems || IsVirtualize || _menuItemsLoaded;
+
+    private string? DropdownMenuStateString => ShouldRenderMenuItems ? null : "true";
 
     private ItemsProviderResult<SelectedItem> _result;
 
@@ -321,8 +335,24 @@ public partial class Select<TValue> : ISelect, ILookup
     {
         ConfirmMethodCallback = nameof(ConfirmSelectedItem),
         SearchMethodCallback = nameof(TriggerOnSearch),
-        TriggerCollapsed = (OnCollapsed != null || IsAutoClearSearchTextWhenCollapsed) ? nameof(TriggerCollapsed) : null
+        TriggerCollapsed = (OnCollapsed != null || IsAutoClearSearchTextWhenCollapsed) ? nameof(TriggerCollapsed) : null,
+        LoadMenuItems = nameof(LoadMenuItems)
     });
+
+    /// <summary>
+    /// <para lang="zh">首次打开下拉框时由 JavaScript 调用，渲染选项。</para>
+    /// <para lang="en">Called by JavaScript on first opening to render the options.</para>
+    /// <para><version>v11.2.5</version></para>
+    /// </summary>
+    [JSInvokable]
+    public void LoadMenuItems()
+    {
+        if (!ShouldRenderMenuItems)
+        {
+            _menuItemsLoaded = true;
+            StateHasChanged();
+        }
+    }
 
     /// <summary>
     /// <para lang="zh">Trigger <see cref="OnCollapsed"/> event 回调方法. called by JavaScript</para>
@@ -366,7 +396,7 @@ public partial class Select<TValue> : ISelect, ILookup
     [JSInvokable]
     public async Task ConfirmSelectedItem(int index)
     {
-        if (index < Rows.Count)
+        if (ShouldRenderMenuItems && index >= 0 && index < Rows.Count)
         {
             await OnClickItem(Rows[index]);
             StateHasChanged();

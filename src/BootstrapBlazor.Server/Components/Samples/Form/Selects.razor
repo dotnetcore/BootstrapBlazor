@@ -41,6 +41,16 @@
     <ConsoleLogger @ref="Logger" />
 </DemoBlock>
 
+<DemoBlock Title="@Localizer["SelectsLazyLoadTitle"]"
+           Introduction="@Localizer["SelectsLazyLoadIntro"]"
+           Name="IsLazyLoadItems">
+    <div class="row">
+        <div class="col-12 col-sm-6">
+            <Select TValue="string" Items="LazyItems" IsLazyLoadItems="true" />
+        </div>
+    </div>
+</DemoBlock>
+
 <DemoBlock Title="@Localizer["SelectsDisableTitle"]"
            Introduction="@Localizer["SelectsDisableIntro"]"
            Name="Disable">

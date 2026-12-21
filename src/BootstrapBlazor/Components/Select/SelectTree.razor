@@ -19,7 +19,7 @@
         }
         <span class="@AppendClassName"><i class="@DropdownIcon"></i></span>
     </div>
-    <div class="dropdown-menu" aria-busy="@(TreeItems == null ? "true" : null)">
+    <div class="dropdown-menu" aria-busy="@DropdownMenuStateString">
         @if (TreeItems is { } items)
         {
             <TreeView TItem="TValue" Items="@items" ShowIcon="ShowIcon" @ref="_tv"
