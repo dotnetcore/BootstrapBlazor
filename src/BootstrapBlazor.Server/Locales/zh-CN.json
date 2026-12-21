@@ -4614,6 +4614,8 @@
     "SelectTreesEditTitle": "可输入",
     "SelectTreesIsPopoverIntro": "通过设置 <code>IsPopover</code> 参数，组件使用 <code>popover</code> 渲染 <code>UI</code> 防止由于父容器设置 <code>overflow: hidden;</code> 使弹窗无法显示问题",
     "SelectTreesIsPopoverTitle": "悬浮弹窗",
+    "SelectTreesLazyLoadIntro": "不设置 <code>Items</code> 时，首次打开下拉框才通过 <code>OnLoadItemsAsync</code> 回调加载树节点，数据在当前组件实例中复用",
+    "SelectTreesLazyLoadTitle": "懒加载",
     "SelectTreesNormalIntro": "选中节点",
     "SelectTreesNormalTitle": "普通用法",
     "SelectTreesTitle": "树状选择器 SelectTree"
