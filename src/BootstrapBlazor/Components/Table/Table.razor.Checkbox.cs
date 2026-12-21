@@ -215,7 +215,7 @@ public partial class Table<TItem>
         }
 
         // 如果全部列都不可见了，则至少显示第一列
-        if (_tableColumnStates.All(i => i.Visible == false))
+        if (_tableColumnStates.All(static i => i.Visible == false))
         {
             _tableColumnStates.First().Visible = true;
         }

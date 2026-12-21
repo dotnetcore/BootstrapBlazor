@@ -1213,7 +1213,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
                 SortOrder = col.DefaultSortOrder;
             }
 
-            if (ScrollMode == ScrollMode.None)
+            if (ScrollMode == ScrollMode.None || DynamicContext != null)
             {
                 // 调用查询方法渲染 UI
                 await QueryAsync(true, 1, false, true, IsAutoQueryFirstRender);
