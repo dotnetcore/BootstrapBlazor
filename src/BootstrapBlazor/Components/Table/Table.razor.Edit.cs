@@ -383,6 +383,14 @@ public partial class Table<TItem>
     [Parameter]
     public bool IsAutoInitializeModelProperty { get; set; }
 
+    private TItem? _columnModel;
+
+    private TItem CreateColumnModel()
+    {
+        _columnModel ??= CreateTItem();
+        return _columnModel;
+    }
+
     private TItem CreateTItem() => CreateItemCallback?.Invoke() ?? CreateInstance();
 
     private readonly string ErrorMessage = $"{typeof(TItem)} create instance failed. Please provide {nameof(CreateItemCallback)} create the {typeof(TItem)} instance. {typeof(TItem)} 自动创建实例失败，请通过 {nameof(CreateItemCallback)} 回调方法手动创建实例";
