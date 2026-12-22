@@ -391,7 +391,17 @@ public partial class Table<TItem>
         return _columnModel;
     }
 
-    private TItem CreateTItem() => CreateItemCallback?.Invoke() ?? CreateInstance();
+    private TItem CreateTItem()
+    {
+        if (CreateItemCallback != null)
+        {
+            // 每次都要清空，防止 CreateItemCallback 返回不一致
+            _columnModel = null;
+            return CreateItemCallback();
+        }
+
+        return CreateInstance();
+    }
 
     private readonly string ErrorMessage = $"{typeof(TItem)} create instance failed. Please provide {nameof(CreateItemCallback)} create the {typeof(TItem)} instance. {typeof(TItem)} 自动创建实例失败，请通过 {nameof(CreateItemCallback)} 回调方法手动创建实例";
 
