@@ -1117,11 +1117,6 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     {
         base.OnParametersSet();
 
-        if (typeof(TItem).IsInterface)
-        {
-            throw new InvalidOperationException($"{nameof(Table<>)} does not support interface type arguments. 表格不支持接口类型参数");
-        }
-
         ResetSelectionRowRendering();
 
         if (ScrollMode == ScrollMode.Virtual && IsTree)
