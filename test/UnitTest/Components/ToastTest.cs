@@ -140,6 +140,47 @@ public class ToastTest : BootstrapBlazorTestBase
     }
 
     [Fact]
+    public void Content_DefaultRendersAsText()
+    {
+        var cut = Context.Render<Toast>(pb => pb.Add(a => a.Options, new ToastOption()
+        {
+            Content = "<b>Toast</b>"
+        }));
+
+        var body = cut.Find(".toast-body");
+        Assert.Equal("<b>Toast</b>", body.TextContent);
+        Assert.Null(body.QuerySelector("b"));
+    }
+
+    [Fact]
+    public void Content_IsHtmlRendersHtml()
+    {
+        var cut = Context.Render<Toast>(pb => pb.Add(a => a.Options, new ToastOption()
+        {
+            Content = "<b>Toast</b>",
+            IsHtml = true
+        }));
+
+        var body = cut.Find(".toast-body");
+        Assert.Equal("Toast", body.QuerySelector("b")?.TextContent);
+    }
+
+    [Fact]
+    public void Content_ChildContentTakesPrecedenceWhenIsHtml()
+    {
+        var cut = Context.Render<Toast>(pb => pb.Add(a => a.Options, new ToastOption()
+        {
+            Content = "<b>Toast</b>",
+            IsHtml = true,
+            ChildContent = builder => builder.AddContent(0, "Child content")
+        }));
+
+        var body = cut.Find(".toast-body");
+        Assert.Equal("Child content", body.TextContent);
+        Assert.Null(body.QuerySelector("b"));
+    }
+
+    [Fact]
     public async Task Close_Ok()
     {
         var cut = Context.Render<Toast>(pb =>

@@ -383,6 +383,27 @@ public partial class Table<TItem>
     [Parameter]
     public bool IsAutoInitializeModelProperty { get; set; }
 
+    private TItem? _columnModel;
+    private Func<TItem>? _columnModelCallback;
+    private bool _columnModelIsAutoInitialized;
+
+    private TItem CreateColumnModel()
+    {
+        if (!Equals(_columnModelCallback, CreateItemCallback))
+        {
+            _columnModelCallback = CreateItemCallback;
+            _columnModel = null;
+        }
+
+        if (CreateItemCallback is null && _columnModelIsAutoInitialized != IsAutoInitializeModelProperty)
+        {
+            _columnModelIsAutoInitialized = IsAutoInitializeModelProperty;
+            _columnModel = null;
+        }
+
+        return _columnModel ??= CreateTItem();
+    }
+
     private TItem CreateTItem() => CreateItemCallback?.Invoke() ?? CreateInstance();
 
     private readonly string ErrorMessage = $"{typeof(TItem)} create instance failed. Please provide {nameof(CreateItemCallback)} create the {typeof(TItem)} instance. {typeof(TItem)} 自动创建实例失败，请通过 {nameof(CreateItemCallback)} 回调方法手动创建实例";
@@ -419,27 +440,39 @@ public partial class Table<TItem>
     {
         if (ClickToSelect)
         {
-            // 多选模式清空
-            if (!IsMultipleSelect)
+            if (IsMultipleSelect)
             {
-                SelectedRows.Clear();
-            }
-
-            if (SelectedRows.Any(row => Equals(val, row)))
-            {
-                SelectedRows.RemoveAll(row => Equals(val, row));
+                RenderSelectionRows([val]);
+                if (SelectedRows.RemoveAll(row => Equals(val, row)) == 0)
+                {
+                    SelectedRows.Add(val);
+                }
+                await OnSelectedRowsChanged();
             }
             else
             {
-                SelectedRows.Add(val);
+                await SelectSingleRowAsync(val);
             }
-            await OnSelectedRowsChanged();
         }
 
         if (OnClickRowCallback != null)
         {
             await OnClickRowCallback(val);
         }
+    }
+
+    private async Task SelectSingleRowAsync(TItem item)
+    {
+        if (SelectedRows.Count == 1 && Equals(item, SelectedRows[0]))
+        {
+            SelectedRows[0] = item;
+            return;
+        }
+
+        RenderSelectionRows([.. SelectedRows, item]);
+        SelectedRows.Clear();
+        SelectedRows.Add(item);
+        await OnSelectedRowsChanged();
     }
 
     private async Task OnSelectedRowsChanged()
@@ -499,7 +532,7 @@ public partial class Table<TItem>
 
     private async Task QueryAsync(bool shouldRender, int? pageIndex = null, bool triggerByPagination = false, bool firstQuery = false, bool isAutoQuery = true)
     {
-        if (ScrollMode == ScrollMode.Virtual && _virtualizeElement != null)
+        if (ScrollMode == ScrollMode.Virtual && _virtualizeElement != null && DynamicContext is null)
         {
             await _virtualizeElement.RefreshDataAsync();
         }
@@ -762,11 +795,7 @@ public partial class Table<TItem>
 
     private async Task ClickEditButton(TItem item)
     {
-        SelectedRows.Clear();
-        SelectedRows.Add(item);
-        await OnSelectedRowsChanged();
-
-        // 更新行选中状态
+        await SelectSingleRowAsync(item);
         await EditAsync();
     }
 

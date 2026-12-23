@@ -62,6 +62,42 @@ public class UtilityTest : BootstrapBlazorTestBase
     }
 
     [Fact]
+    public void GetPropertyValue_DynamicType()
+    {
+        var type = DynamicObjectHelper.CreateDynamicType("GetPropertyValueTest");
+        var first = Activator.CreateInstance(type)!;
+        var second = Activator.CreateInstance(type)!;
+        var name = type.GetProperty("Name")!;
+        name.SetValue(first, "First");
+
+        Assert.Equal("First", Utility.GetPropertyValue(first, "Name"));
+        Assert.Null(Utility.GetPropertyValue(second, "Name"));
+        name.SetValue(second, "Second");
+        Assert.Equal("Second", Utility.GetPropertyValue(second, "Name"));
+        Assert.Equal("First", Utility.GetPropertyValue<object, string>(first, "Name"));
+        Assert.Equal(((DynamicObject)first).DynamicObjectPrimaryKey, Utility.GetPropertyValue(first, nameof(DynamicObject.DynamicObjectPrimaryKey)));
+        Assert.Null(Utility.GetPropertyValue(first, "name"));
+        Assert.Null(Utility.GetPropertyValue(first, "Missing"));
+        Assert.Null(Utility.GetPropertyValue(first, null!));
+
+        var otherType = DynamicObjectHelper.CreateDynamicType("GetPropertyValueTest");
+        var other = Activator.CreateInstance(otherType)!;
+        otherType.GetProperty("Name")!.SetValue(other, "Other");
+        Assert.Equal("Other", Utility.GetPropertyValue(other, "Name"));
+    }
+
+    [Fact]
+    public void GetPropertyValue_DynamicColumns()
+    {
+        var model = new DynamicColumnsObject();
+        model.SetValue("Name", "Value");
+
+        Assert.Equal("Value", Utility.GetPropertyValue<DynamicColumnsObject, string>(model, "Name"));
+        Assert.Equal("Value", Utility.GetPropertyValue(model, "Name"));
+        Assert.Null(Utility.GetPropertyValue<DynamicColumnsObject, object?>(model, "Missing"));
+    }
+
+    [Fact]
     public void GetRange_Ok()
     {
         var attribute = Utility.GetRange<SliderTest.SliderModel>("Value");
@@ -408,6 +444,43 @@ public class UtilityTest : BootstrapBlazorTestBase
         test2 = items.FirstOrDefault(i => i.Name == "Test-Key");
         Assert.NotNull(test2);
         Assert.Equal("", test2.Value);
+    }
+
+    [Fact]
+    public void GetJsonStringByTypeName_CacheAndForceLoad()
+    {
+        var option = new JsonLocalizationOptions { UseKeyWhenValueIsNull = true };
+        var assembly = GetType().Assembly;
+        const string typeName = "UnitTest.Utils.UtilityTest";
+
+        var original = Utility.GetJsonStringByTypeName(option, assembly, typeName, "en-US", true)
+            .Single(i => i.Name == "Test-Null");
+        Assert.Equal("Test-Null", original.Value);
+
+        option.UseKeyWhenValueIsNull = false;
+        var cached = Utility.GetJsonStringByTypeName(option, assembly, typeName.ToUpperInvariant(), "en-US")
+            .Single(i => i.Name == "Test-Null");
+        Assert.Same(original, cached);
+        Assert.Empty(Utility.GetJsonStringByTypeName(option, assembly, "Missing.Type", "en-US"));
+
+        var refreshed = Utility.GetJsonStringByTypeName(option, assembly, typeName, "en-US", true)
+            .Single(i => i.Name == "Test-Null");
+        Assert.Equal("", refreshed.Value);
+        Assert.NotSame(original, refreshed);
+    }
+
+    [Fact]
+    public void GetJsonStringByTypeName_DynamicAssembly()
+    {
+        var dynamicType = DynamicObjectHelper.CreateDynamicType("GetJsonStringFromAssemblyTest");
+        var factory = Context.Services.GetRequiredService<IStringLocalizerFactory>();
+        var option = Context.Services.GetRequiredService<IOptions<JsonLocalizationOptions>>().Value;
+        option.DisableGetLocalizerFromService = true;
+        option.DisableGetLocalizerFromResourceManager = true;
+
+        var localized = factory.Create(dynamicType)["Missing"];
+        Assert.True(localized.ResourceNotFound);
+        Assert.Equal("Missing", localized.Value);
     }
 
     private class MockDynamicObject : IDynamicObject

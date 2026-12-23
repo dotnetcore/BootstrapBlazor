@@ -15,26 +15,40 @@ public sealed partial class Selects
 
     private Foo Model { get; set; } = new Foo();
 
-    private IEnumerable<SelectedItem> Items { get; set; } = new[]
-    {
+    private IEnumerable<SelectedItem> Items { get; set; } =
+    [
         new SelectedItem ("Beijing", "北京"),
         new SelectedItem ("Shanghai", "上海") { Active = true },
-    };
+    ];
 
-    private IEnumerable<SelectedItem> ClearableItems { get; set; } = new[]
-    {
+    private IEnumerable<SelectedItem> LazyItems { get; set; } =
+    [
+        new SelectedItem ("Beijing", "北京"),
+        new SelectedItem ("Shanghai", "上海") { Active = true },
+        new SelectedItem ("Guangzhou", "广州"),
+        new SelectedItem ("Shenzhen", "深圳"),
+        new SelectedItem ("Hangzhou", "杭州"),
+        new SelectedItem ("Nanjing", "南京"),
+        new SelectedItem ("Chengdu", "成都"),
+        new SelectedItem ("Wuhan", "武汉"),
+        new SelectedItem ("Xi'an", "西安"),
+        new SelectedItem ("Chongqing", "重庆"),
+    ];
+
+    private IEnumerable<SelectedItem> ClearableItems { get; set; } =
+    [
         new SelectedItem ("", "未选择"),
         new SelectedItem ("Beijing", "北京"),
         new SelectedItem ("Shanghai", "上海")
-    };
+    ];
 
-    private IEnumerable<SelectedItem> VirtualItems => Foos.Select(i => new SelectedItem(i.Id.ToString(), i.Name!)).ToList();
+    private IEnumerable<SelectedItem> VirtualItems => [.. Foos.Select(static i => new SelectedItem(i.Id.ToString(), i.Name!))];
 
     private int? _virtualItem1 = 2;
-    private string? VirtualItemText1 => Foos.FirstOrDefault(i => i.Id == 2)?.Name;
+    private string? VirtualItemText1 => Foos.FirstOrDefault(static i => i.Id == 2)?.Name;
 
     private int? _virtualItem2 = 3;
-    private string? VirtualItemText2 => Foos.FirstOrDefault(i => i.Id == 3)?.Name;
+    private string? VirtualItemText2 => Foos.FirstOrDefault(static i => i.Id == 3)?.Name;
 
     [NotNull]
     private List<Foo>? Foos { get; set; }
@@ -62,7 +76,7 @@ public sealed partial class Selects
     protected override void OnInitialized()
     {
         TimeZoneInfo.ClearCachedData();
-        TimeZoneItems = TimeZoneInfo.GetSystemTimeZones().Select(i => new SelectedItem(i.Id, i.DisplayName));
+        TimeZoneItems = TimeZoneInfo.GetSystemTimeZones().Select(static i => new SelectedItem(i.Id, i.DisplayName));
         TimeZoneId = TimeZoneInfo.Local.Id;
         TimeZoneValue = TimeZoneInfo.Local.BaseUtcOffset;
         Foos = Foo.GenerateFoo(FooLocalizer);
@@ -90,12 +104,12 @@ public sealed partial class Selects
         return Task.CompletedTask;
     }
 
-    private readonly IEnumerable<SelectedItem> Items4 = new SelectedItem[]
-    {
+    private readonly IEnumerable<SelectedItem> Items4 =
+    [
         new("Beijing", "北京") { IsDisabled = true},
         new("Shanghai", "上海") { Active = true },
         new("Guangzhou", "广州")
-    };
+    ];
 
     private Foo BindingModel { get; set; } = new Foo();
 
@@ -116,13 +130,13 @@ public sealed partial class Selects
 
     private string ItemString => Item == null ? "" : $"{Item.Text} ({Item.Value})";
 
-    private readonly IEnumerable<SelectedItem> Items3 = new SelectedItem[]
-    {
+    private readonly IEnumerable<SelectedItem> Items3 =
+    [
         new("", "请选择 ..."),
         new("Beijing", "北京") { Active = true },
         new("Shanghai", "上海"),
         new("Hangzhou", "杭州")
-    };
+    ];
 
     private IEnumerable<SelectedItem>? Items2 { get; set; }
 
@@ -138,19 +152,19 @@ public sealed partial class Selects
         await Task.Delay(10);
         if (item.Value == "Beijing")
         {
-            Items2 = new SelectedItem[]
-            {
+            Items2 =
+            [
                 new("1","朝阳区") { Active = true},
                 new("2","海淀区"),
-            };
+            ];
         }
         else if (item.Value == "Shanghai")
         {
-            Items2 = new SelectedItem[]
-            {
+            Items2 =
+            [
                 new("1","静安区"),
                 new("2","黄浦区") { Active = true } ,
-            };
+            ];
         }
         else
         {
@@ -161,23 +175,23 @@ public sealed partial class Selects
 
     private Foo ValidateModel { get; set; } = new Foo() { Name = "" };
 
-    private readonly IEnumerable<SelectedItem> GroupItems = new SelectedItem[]
-    {
+    private readonly IEnumerable<SelectedItem> GroupItems =
+    [
         new("Jilin", "吉林") { GroupName = "东北"},
         new("Liaoning", "辽宁") {GroupName = "东北", Active = true },
         new("Beijing", "北京") { GroupName = "华中"},
         new("Shijiazhuang", "石家庄") { GroupName = "华中"},
         new("Shanghai", "上海") {GroupName = "华东", Active = true },
         new("Ningbo", "宁波") {GroupName = "华东", Active = true }
-    };
+    ];
 
     private Guid CurrentGuid { get; set; }
 
-    private readonly IEnumerable<SelectedItem> GuidItems = new SelectedItem[]
-    {
+    private readonly IEnumerable<SelectedItem> GuidItems =
+    [
         new(Guid.NewGuid().ToString(), "Guid1"),
         new(Guid.NewGuid().ToString(), "Guid2")
-    };
+    ];
 
     private Foo LabelModel { get; set; } = new Foo();
 
@@ -205,12 +219,12 @@ public sealed partial class Selects
         return NullableSelectedIntItem.HasValue ? NullableSelectedIntItem.Value.ToString() : "null";
     }
 
-    private IEnumerable<SelectedItem> NullableIntItems { get; set; } = new SelectedItem[]
-    {
+    private IEnumerable<SelectedItem> NullableIntItems { get; set; } =
+    [
         new() { Text = "Item 1", Value = "" },
         new() { Text = "Item 2", Value = "2" },
         new() { Text = "Item 3", Value = "3" }
-    };
+    ];
 
     private bool? SelectedBoolItem { get; set; }
 
@@ -219,12 +233,12 @@ public sealed partial class Selects
         return SelectedBoolItem.HasValue ? SelectedBoolItem.Value.ToString() : "null";
     }
 
-    private IEnumerable<SelectedItem> NullableBoolItems { get; set; } = new SelectedItem[]
-    {
+    private IEnumerable<SelectedItem> NullableBoolItems { get; set; } =
+    [
         new() { Text = "空值", Value = "" },
         new() { Text = "True 值", Value = "True" },
         new() { Text = "False 值", Value = "False" }
-    };
+    ];
 
     private readonly SelectedItem[] StringItems =
     [
@@ -246,11 +260,6 @@ public sealed partial class Selects
         new("123", "123"),
         new("1234", "1234")
     ];
-
-    private static Task<bool> OnBeforeSelectedItemChange(SelectedItem item)
-    {
-        return Task.FromResult(true);
-    }
 
     [NotNull]
     private IEnumerable<SelectedItem>? TimeZoneItems { get; set; }

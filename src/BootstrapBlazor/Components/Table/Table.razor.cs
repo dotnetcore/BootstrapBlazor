@@ -108,6 +108,31 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         .AddClass("table-draggable", AllowDragColumn)
         .Build();
 
+    private bool _renderSelectionRowsOnly;
+    private List<TItem> _selectionChangedRows = [];
+
+    private bool ShouldRenderTableRow(TItem item) => !_renderSelectionRowsOnly
+        || RowTemplate != null
+        || _selectionChangedRows.Any(row => Equals(row, item));
+
+    private void RenderSelectionRows(IEnumerable<TItem> items)
+    {
+        if (InCellMode || ShowEditForm || SelectedRowsChanged.HasDelegate)
+        {
+            ResetSelectionRowRendering();
+            return;
+        }
+
+        _selectionChangedRows = [.. items];
+        _renderSelectionRowsOnly = true;
+    }
+
+    private void ResetSelectionRowRendering()
+    {
+        _renderSelectionRowsOnly = false;
+        _selectionChangedRows.Clear();
+    }
+
     /// <summary>
     /// <para lang="zh">获得 wrapper 样式表集合</para>
     /// <para lang="en">Get wrapper CSS Class</para>
@@ -487,6 +512,14 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     /// </summary>
     [Parameter]
     public Func<TItem, bool, Task>? OnToggleDetailRowCallback { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 行的渲染键回调。默认仅在 SortableList 中使用行数据对象；键应稳定且在同级行中唯一，返回 null 时不设置键。</para>
+    /// <para lang="en">Gets or sets the row render key callback. By default, the row data object is used only inside a SortableList. Keys should be stable and unique among sibling rows; a null result leaves the row unkeyed.</para>
+    /// <para><version>v11.2.3</version></para>
+    /// </summary>
+    [Parameter]
+    public Func<TItem, object?>? OnSetRowKeyCallback { get; set; }
 
     /// <summary>
     /// <para lang="zh">获得/设置 工具栏下拉框按钮是否 IsPopover 默认 false</para>
@@ -1084,6 +1117,8 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     {
         base.OnParametersSet();
 
+        ResetSelectionRowRendering();
+
         if (ScrollMode == ScrollMode.Virtual && IsTree)
         {
             throw new InvalidOperationException($"{GetType()} does not support virtual scrolling in tree mode. ${GetType()} 目前不支持虚拟滚动模式下设置 IsTree=\"true\"");
@@ -1205,7 +1240,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
                 SortOrder = col.DefaultSortOrder;
             }
 
-            if (ScrollMode == ScrollMode.None)
+            if (ScrollMode == ScrollMode.None || DynamicContext != null)
             {
                 // 调用查询方法渲染 UI
                 await QueryAsync(true, 1, false, true, IsAutoQueryFirstRender);
@@ -1216,6 +1251,8 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
             }
             return;
         }
+
+        ResetSelectionRowRendering();
 
         if (_invoke)
         {
@@ -1476,6 +1513,8 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         }
     }
 
+    private readonly HashSet<string> _duplicateColumnKeys = [with(StringComparer.Ordinal)];
+
     private void ResetTableColumns()
     {
         var visibleColumnNames = _visibleColumnsCache.Select(static col => col.GetFieldName()).ToArray();
@@ -1573,6 +1612,17 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
                     // 增加到可见列缓存集合
                     _visibleColumnsCache.Add(col);
                 }
+            }
+        }
+
+        _duplicateColumnKeys.Clear();
+        var columnKeys = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var col in _visibleColumnsCache)
+        {
+            var key = col.GetFieldName();
+            if (!columnKeys.Add(key))
+            {
+                _duplicateColumnKeys.Add(key);
             }
         }
 
@@ -1797,7 +1847,8 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
                 IsFirstColOfTree = isTreeCol
             };
 
-            builder.AddContent(0, RenderContentCell(context));
+            // Invoke directly so all cell keys share the same region.
+            RenderContentCell(context)(builder);
         }
     };
 
@@ -2344,6 +2395,16 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
             builder.AddContent(2, RenderRowExtendButtons(item));
         }
     };
+
+    private object? GetKeyByITem(TItem item) => OnSetRowKeyCallback is not null
+        ? OnSetRowKeyCallback(item)
+        : (SortableList != null ? item : null);
+
+    private string? GetColumnKey(ITableColumn column)
+    {
+        var key = column.GetFieldName();
+        return string.IsNullOrEmpty(key) || _duplicateColumnKeys.Contains(key) ? null : key;
+    }
 
     private RenderFragment RenderColumnList() => builder =>
     {

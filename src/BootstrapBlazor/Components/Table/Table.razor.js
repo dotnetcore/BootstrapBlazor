@@ -126,24 +126,7 @@ export async function fitAllColumnWidth(id) {
         return;
     }
 
-    let resized = false;
-    for (const col of getResizableColumns(table)) {
-        if (await autoFitColumnWidth(table, col, false)) {
-            resized = true;
-        }
-    }
-
-    if (resized) {
-        const state = getColumnStateObject(table);
-        saveColumnStateToLocalstorage(table, state);
-
-        // use wildcard to notify all columns have been resized
-        await table.invoke.invokeMethodAsync(
-            table.options.resizeColumnCallback,
-            "*",
-            state
-        );
-    }
+    await autoFitColumnWidths(table, getResizableColumns(table), "*");
 }
 
 export async function switchCardView(id) {
@@ -178,14 +161,14 @@ const destroyTable = table => {
         }
 
         if (table.options.enableKeyboardNavigationCell === true && table.isExcel) {
-            EventHandler.off(table.element, 'keydown')
+            EventHandler.off(table.el, 'keydown')
         }
 
         disposeColumnDrag(table.columns)
         disposeDragColumns(table.dragColumns)
 
-        if (table.element) {
-            EventHandler.off(table.element, 'click', '.col-copy');
+        if (table.el) {
+            EventHandler.off(table.el, 'click', '.col-copy');
         }
 
         if (table.handlers.setResizeHandler) {
@@ -504,7 +487,7 @@ const setResizeListener = table => {
         EventHandler.on(col, 'dblclick', async e => {
             e.preventDefault();
             e.stopPropagation();
-            await autoFitColumnWidth(table, col);
+            await autoFitColumnWidths(table, [col], getColumnName(col));
         });
 
         setColumnResizingListen(table, col);
@@ -644,25 +627,33 @@ const indexOfCol = col => {
     return [...row.children].indexOf(th);
 }
 
-const autoFitColumnWidth = async (table, col, notify = true) => {
-    stopAutoColumnWidth(table);
-    const field = getColumnName(col);
-    const index = indexOfCol(col);
-    let maxWidth = getColumnMaxCellWidth(table, index);
-
-    if (table.options.fitColumnWidthIncludeHeader) {
-        const th = getColumnHeader(col);
-        maxWidth = Math.max(maxWidth, getCellWidth(th));
+const autoFitColumnWidths = async (table, cols, field) => {
+    if (cols.length === 0) {
+        return;
     }
 
-    if (maxWidth > 0) {
+    stopAutoColumnWidth(table);
+    const columns = cols.map(col => ({
+        colIndex: indexOfCol(col),
+        th: table.options.fitColumnWidthIncludeHeader ? getColumnHeader(col) : null
+    }));
+    const widths = measureColumnWidths(table, columns);
+
+    let resized = false;
+    columns.forEach(({ colIndex }, i) => {
+        const { bodyWidth, headerWidth } = widths[i];
+        const maxWidth = Math.max(bodyWidth, headerWidth);
+        if (!(maxWidth > 0)) {
+            return;
+        }
+
         table.tables.forEach(table => {
-            const colEl = table.querySelectorAll(':scope > colgroup > col')[index];
+            const colEl = table.querySelectorAll(':scope > colgroup > col')[colIndex];
             if (colEl) {
                 colEl.style.setProperty('width', `${maxWidth}px`);
             }
 
-            const th = table.querySelectorAll(':scope > thead > tr > th')[index];
+            const th = table.querySelectorAll(':scope > thead > tr > th')[colIndex];
             if (th) {
                 const span = th.querySelector('.table-text');
                 span?.style.removeProperty('width');
@@ -672,56 +663,70 @@ const autoFitColumnWidth = async (table, col, notify = true) => {
             table.style.setProperty('width', `${tableWidth}px`);
         });
 
-        resetColumnWidthTips(table, col);
-
-        // notify or not
-        if (notify) {
-            const state = getColumnStateObject(table);
-            saveColumnStateToLocalstorage(table, state);
-
-            await table.invoke.invokeMethodAsync(table.options.resizeColumnCallback, field, state);
-        }
-        return true;
-    }
-    return false;
-}
-
-const getColumnMaxCellWidth = (table, index) => {
-    const body = table.thead ? table.tables[1] : table.tables[0];
-    const rows = body.querySelectorAll(':scope > tbody > tr:not(.is-detail):not(.is-empty)');
-    let maxWidth = 0;
-
-    rows.forEach(row => {
-        const cell = row.cells[index];
-        if (cell && cell.colSpan === 1) {
-            maxWidth = Math.max(maxWidth, calcCellWidth(cell));
-        }
+        resetColumnWidthTips(table, cols[i]);
+        resized = true;
     });
 
-    return maxWidth;
+    if (resized) {
+        const state = getColumnStateObject(table);
+        saveColumnStateToLocalstorage(table, state);
+        await table.invoke.invokeMethodAsync(table.options.resizeColumnCallback, field, state);
+    }
 }
 
-const getCellWidth = cell => {
-    const span = cell.querySelector('.table-cell');
-    const cellStyle = getComputedStyle(cell);
-    const margin = parseFloat(cellStyle.getPropertyValue('padding-left')) + parseFloat(cellStyle.getPropertyValue('padding-right'))
-    return calcCellWidth(span) + margin;
+const measureColumnWidths = (table, columns) => {
+    if (columns.length === 0) {
+        return [];
+    }
+
+    const body = table.thead ? table.tables[1] : table.tables[0];
+    const rows = body.querySelectorAll(':scope > tbody > tr:not(.is-detail):not(.is-empty)');
+    const cells = [];
+    const ranges = columns.map(({ colIndex, th }) => {
+        let headerPadding = 0;
+        if (th) {
+            const content = th.querySelector('.table-cell');
+            cells.push(content ?? th);
+            if (content) {
+                headerPadding = getHorizontalPadding(getComputedStyle(th));
+            }
+        }
+
+        const start = cells.length;
+        for (const row of rows) {
+            const cell = row.cells[colIndex];
+            if (cell?.colSpan === 1) {
+                cells.push(cell);
+            }
+        }
+        return { hasHeader: !!th, headerPadding, start, end: cells.length };
+    });
+
+    const widths = measureCells(cells);
+    return ranges.map(({ hasHeader, headerPadding, start, end }) => {
+        let bodyWidth = 0;
+        for (let i = start; i < end; i++) {
+            bodyWidth = Math.max(bodyWidth, widths[i]);
+        }
+        const headerWidth = hasHeader ? widths[start - 1] + headerPadding : 0;
+        return { bodyWidth, headerWidth };
+    });
 }
 
 const formControlSelector = 'input.form-control:not([type="hidden"]), textarea.form-control';
 
+const getHorizontalPadding = style => (parseFloat(style.getPropertyValue('padding-left')) || 0)
+    + (parseFloat(style.getPropertyValue('padding-right')) || 0);
+
 const getHorizontalWidth = style => {
-    return (parseFloat(style.getPropertyValue('padding-left')) || 0)
-        + (parseFloat(style.getPropertyValue('padding-right')) || 0)
+    return getHorizontalPadding(style)
         + (parseFloat(style.getPropertyValue('border-left-width')) || 0)
         + (parseFloat(style.getPropertyValue('border-right-width')) || 0);
 }
 
-const getFormControlTextWidth = control => {
-    const style = getComputedStyle(control);
+const createFormControlTextSpan = (control, style) => {
     const span = document.createElement('span');
     span.textContent = control.value || control.getAttribute('placeholder') || ' ';
-    span.style.setProperty('visibility', 'hidden');
     span.style.setProperty('white-space', 'pre');
     span.style.setProperty('display', 'inline-block');
     span.style.setProperty('position', 'absolute');
@@ -732,47 +737,59 @@ const getFormControlTextWidth = control => {
     span.style.setProperty('font-weight', style.getPropertyValue('font-weight'));
     span.style.setProperty('letter-spacing', style.getPropertyValue('letter-spacing'));
     span.style.setProperty('text-transform', style.getPropertyValue('text-transform'));
-    document.body.appendChild(span);
-
-    const width = getWidth(span) + getHorizontalWidth(style);
-    span.remove();
-
-    return width;
+    return span;
 }
 
-const resetFormControlWidth = (sourceCell, cloneCell) => {
-    const controls = [...sourceCell.querySelectorAll(formControlSelector)];
-    const cloneControls = [...cloneCell.querySelectorAll(formControlSelector)];
-    controls.forEach((control, index) => {
-        const cloneControl = cloneControls[index];
-        if (cloneControl) {
-            const width = getFormControlTextWidth(control);
-            cloneControl.value = control.value;
-            cloneControl.style.setProperty('width', `${width}px`, 'important');
-            cloneControl.style.setProperty('min-width', '0', 'important');
-            cloneControl.style.setProperty('flex', '0 0 auto', 'important');
-        }
+const measureCells = cells => {
+    if (cells.length === 0) {
+        return [];
+    }
+
+    const container = document.createElement('div');
+    Object.assign(container.style, {
+        position: 'fixed', top: '0', left: '0', width: '100%', height: '0',
+        visibility: 'hidden', overflow: 'hidden', contain: 'layout'
     });
-}
+    const controls = [];
+    const items = cells.map(cell => {
+        const clone = document.createElement('div');
+        Object.assign(clone.style, { whiteSpace: 'nowrap', display: 'inline-block', position: 'absolute', top: '0' });
+        for (const child of cell.children) {
+            clone.appendChild(child.cloneNode(true));
+        }
+        container.appendChild(clone);
 
-const calcCellWidth = cell => {
-    const div = document.createElement('div');
-    [...cell.children].forEach(c => {
-        div.appendChild(c.cloneNode(true));
-    })
-    div.style.setProperty('visibility', 'hidden');
-    div.style.setProperty('white-space', 'nowrap');
-    div.style.setProperty('display', 'inline-block');
-    div.style.setProperty('position', 'absolute');
-    div.style.setProperty('top', '0');
-    document.body.appendChild(div);
-    resetFormControlWidth(cell, div);
+        const cloneControls = clone.querySelectorAll(formControlSelector);
+        if (cloneControls.length) {
+            cell.querySelectorAll(formControlSelector).forEach((control, i) => {
+                const target = cloneControls[i];
+                if (!target) {
+                    return;
+                }
+                const style = getComputedStyle(control);
+                const span = createFormControlTextSpan(control, style);
+                target.value = control.value;
+                container.appendChild(span);
+                controls.push({ target, span, extraWidth: getHorizontalWidth(style) });
+            });
+        }
+        return { clone, extraWidth: getHorizontalWidth(getComputedStyle(cell)) };
+    });
 
-    const cellStyle = getComputedStyle(cell);
-    const width = getWidth(div) + getHorizontalWidth(cellStyle) + 1 | 0;
-    div.remove();
-
-    return width;
+    document.body.appendChild(container);
+    try {
+        // Read all text widths before resizing any cloned controls.
+        const widths = controls.map(({ span, extraWidth }) => getWidth(span) + extraWidth);
+        controls.forEach(({ target }, i) => {
+            target.style.setProperty('width', `${widths[i]}px`, 'important');
+            target.style.setProperty('min-width', '0', 'important');
+            target.style.setProperty('flex', '0 0 auto', 'important');
+        });
+        return items.map(({ clone, extraWidth }) => (getWidth(clone) + extraWidth + 1) | 0);
+    }
+    finally {
+        container.remove();
+    }
 }
 
 const closeAllTips = (columns, self) => {
@@ -831,8 +848,8 @@ const setCopyColumn = table => {
 
         let content = ''
         rows.forEach(row => {
-            if (!row.classList.contains('is-detail')) {
-                const td = row.childNodes[index]
+            const td = row.cells[index]
+            if (td && !row.classList.contains('is-detail')) {
                 const v = copyCellValue(td)
                 if (v !== null) {
                     content += `${v}\n`
@@ -1211,10 +1228,13 @@ const setColSize = (table, options) => {
             return;
         }
         const colIndex = headerCollection.indexOf(th);
-        const minWidth = Math.max(getCellWidth(th) + getHeaderIconsWidth(th), getColumnMaxCellWidth(table, colIndex), columnMinWidth) | 0;
-        autoColumns.push({ colIndex, minWidth });
+        autoColumns.push({ colIndex, th, iconsWidth: getHeaderIconsWidth(th) });
     });
-    table.autoColumns = autoColumns;
+    const widths = measureColumnWidths(table, autoColumns);
+    table.autoColumns = autoColumns.map(({ colIndex, iconsWidth }, i) => {
+        const { bodyWidth, headerWidth } = widths[i];
+        return { colIndex, minWidth: Math.max(headerWidth + iconsWidth, bodyWidth, columnMinWidth) | 0 };
+    });
     applyColumnMinWidth(table);
 }
 

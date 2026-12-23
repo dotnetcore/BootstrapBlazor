@@ -11,6 +11,16 @@
     <SelectTree TValue="TreeFoo" Items="Items" />
 </DemoBlock>
 
+<DemoBlock Title="@Localizer["SelectTreesLazyLoadTitle"]"
+           Introduction="@Localizer["SelectTreesLazyLoadIntro"]"
+           Name="LazyLoad">
+    <div class="row">
+        <div class="col-12 col-sm-6">
+            <SelectTree TValue="TreeFoo" OnLoadItemsAsync="OnLoadItemsAsync" />
+        </div>
+    </div>
+</DemoBlock>
+
 <DemoBlock Title="@Localizer["SelectTreesDisableTitle"]"
            Introduction="@Localizer["SelectTreesDisableIntro"]"
            Name="Disable">

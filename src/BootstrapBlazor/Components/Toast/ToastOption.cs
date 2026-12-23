@@ -54,6 +54,13 @@ public class ToastOption : PopupOptionBase
     public string? Title { get; set; }
 
     /// <summary>
+    /// <para lang="zh">获得/设置 是否将 Content 作为 HTML 渲染，默认为 false。启用时只应使用可信内容</para>
+    /// <para lang="en">Gets or sets whether to render Content as HTML. Defaults to false. Only use trusted content when enabled</para>
+    /// <para><version>11.2.3</version></para>
+    /// </summary>
+    public bool IsHtml { get; set; }
+
+    /// <summary>
     /// <para lang="zh">获得/设置 子组件</para>
     /// <para lang="en">Gets or sets the child component</para>
     /// </summary>

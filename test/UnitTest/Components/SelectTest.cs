@@ -13,6 +13,131 @@ namespace UnitTest.Components;
 public class SelectTest : BootstrapBlazorTestBase
 {
     [Fact]
+    public void IsLazyLoadItems_Default()
+    {
+        var cut = Context.Render<Select<string>>(pb =>
+        {
+            pb.Add(a => a.Items, new SelectedItem[] { new("1", "Test1") });
+            pb.Add(a => a.ShowSearch, true);
+        });
+
+        Assert.Null(cut.Find(".dropdown-menu").GetAttribute("aria-busy"));
+        Assert.Empty(cut.FindAll(".dropdown-menu-loading"));
+        Assert.Single(cut.FindAll(".dropdown-item"));
+        Assert.Single(cut.FindAll(".search-text"));
+    }
+
+    [Fact]
+    public async Task IsLazyLoadItems_LoadsOnce()
+    {
+        string? selectedValue = null;
+        var cut = Context.Render<Select<string>>(pb =>
+        {
+            pb.Add(a => a.Items, new SelectedItem[]
+            {
+                new("1", "Test1"),
+                new("2", "Test2")
+            });
+            pb.Add(a => a.Value, "1");
+            pb.Add(a => a.DisableItemChangedWhenFirstRender, true);
+            pb.Add(a => a.IsLazyLoadItems, true);
+            pb.Add(a => a.ShowSearch, true);
+            pb.Add(a => a.OnSelectedItemChanged, item =>
+            {
+                selectedValue = item.Value;
+                return Task.CompletedTask;
+            });
+        });
+
+        Assert.Equal("Test1", ((IHtmlInputElement)cut.Find(".form-select")).Value);
+        Assert.Equal("true", cut.Find(".dropdown-menu").GetAttribute("aria-busy"));
+        Assert.Single(cut.FindAll(".dropdown-menu-loading"));
+        Assert.Empty(cut.FindAll(".dropdown-item"));
+        Assert.Empty(cut.FindAll(".search-text"));
+
+        await cut.InvokeAsync(() => cut.Instance.ConfirmSelectedItem(1));
+        Assert.Null(selectedValue);
+
+        await cut.InvokeAsync(() => cut.Instance.LoadMenuItems());
+        Assert.Null(cut.Find(".dropdown-menu").GetAttribute("aria-busy"));
+        Assert.Empty(cut.FindAll(".dropdown-menu-loading"));
+        Assert.Equal(2, cut.FindAll(".dropdown-item").Count);
+        Assert.Single(cut.FindAll(".search-text"));
+
+        await cut.InvokeAsync(async () =>
+        {
+            await cut.Instance.ConfirmSelectedItem(-1);
+            await cut.Instance.ConfirmSelectedItem(2);
+        });
+        Assert.Null(selectedValue);
+        await cut.InvokeAsync(() => cut.Instance.ConfirmSelectedItem(1));
+        Assert.Equal("2", selectedValue);
+
+        await cut.InvokeAsync(async () =>
+        {
+            await cut.Instance.TriggerCollapsed();
+            cut.Instance.LoadMenuItems();
+        });
+        Assert.Equal(2, cut.FindAll(".dropdown-item").Count);
+        Assert.Empty(cut.FindAll(".dropdown-menu-loading"));
+    }
+
+    [Fact]
+    public async Task IsLazyLoadItems_EmptyItems()
+    {
+        var cut = Context.Render<Select<string>>(pb =>
+        {
+            pb.Add(a => a.Items, Array.Empty<SelectedItem>());
+            pb.Add(a => a.IsLazyLoadItems, true);
+            pb.Add(a => a.NoSearchDataText, "No items");
+        });
+
+        Assert.Empty(cut.FindAll(".dropdown-item"));
+        await cut.InvokeAsync(() => cut.Instance.LoadMenuItems());
+        Assert.Equal("No items", cut.Find(".dropdown-item").TextContent);
+        Assert.Null(cut.Find(".dropdown-menu").GetAttribute("aria-busy"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void IsLazyLoadItems_Virtualize(bool useProvider)
+    {
+        var queried = false;
+        var cut = Context.Render<Select<string>>(pb =>
+        {
+            pb.Add(a => a.IsLazyLoadItems, true);
+            pb.Add(a => a.IsVirtualize, true);
+            pb.Add(a => a.ShowSearch, true);
+            if (useProvider)
+            {
+                pb.Add(a => a.OnQueryAsync, option =>
+                {
+                    queried = true;
+                    return Task.FromResult(new QueryData<SelectedItem>
+                    {
+                        Items = [new("1", "Test1")],
+                        TotalCount = 1
+                    });
+                });
+            }
+            else
+            {
+                pb.Add(a => a.Items, new SelectedItem[] { new("1", "Test1") });
+            }
+        });
+
+        Assert.Null(cut.Find(".dropdown-menu").GetAttribute("aria-busy"));
+        Assert.Empty(cut.FindAll(".dropdown-menu-loading"));
+        Assert.Single(cut.FindAll(".search-text"));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".dropdown-item")));
+        if (useProvider)
+        {
+            Assert.True(queried);
+        }
+    }
+
+    [Fact]
     public async Task IsUseActiveWhenValueNull_Ok()
     {
         var tcs = new TaskCompletionSource();

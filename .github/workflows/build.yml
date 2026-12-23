@@ -9,6 +9,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    env:
+      DOTNET_TEST_RUNNER: Microsoft.Testing.Platform
 
     steps:
     - uses: actions/checkout@v7

@@ -31,7 +31,14 @@
             }
             else if (!string.IsNullOrEmpty(Options.Content))
             {
-                @((MarkupString)Options.Content)
+                @if (Options.IsHtml)
+                {
+                    @((MarkupString)Options.Content)
+                }
+                else
+                {
+                    @Options.Content
+                }
             }
         </CascadingValue>
     </div>
