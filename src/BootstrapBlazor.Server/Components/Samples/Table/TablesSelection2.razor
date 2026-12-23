@@ -2,10 +2,10 @@
 @inherits WebSiteModuleComponentBase
 @inject IStringLocalizer<Foo> FooLocalizer
 
-<Table TItem="DynamicObject" DynamicContext="_dynamicContext"
+<Table TItem="DynamicObject" DynamicContext="_dynamicContext" RenderMode="TableRenderMode.Table"
        IsFixedHeader="true" Height="600" AllowResizing="true" IsMultipleSelect="true" IsStriped="true"
        IsBordered="true" ShowToolbar="true" ShowDefaultButtons="false" ShowRefresh="false"
        ShowColumnList="true" ShowHeaderContextMenu="true" EnableKeyboardNavigationCell="false"
        SelectedRows="SelectedRows" SelectedRowsChanged="OnSelectedRowsChanged"
-       OnClickRowCallback="OnClickRowCallback">
+       OnClickRowCallback="OnClickRowCallback" SetRowClassFormatter="OnSetRowClassFormatter">
 </Table>
