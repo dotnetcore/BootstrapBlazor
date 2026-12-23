@@ -395,7 +395,7 @@ public partial class Table<TItem>
             _columnModel = null;
         }
 
-        if (_columnModelIsAutoInitialized != IsAutoInitializeModelProperty)
+        if (CreateItemCallback is null && _columnModelIsAutoInitialized != IsAutoInitializeModelProperty)
         {
             _columnModelIsAutoInitialized = IsAutoInitializeModelProperty;
             _columnModel = null;
