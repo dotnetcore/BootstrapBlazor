@@ -9986,6 +9986,104 @@ public class TableTest : BootstrapBlazorTestBase
         Assert.Single(columns);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ColumnModel_AutoInitializeChanged(bool autoInitialize)
+    {
+        Foo? columnModel = null;
+        var cut = Context.Render<Table<Foo>>(pb =>
+        {
+            pb.Add(a => a.Items, []);
+            pb.Add(a => a.SearchModel, new Foo());
+            pb.Add(a => a.IsAutoInitializeModelProperty, autoInitialize);
+            pb.Add(a => a.TableColumns, model => builder => columnModel = model);
+        });
+
+        var original = Assert.IsType<Foo>(columnModel);
+        cut.Render();
+        Assert.Same(original, columnModel);
+
+        cut.Render(pb => pb.Add(a => a.IsAutoInitializeModelProperty, !autoInitialize));
+        var updated = Assert.IsType<Foo>(columnModel);
+        Assert.NotSame(original, updated);
+        cut.Render();
+        Assert.Same(updated, columnModel);
+
+        cut.Render(pb => pb.Add(a => a.IsAutoInitializeModelProperty, autoInitialize));
+        Assert.NotSame(updated, columnModel);
+    }
+
+    [Fact]
+    public async Task ColumnModel_CallbackChanged()
+    {
+        Foo? columnModel = null;
+        var calls = 0;
+        Func<Foo> callback = () =>
+        {
+            calls++;
+            return new Foo();
+        };
+        var cut = Context.Render<Table<Foo>>(pb =>
+        {
+            pb.Add(a => a.Items, []);
+            pb.Add(a => a.SearchModel, new Foo());
+            pb.Add(a => a.EditMode, EditMode.InCell);
+            pb.Add(a => a.TableColumns, model => builder => columnModel = model);
+        });
+
+        var original = Assert.IsType<Foo>(columnModel);
+        cut.Render(pb => pb.Add(a => a.CreateItemCallback, callback));
+        var first = Assert.IsType<Foo>(columnModel);
+        Assert.NotSame(original, first);
+        Assert.Equal(1, calls);
+
+        cut.Render(pb => pb.Add(a => a.CreateItemCallback, callback));
+        cut.Render(pb => pb.Add(a => a.IsAutoInitializeModelProperty, true));
+        Assert.Same(first, columnModel);
+        Assert.Equal(1, calls);
+
+        await cut.InvokeAsync(() => cut.Instance.AddAsync());
+        Assert.NotSame(first, cut.Instance.EditModel);
+        Assert.Equal(2, calls);
+        cut.Render();
+        Assert.Same(first, columnModel);
+        Assert.Equal(2, calls);
+
+        var replacement = new Foo();
+        cut.Render(pb => pb.Add(a => a.CreateItemCallback, () => replacement));
+        Assert.Same(replacement, columnModel);
+
+        cut.Render(pb => pb.Add(a => a.CreateItemCallback, (Func<Foo>?)null));
+        var fallback = Assert.IsType<Foo>(columnModel);
+        Assert.NotSame(replacement, fallback);
+        cut.Render();
+        Assert.Same(fallback, columnModel);
+    }
+
+    [Fact]
+    public void ColumnModel_NullCallbackResult()
+    {
+        Foo? columnModel = null;
+        var calls = 0;
+        var cut = Context.Render<Table<Foo>>(pb =>
+        {
+            pb.Add(a => a.Items, []);
+            pb.Add(a => a.SearchModel, new Foo());
+            pb.Add(a => a.CreateItemCallback, () =>
+            {
+                calls++;
+                return null!;
+            });
+            pb.Add(a => a.TableColumns, model => builder => columnModel = model);
+        });
+
+        var fallback = Assert.IsType<Foo>(columnModel);
+        cut.Render();
+        Assert.Same(fallback, columnModel);
+        Assert.Equal(1, calls);
+    }
+
     [Fact]
     public void CreateTItem_Ok()
     {
