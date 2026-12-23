@@ -1116,6 +1116,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     protected override void OnParametersSet()
     {
         base.OnParametersSet();
+
         ResetSelectionRowRendering();
 
         if (ScrollMode == ScrollMode.Virtual && IsTree)

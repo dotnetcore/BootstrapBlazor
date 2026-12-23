@@ -383,6 +383,27 @@ public partial class Table<TItem>
     [Parameter]
     public bool IsAutoInitializeModelProperty { get; set; }
 
+    private TItem? _columnModel;
+    private Func<TItem>? _columnModelCallback;
+    private bool _columnModelIsAutoInitialized;
+
+    private TItem CreateColumnModel()
+    {
+        if (!Equals(_columnModelCallback, CreateItemCallback))
+        {
+            _columnModelCallback = CreateItemCallback;
+            _columnModel = null;
+        }
+
+        if (CreateItemCallback is null && _columnModelIsAutoInitialized != IsAutoInitializeModelProperty)
+        {
+            _columnModelIsAutoInitialized = IsAutoInitializeModelProperty;
+            _columnModel = null;
+        }
+
+        return _columnModel ??= CreateTItem();
+    }
+
     private TItem CreateTItem() => CreateItemCallback?.Invoke() ?? CreateInstance();
 
     private readonly string ErrorMessage = $"{typeof(TItem)} create instance failed. Please provide {nameof(CreateItemCallback)} create the {typeof(TItem)} instance. {typeof(TItem)} 自动创建实例失败，请通过 {nameof(CreateItemCallback)} 回调方法手动创建实例";
