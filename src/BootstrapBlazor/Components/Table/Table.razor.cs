@@ -108,29 +108,20 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         .AddClass("table-draggable", AllowDragColumn)
         .Build();
 
-    private bool _renderSelectionRowsOnly;
-    private List<TItem> _selectionChangedRows = [];
+    private InternalTableSelectionTracker<TItem>? _selectionTracker;
+    private InternalTableSelectionTracker<TItem> SelectionTracker => _selectionTracker ??= new(Equals);
 
-    private bool ShouldRenderTableRow(TItem item) => !_renderSelectionRowsOnly
-        || RowTemplate != null
-        || _selectionChangedRows.Any(row => Equals(row, item));
+    private bool ShouldRenderTableRow(TItem item) => RowTemplate != null || (_selectionTracker?.ShouldRender(item) ?? true);
 
     private void RenderSelectionRows(IEnumerable<TItem> items)
     {
-        if (InCellMode || ShowEditForm || SelectedRowsChanged.HasDelegate)
+        if (InCellMode || ShowEditForm)
         {
-            ResetSelectionRowRendering();
+            _selectionTracker?.Reset();
             return;
         }
 
-        _selectionChangedRows = [.. items];
-        _renderSelectionRowsOnly = true;
-    }
-
-    private void ResetSelectionRowRendering()
-    {
-        _renderSelectionRowsOnly = false;
-        _selectionChangedRows.Clear();
+        SelectionTracker.MarkSelectionChanged(items, SelectedRows, Items, DynamicContext);
     }
 
     /// <summary>
@@ -1117,8 +1108,6 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     {
         base.OnParametersSet();
 
-        ResetSelectionRowRendering();
-
         if (ScrollMode == ScrollMode.Virtual && IsTree)
         {
             throw new InvalidOperationException($"{GetType()} does not support virtual scrolling in tree mode. ${GetType()} 目前不支持虚拟滚动模式下设置 IsTree=\"true\"");
@@ -1168,9 +1157,6 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
             IsPagination = false;
         }
 
-        // 重置渲染行缓存
-        _rowsCache = null;
-
         // 重置搜索表单条件
         _searchItems = null;
 
@@ -1203,14 +1189,23 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
             ChangeDetectionCleanTask.Register(this);
         }
 
-        if (!_firstRender)
-        {
-            // 动态列模式
-            ResetDynamicContext();
-        }
-
         // 检查状态变化
         OnParameterCheckChanged();
+
+        var canPreserveSelection = !_firstRender && !InCellMode && !ShowEditForm && RowTemplate == null && !_invoke;
+        if (_selectionTracker?.TryPreserve(canPreserveSelection, SelectedRows, Items, DynamicContext) != true)
+        {
+            _selectionTracker?.Reset();
+
+            // 重置渲染行缓存
+            _rowsCache = null;
+
+            if (!_firstRender)
+            {
+                // 动态列模式
+                ResetDynamicContext();
+            }
+        }
     }
 
     /// <summary>
@@ -1252,7 +1247,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
             return;
         }
 
-        ResetSelectionRowRendering();
+        _selectionTracker?.Reset();
 
         if (_invoke)
         {

@@ -450,7 +450,7 @@
         </thead>;
 
     RenderFragment<TItem> RenderRow => item =>
-        @<RenderTemplate @key="GetKeyByITem(item)">
+        @<RenderTemplate @key="GetKeyByITem(item)" ShouldRenderCallback="@(() => ShouldRenderTableRow(item))">
             @RenderDefaultRow(item)
         </RenderTemplate>;
 
