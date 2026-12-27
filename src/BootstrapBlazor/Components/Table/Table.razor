@@ -306,11 +306,13 @@
                     {
                         var fieldName = col.GetFieldName();
                         var displayName = col.GetDisplayName();
+                        var sortable = col.GetSortable();
                         <DynamicElement @key="GetColumnKey(col)" TagName="th" class="@GetHeaderClassString(col)"
                                         style="@GetHeaderStyleString(col, ActualScrollWidth)"
                                         data-bb-field="@fieldName"
-                                        TriggerClick="col.GetSortable()" OnClick="@OnClickHeader(col)"
-                                        TriggerContextMenu="@CanTriggerHeaderContextMenu" OnContextMenu="e => OnContextHeaderMenu(e, col)"
+                                        TriggerClick="sortable" OnClick="@(sortable ? OnClickHeader(col) : null)"
+                                        TriggerContextMenu="@CanTriggerHeaderContextMenu"
+                                        OnContextMenu="@(CanTriggerHeaderContextMenu ? (MouseEventArgs e) => OnContextHeaderMenu(e, col) : null)"
                                         draggable="@GetDraggableString(col)">
                             <div class="@GetHeaderWrapperClassString(col)">
                                 @if (col.GetShowCopyColumn())
@@ -453,53 +455,6 @@
         @<RenderTemplate @key="GetKeyByITem(item)">
             @RenderDefaultRow(item)
         </RenderTemplate>;
-
-    RenderFragment RenderDefaultRow(TItem item) =>
-        @<DynamicElement TagName="tr"
-                         class="@GetRowClassString(item)" style="@GetRowStyleString(item)"
-                         TriggerContextMenu="@CanTriggerContextMenu" OnContextMenu="e => OnContextMenu(e, item)"
-                         TriggerTouchStart="true" OnTouchStart="e => OnTouchStart(e, item)"
-                         TriggerTouchEnd="true" OnTouchEnd="OnTouchEnd"
-                         TriggerClick="@(ClickToSelect || OnClickRowCallback != null)" OnClick="() => ClickRow(item)"
-                         TriggerDoubleClick="@(DoubleClickToEdit || OnDoubleClickRowCallback != null)"
-                         OnDoubleClick="() => DoubleClickRow(item)">
-            @if (ShowDetails())
-            {
-                <td class="@DetailColumnClassString" style="@DetailColumnStyleString">
-                    <div class="@GetDetailBarClassString(item)">
-                        @if (ShowDetailRow == null || ShowDetailRow(item))
-                        {
-                            <i class="@GetDetailCaretClassString(item)" @onclick:stopPropagation
-                               @onclick="() => ExpandDetailRow(item)"></i>
-                        }
-                    </div>
-                </td>
-            }
-            @if (IsMultipleSelect)
-            {
-                <td class="@MultiColumnClassString" style="@MultiColumnStyleString">
-                    <div class="table-cell">
-                        @if (GetShowRowCheckbox(item))
-                        {
-                            <Checkbox TValue="TItem" Value="@item" ShowLabel="false" State="RowCheckState(item)"
-                                      OnStateChanged="OnCheck" @onclick:stopPropagation>
-                            </Checkbox>
-                        }
-                    </div>
-                </td>
-            }
-            @if (ShowLineNo)
-            {
-                <td class="@LineNoColumnClassString" style="@LineNoColumnStyleString">
-                    <div class="@LineCellClassString">@GetLineNo(item)</div>
-                </td>
-            }
-            @if (ShowExtendButtons && IsExtendButtonsInRowHeader)
-            {
-                @RenderRowExtendButtons(item)
-            }
-            @RenderRowCell(item)
-        </DynamicElement>;
 
     RenderFragment<PlaceholderContext> RenderPlaceholderRow => context =>
         @<tr>
@@ -1028,11 +983,13 @@
         @<DynamicElement @key="key"
                          class="@GetRowClassString(item, "table-row")" style="@GetRowStyleString(item)"
                          TriggerContextMenu="@CanTriggerContextMenu"
-                         OnContextMenu="e => OnContextMenu(e, item)"
-                         TriggerTouchStart="true" OnTouchStart="e => OnTouchStart(e, item)"
-                         TriggerTouchEnd="true" OnTouchEnd="OnTouchEnd"
+                         OnContextMenu="@(CanTriggerContextMenu ? (MouseEventArgs e) => OnContextMenu(e, item) : null)"
+                         TriggerTouchStart="@CanTriggerContextMenu"
+                         OnTouchStart="@(CanTriggerContextMenu ? (TouchEventArgs e) => OnTouchStart(e, item) : null)"
+                         TriggerTouchEnd="@CanTriggerContextMenu"
+                         OnTouchEnd="@(CanTriggerContextMenu ? (Func<TouchEventArgs, Task>)OnTouchEnd : null)"
                          TriggerClick="@(ClickToSelect || OnClickRowCallback != null)"
-                         OnClick="() => ClickRow(item)">
+                         OnClick="@(ClickToSelect || OnClickRowCallback != null ? () => ClickRow(item) : null)">
             @if (IsMultipleSelect)
             {
                 <div class="table-cell">

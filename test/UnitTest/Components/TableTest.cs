@@ -4814,6 +4814,29 @@ public class TableTest : BootstrapBlazorTestBase
 
 
     [Fact]
+    public async Task CanceledRowClick_DoesNotSuppressDetailRendering()
+    {
+        var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
+        var items = Foo.GenerateFoo(localizer, 1);
+        var clickCompletion = new TaskCompletionSource();
+        var table = Context.Render<Table<Foo>>(pb =>
+        {
+            pb.Add(a => a.RenderMode, TableRenderMode.Table);
+            pb.Add(a => a.Items, items);
+            pb.Add(a => a.OnClickRowCallback, _ => clickCompletion.Task);
+            pb.Add(a => a.DetailRowTemplate, _ => builder => builder.AddContent(0, "Row details"));
+        });
+
+        Task? click = null;
+        await table.InvokeAsync(() => { click = table.Find("tbody tr").ClickAsync(new()); });
+        clickCompletion.SetCanceled(TestContext.Current.CancellationToken);
+        await click!;
+        await table.Find("tbody .node-icon").ClickAsync(new());
+
+        Assert.Contains("Row details", table.Markup);
+    }
+
+    [Fact]
     public async Task DoubleClickRow_Ok()
     {
         var clicked = false;
