@@ -1929,7 +1929,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         }
     }
 
-    private void RenderContentCellValue(RenderTreeBuilder builder, TableContentCellContext<TItem> context)
+    private static void RenderContentCellValue(RenderTreeBuilder builder, TableContentCellContext<TItem> context)
     {
         if (context.ValueTemplate != null)
         {
