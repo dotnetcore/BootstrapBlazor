@@ -97,6 +97,20 @@ public partial class Table<TItem>
 
     private bool GetShowRowCheckbox(TItem item) => ShowRowCheckboxCallback == null || ShowRowCheckboxCallback(item);
 
+    private async Task OnRowCheckboxChangedAsync(TItem item, ChangeEventArgs e)
+    {
+        var targetState = e.Value is true || (e.Value is string s && bool.TryParse(s, out var b) && b)
+            ? CheckboxState.Checked
+            : CheckboxState.UnChecked;
+        await OnCheck(targetState, item);
+
+        if (RowCheckState(item) != targetState)
+        {
+            RenderSelectionRows([item]);
+            StateHasChanged();
+        }
+    }
+
     /// <summary>
     /// <para lang="zh">点击表头选择复选框时触发此方法</para>
     /// <para lang="en">Header Checkbox Click Method</para>

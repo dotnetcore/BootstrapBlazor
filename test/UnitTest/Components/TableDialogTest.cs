@@ -129,8 +129,7 @@ public class TableDialogTest : TableDialogTestBase
 
         var table = cut.FindComponent<Table<Foo>>();
         // 选一个
-        var checkbox = cut.FindComponents<Checkbox<Foo>>()[1];
-        await cut.InvokeAsync(checkbox.Instance.OnToggleClick);
+        await cut.InvokeAsync(() => cut.Find("tbody .form-check-input").Change(true));
         await cut.InvokeAsync(() => table.Instance.EditAsync());
 
         cut.Contains("test-save");

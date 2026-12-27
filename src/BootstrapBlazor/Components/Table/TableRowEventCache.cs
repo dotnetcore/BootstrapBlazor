@@ -14,4 +14,5 @@ internal sealed class TableRowEventCache
     internal EventCallback<MouseEventArgs>? OnContextMenu;
     internal EventCallback<TouchEventArgs>? OnTouchStart;
     internal EventCallback<MouseEventArgs>? OnExpandDetail;
+    internal EventCallback<ChangeEventArgs>? OnCheck;
 }

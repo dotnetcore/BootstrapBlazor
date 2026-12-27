@@ -462,7 +462,9 @@
             {
                 <td>
                     <div class="table-cell">
-                        <Checkbox TValue="TItem" ShowLabel="false" State="CheckboxState.UnChecked"></Checkbox>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" />
+                        </div>
                     </div>
                 </td>
             }
@@ -996,9 +998,7 @@
                     <label>@CheckboxDisplayText</label>
                     @if (GetShowRowCheckbox(item))
                     {
-                        <Checkbox TValue="TItem" Value="@item" State="@RowCheckState(item)"
-                                  OnStateChanged="OnCheck" StopPropagation="true">
-                        </Checkbox>
+                        @RenderRowCheckbox(item)
                     }
                 </div>
             }
