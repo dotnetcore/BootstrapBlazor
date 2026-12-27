@@ -504,11 +504,11 @@
     RenderFragment<TableContentCellContext<TItem>> RenderContentCell => context =>
         @<td @key="GetColumnKey(context.Col)" colspan="@GetColSpan(context.Colspan)" class="@GetFixedCellClassString(context.Col, context.CellClass)"
              style="@GetFixedCellStyleString(context.Col)">
-            @if (context.HasTreeChildren)
+            @if (context.IsFirstColOfTree)
             {
-                <DynamicElement TagName="div" TriggerClick="true"
-                                OnClick="@ToggleTreeRow(context.Item)" StopPropagation="true"
-                                class="@GetCellClassString(context.Col, true, context.IsInCell)"
+                <DynamicElement TagName="div" TriggerClick="@context.HasTreeChildren"
+                                OnClick="@(context.HasTreeChildren ? ToggleTreeRow(context.Item) : null)" StopPropagation="true"
+                                class="@GetCellClassString(context.Col, context.HasTreeChildren, context.IsInCell)"
                                 style="@GetCellStyleString(context.Col)">
                     @RenderContentCellBody(context)
                 </DynamicElement>
