@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.Web.Virtualization;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace BootstrapBlazor.Components;
 
@@ -2459,7 +2460,143 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         return Task.CompletedTask;
     }
 
-    private RenderFragment RenderRowCell(TItem item) => builder =>
+    private sealed class RowEventCache
+    {
+        public EventCallback<MouseEventArgs>? OnClick;
+        public EventCallback<MouseEventArgs>? OnDoubleClick;
+        public EventCallback<MouseEventArgs>? OnContextMenu;
+        public EventCallback<TouchEventArgs>? OnTouchStart;
+        public EventCallback<MouseEventArgs>? OnExpandDetail;
+    }
+
+    private readonly ConditionalWeakTable<TItem, RowEventCache> _rowEventCache = new();
+    private EventCallback<TouchEventArgs>? _onRowTouchEndCallback;
+    private Func<CheckboxState, TItem, Task>? _onCheckCallback;
+
+    private async Task InvokeRowEventWithoutRenderAsync(Func<Task> callback)
+    {
+        IsNotRender = true;
+        try
+        {
+            await callback();
+        }
+        finally
+        {
+            IsNotRender = true;
+        }
+    }
+
+    private RowEventCache? AddRowEventAttributes(RenderTreeBuilder builder, TItem item)
+    {
+        RowEventCache? cache = null;
+        if (ClickToSelect || OnClickRowCallback != null)
+        {
+            cache ??= _rowEventCache.GetOrCreateValue(item);
+            cache.OnClick ??= EventCallback.Factory.Create<MouseEventArgs>(this, () => InvokeRowEventWithoutRenderAsync(() => ClickRow(item)));
+            builder.AddAttribute(3, "onclick", cache.OnClick.Value);
+        }
+
+        if (DoubleClickToEdit || OnDoubleClickRowCallback != null)
+        {
+            cache ??= _rowEventCache.GetOrCreateValue(item);
+            cache.OnDoubleClick ??= EventCallback.Factory.Create<MouseEventArgs>(this, () => InvokeRowEventWithoutRenderAsync(() => DoubleClickRow(item)));
+            builder.AddAttribute(4, "ondblclick", cache.OnDoubleClick.Value);
+        }
+
+        if (CanTriggerContextMenu)
+        {
+            cache ??= _rowEventCache.GetOrCreateValue(item);
+            cache.OnContextMenu ??= EventCallback.Factory.Create<MouseEventArgs>(this, e => InvokeRowEventWithoutRenderAsync(() => OnContextMenu(e, item)));
+            builder.AddAttribute(5, "oncontextmenu", cache.OnContextMenu.Value);
+            builder.AddEventPreventDefaultAttribute(6, "oncontextmenu", true);
+
+            cache.OnTouchStart ??= EventCallback.Factory.Create<TouchEventArgs>(this, e => InvokeRowEventWithoutRenderAsync(() => OnTouchStart(e, item)));
+            builder.AddAttribute(7, "ontouchstart", cache.OnTouchStart.Value);
+
+            _onRowTouchEndCallback ??= EventCallback.Factory.Create<TouchEventArgs>(this, e => InvokeRowEventWithoutRenderAsync(() => OnTouchEnd(e)));
+            builder.AddAttribute(8, "ontouchend", _onRowTouchEndCallback.Value);
+        }
+
+        return cache;
+    }
+
+    private RenderFragment RenderDefaultRow(TItem item) => builder => RenderDefaultRowCore(builder, item);
+
+    private void RenderDefaultRowCore(RenderTreeBuilder builder, TItem item)
+    {
+        builder.OpenElement(0, "tr");
+        builder.AddAttribute(1, "class", GetRowClassString(item));
+        builder.AddAttribute(2, "style", GetRowStyleString(item));
+
+        var cache = AddRowEventAttributes(builder, item);
+
+        if (ShowDetails())
+        {
+            builder.OpenElement(10, "td");
+            builder.AddAttribute(11, "class", DetailColumnClassString);
+            builder.AddAttribute(12, "style", DetailColumnStyleString);
+            builder.OpenElement(13, "div");
+            builder.AddAttribute(14, "class", GetDetailBarClassString(item));
+            if (ShowDetailRow == null || ShowDetailRow(item))
+            {
+                cache ??= _rowEventCache.GetOrCreateValue(item);
+                cache.OnExpandDetail ??= EventCallback.Factory.Create<MouseEventArgs>(this, () => ExpandDetailRow(item));
+                builder.OpenElement(15, "i");
+                builder.AddAttribute(16, "class", GetDetailCaretClassString(item));
+                builder.AddAttribute(17, "onclick", cache.OnExpandDetail.Value);
+                builder.AddEventStopPropagationAttribute(18, "onclick", true);
+                builder.CloseElement();
+            }
+            builder.CloseElement();
+            builder.CloseElement();
+        }
+
+        if (IsMultipleSelect)
+        {
+            builder.OpenElement(20, "td");
+            builder.AddAttribute(21, "class", MultiColumnClassString);
+            builder.AddAttribute(22, "style", MultiColumnStyleString);
+            builder.OpenElement(23, "div");
+            builder.AddAttribute(24, "class", "table-cell");
+            if (GetShowRowCheckbox(item))
+            {
+                builder.OpenComponent<Checkbox<TItem>>(25);
+                builder.AddAttribute(26, nameof(Checkbox<TItem>.Value), item);
+                builder.AddAttribute(27, nameof(Checkbox<TItem>.ShowLabel), false);
+                builder.AddAttribute(28, nameof(Checkbox<TItem>.State), RowCheckState(item));
+                builder.AddAttribute(29, nameof(Checkbox<TItem>.OnStateChanged), _onCheckCallback ??= OnCheck);
+                builder.AddEventStopPropagationAttribute(30, "onclick", true);
+                builder.CloseComponent();
+            }
+            builder.CloseElement();
+            builder.CloseElement();
+        }
+
+        if (ShowLineNo)
+        {
+            builder.OpenElement(35, "td");
+            builder.AddAttribute(36, "class", LineNoColumnClassString);
+            builder.AddAttribute(37, "style", LineNoColumnStyleString);
+            builder.OpenElement(38, "div");
+            builder.AddAttribute(39, "class", LineCellClassString);
+            builder.AddContent(40, GetLineNo(item));
+            builder.CloseElement();
+            builder.CloseElement();
+        }
+
+        if (ShowExtendButtons && IsExtendButtonsInRowHeader)
+        {
+            builder.AddContent(45, RenderRowExtendButtons(item));
+        }
+
+        builder.OpenRegion(50);
+        RenderRowCellCore(builder, item);
+        builder.CloseRegion();
+
+        builder.CloseElement();
+    }
+
+    private void RenderRowCellCore(RenderTreeBuilder builder, TItem item)
     {
         var isInCellEditRow = InCellMode && SelectedRows.FirstOrDefault() == item;
         if (isInCellEditRow)
@@ -2470,7 +2607,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         {
             RenderRowContentCore(builder, item);
         }
-    };
+    }
 
     private RenderFragment RenderRowContent(TItem item) => builder => RenderRowContentCore(builder, item);
 
