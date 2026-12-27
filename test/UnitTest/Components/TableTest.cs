@@ -5196,6 +5196,73 @@ public class TableTest : BootstrapBlazorTestBase
     }
 
     [Fact]
+    public async Task RowCheckbox_StringAndRejected_Ok()
+    {
+        var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
+        var items = Foo.GenerateFoo(localizer, 2);
+        var cut = Context.Render<BootstrapBlazorRoot>(pb =>
+        {
+            pb.AddChildContent<Table<Foo>>(pb =>
+            {
+                pb.Add(a => a.RenderMode, TableRenderMode.Table);
+                pb.Add(a => a.IsMultipleSelect, true);
+                pb.Add(a => a.Items, items);
+                pb.Add(a => a.TableColumns, foo => builder =>
+                {
+                    builder.OpenComponent<TableColumn<Foo, string>>(0);
+                    builder.AddAttribute(1, "Field", "Name");
+                    builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, "Name", typeof(string)));
+                    builder.CloseComponent();
+                });
+            });
+        });
+
+        var table = cut.FindComponent<Table<Foo>>();
+
+        // string "true" -> Checked
+        await cut.InvokeAsync(() => cut.Find(RowCheckboxSelector).Change("true"));
+        Assert.Same(items[0], Assert.Single(table.Instance.SelectedRows));
+        Assert.Single(cut.FindAll(RowCheckboxSelector + "[checked]"));
+
+        // string "false" -> UnChecked
+        await cut.InvokeAsync(() => cut.Find(RowCheckboxSelector).Change("false"));
+        Assert.Empty(table.Instance.SelectedRows);
+        Assert.Empty(cut.FindAll(RowCheckboxSelector + "[checked]"));
+
+        // invalid string -> UnChecked (TryParse == false)
+        await cut.InvokeAsync(() => cut.Find(RowCheckboxSelector).Change("true"));
+        await cut.InvokeAsync(() => cut.Find(RowCheckboxSelector).Change("invalid"));
+        Assert.Empty(table.Instance.SelectedRows);
+        Assert.Empty(cut.FindAll(RowCheckboxSelector + "[checked]"));
+
+        // rejected by SelectedRowsChanged -> RowCheckState(item) != targetState triggers StateHasChanged
+        var rejectedCut = Context.Render<BootstrapBlazorRoot>(pb =>
+        {
+            pb.AddChildContent<Table<Foo>>(pb =>
+            {
+                pb.Add(a => a.RenderMode, TableRenderMode.Table);
+                pb.Add(a => a.IsMultipleSelect, true);
+                pb.Add(a => a.Items, items);
+                pb.Add(a => a.SelectedRowsChanged, rows => rows.Clear());
+                pb.Add(a => a.TableColumns, foo => builder =>
+                {
+                    builder.OpenComponent<TableColumn<Foo, string>>(0);
+                    builder.AddAttribute(1, "Field", "Name");
+                    builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, "Name", typeof(string)));
+                    builder.CloseComponent();
+                });
+            });
+        });
+
+        var rejectedTable = rejectedCut.FindComponent<Table<Foo>>();
+        var renderCount = rejectedTable.RenderCount;
+        await rejectedCut.InvokeAsync(() => rejectedCut.Find(RowCheckboxSelector).Change(true));
+        Assert.Empty(rejectedTable.Instance.SelectedRows);
+        Assert.Empty(rejectedCut.FindAll(RowCheckboxSelector + "[checked]"));
+        Assert.True(rejectedTable.RenderCount > renderCount);
+    }
+
+    [Fact]
     public async Task KeepSelectedRows_Ok()
     {
         var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
