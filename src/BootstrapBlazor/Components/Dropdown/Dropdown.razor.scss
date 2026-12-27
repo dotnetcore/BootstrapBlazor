@@ -1,4 +1,8 @@
-﻿@use "../../wwwroot/scss/variables" as *;
+@use "../../wwwroot/scss/variables" as *;
+
+.dropdown-menu {
+    --bb-dropdown-menu-loading: #{$bb-dropdown-menu-loading-padding};
+}
 
 [data-bs-theme='dark'] .dropdown-menu {
     --bs-dropdown-bg: #{$bs-dropdown-bg-dark};
@@ -13,5 +17,12 @@
 .dropdown-menu {
     .divider {
         margin: 0.25rem 0;
+    }
+
+    .dropdown-menu-loading {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: var(--bb-dropdown-menu-loading);
     }
 }

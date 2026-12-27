@@ -1,5 +1,19 @@
 <Project>
 
+  <PropertyGroup>
+    <MediaMtxRidArgument Condition="'$(RuntimeIdentifier)' != ''">--rid $(RuntimeIdentifier)</MediaMtxRidArgument>
+  </PropertyGroup>
+
+  <Target Name="CopyMediaMtxToolsToOutput" AfterTargets="Build">
+    <Exec Command="dotnet tool restore" />
+    <Exec WorkingDirectory="$(TargetDir)" Command="dotnet bb-mediamtx --copy $(MediaMtxRidArgument)" />
+  </Target>
+
+  <Target Name="CopyMediaMtxToolsToPublish" AfterTargets="Publish">
+    <Exec Command="dotnet tool restore" />
+    <Exec WorkingDirectory="$(PublishDir)" Command="dotnet bb-mediamtx --copy $(MediaMtxRidArgument)" />
+  </Target>
+
   <Target Name="CollectXmlDocs">
     <ItemGroup>
       <XmlDocsToCopy Include="%(Reference.RelativeDir)BootstrapBlazor*.xml" />
@@ -7,18 +21,27 @@
   </Target>
 
   <Target Name="CopyXmlDocs2Output" BeforeTargets="Build" DependsOnTargets="CollectXmlDocs">
-    <Message Text="Copying XML docs to output path: $(OutputPath)" Importance="High" />
+    <Message Text="Copying XML docs to output path: $(OutputPath)" Importance="high" />
     <Copy SourceFiles="@(XmlDocsToCopy)" DestinationFolder="$(OutputPath)" />
   </Target>
 
   <Target Name="LLMs" AfterTargets="Publish">
-    <Message Text="LLMs documentation generating ..." Importance="high"></Message>
-    <Exec Command="dotnet tool restore"></Exec>
-    <Exec Command="dotnet llms-docs --root=$(MSBuildThisFileDirectory) --output=$(PublishDir)"></Exec>
+    <PropertyGroup>
+      <LlmsScript>$(MSBuildThisFileDirectory)..\..\scripts\llms\GenerateLlmsDocs.cs</LlmsScript>
+      <LlmsCoreDocs>$(IntermediateOutputPath)llms-core</LlmsCoreDocs>
+      <LlmsWorkingDirectory>$(IntermediateOutputPath)llms</LlmsWorkingDirectory>
+      <LlmsPublishDirectory>$(PublishDir)wwwroot\llms</LlmsPublishDirectory>
+    </PropertyGroup>
+    <Message Text="Generating BootstrapBlazor package skill docs ..." Importance="high" />
+    <Exec Command="dotnet tool restore" />
+    <Exec Command='dotnet llms-docs --project "$(MSBuildThisFileDirectory)..\BootstrapBlazor" --output "$(LlmsCoreDocs)"' />
+    
+    <Message Text="Generating BootstrapBlazor.Extensions package skill docs ..." Importance="high" />
+    <Exec Command='dotnet run --file "$(LlmsScript)" -- "$(ProjectAssetsFile)" "$(TargetFramework)" "$(LlmsCoreDocs)" "$(LlmsWorkingDirectory)" "$(LlmsPublishDirectory)"' />
   </Target>
 
   <Target Name="CopyXmlDocs2Publish" AfterTargets="LLMs" DependsOnTargets="CollectXmlDocs">
-    <Message Text="Copying XML docs to publish path: $(PublishDir)" Importance="High" />
+    <Message Text="Copying XML docs to publish path: $(PublishDir)" Importance="high" />
     <Copy SourceFiles="@(XmlDocsToCopy)" DestinationFolder="$(PublishDir)" />
   </Target>
 

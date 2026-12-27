@@ -32,6 +32,14 @@ public partial class RenderTemplate : ComponentBase
     [Parameter]
     public Func<bool, Task>? OnRenderAsync { get; set; }
 
+    /// <summary>
+    /// <para lang="zh">获得或设置是否重新渲染子内容的回调方法</para>
+    /// <para lang="en">Gets or sets the callback that determines whether child content should be rendered</para>
+    /// <para><version>v11.2.3</version></para>
+    /// </summary>
+    [Parameter]
+    public Func<bool>? ShouldRenderCallback { get; set; }
+
     // 控制是否渲染子组件内容
     private bool _renderChildContent = true;
 
@@ -39,6 +47,11 @@ public partial class RenderTemplate : ComponentBase
     private bool _renderedChildContent = true;
 
     private bool _hasRenderedChildContent;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    protected override bool ShouldRender() => ShouldRenderCallback?.Invoke() ?? true;
 
     /// <summary>
     /// <inheritdoc/>

@@ -14,7 +14,7 @@ on:
 jobs:
   auto_approve:
     name: auto approve
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # Only auto-approve PRs from trusted authors; add accounts to the list as needed
     if: |
       github.event.pull_request.draft == false &&
@@ -23,9 +23,9 @@ jobs:
     steps:
       - name: Generate bb-auto token
         id: app-token
-        uses: actions/create-github-app-token@v2
+        uses: actions/create-github-app-token@v3
         with:
-          app-id: ${{ secrets.BB_AUTO_APP_ID }}
+          client-id: ${{ secrets.BB_AUTO_APP_ID }}
           private-key: ${{ secrets.BB_AUTO_PRIVATE_KEY }}
 
       - name: Approve pull request

@@ -94,15 +94,15 @@ public partial class Table<TItem>
     public bool ShowSearchButton { get; set; } = true;
 
     /// <summary>
-    /// <para lang="zh">获得/设置 是否显示高级搜索按钮，默认值为 true 设置 <see cref="SearchMode.Popup" /> 时生效</para>
-    /// <para lang="en">Gets or sets Whether to show advanced search button. Default true. Effective when <see cref="SearchMode"/> is set to Popup</para>
+    /// <para lang="zh">获得/设置 是否显示高级搜索按钮，默认值为 true 设置 <see cref="SearchMode"/> 为 <see cref="SearchMode.Popup" /> 时生效</para>
+    /// <para lang="en">Gets or sets Whether to show advanced search button. Default true. Effective when <see cref="SearchMode"/> is set to <see cref="SearchMode.Popup"/></para>
     /// </summary>
     [Parameter]
     public bool ShowAdvancedSearch { get; set; } = true;
 
     /// <summary>
-    /// <para lang="zh">获得/设置 搜索关键字 通过列设置的 Searchable 自动生成搜索拉姆达表达式</para>
-    /// <para lang="en">Gets or sets Search Keyword. Automatically generate search lambda expression based on Searchable set on columns</para>
+    /// <para lang="zh">获得/设置 搜索关键字 通过列设置的 <see cref="TableColumn{TItem, TType}.Searchable"/> 自动生成搜索拉姆达表达式</para>
+    /// <para lang="en">Gets or sets Search Keyword. Automatically generate search lambda expression based on <see cref="TableColumn{TItem, TType}.Searchable"/> set on columns</para>
     /// </summary>
     [Parameter]
     public string? SearchText { get; set; }
@@ -115,9 +115,9 @@ public partial class Table<TItem>
     public SearchMode SearchMode { get; set; }
 
     /// <summary>
-    /// <para lang="zh">获得/设置 是否使用搜索表单 默认为 false 开启本功能后 CustomerSearchTemplate 与 SearchTemplate 均不生效</para>
-    /// <para lang="en">Gets or sets Whether to use search form. Default false. When enabled, both CustomerSearchTemplate and SearchTemplate are disabled</para>
-    /// <para>v<version>10.5.0</version></para>
+    /// <para lang="zh">获得/设置 是否使用搜索表单 默认为 false 开启本功能后 <see cref="CustomerSearchTemplate"/> 与 <see cref="SearchTemplate"/> 均不生效</para>
+    /// <para lang="en">Gets or sets Whether to use Search Form. Default false. When enabled, <see cref="CustomerSearchTemplate"/> and <see cref="SearchTemplate"/> will not take effect</para>
+    /// <para><version>v10.5.0</version></para>
     /// </summary>
     [Parameter]
     public bool UseSearchForm { get; set; }
@@ -125,7 +125,7 @@ public partial class Table<TItem>
     /// <summary>
     /// <para lang="zh">获得/设置 搜索表单项集合</para>
     /// <para lang="en">Gets or sets Search Form Items collection</para>
-    /// <para>v<version>10.5.0</version></para>
+    /// <para><version>v10.5.0</version></para>
     /// </summary>
     [Parameter]
     public IEnumerable<ISearchItem>? SearchItems { get; set; }
@@ -133,7 +133,7 @@ public partial class Table<TItem>
     /// <summary>
     /// <para lang="zh">获得/设置 搜索表单本地化配置项</para>
     /// <para lang="en">Gets or sets Search Form Localization Options</para>
-    /// <para>v<version>10.5.0</version></para>
+    /// <para><version>v10.5.0</version></para>
     /// </summary>
     [Parameter]
     public SearchFormLocalizerOptions? SearchFormLocalizerOptions { get; set; }
@@ -167,29 +167,26 @@ public partial class Table<TItem>
     public Func<TItem, Task>? OnResetSearchAsync { get; set; }
 
     private FilterKeyValueAction? _searchFilter;
-    private List<ISearchItem>? _searchItems;
+    private IEnumerable<ISearchItem>? _searchItems;
+    private IEnumerable<ISearchItem>? _lastSearchItems;
     private FilterKeyValueAction? _advanceSearchFilter;
 
-    private List<ISearchItem> SearchFormItems
+    private IEnumerable<ISearchItem> SearchFormItems
     {
         get
         {
-            _searchItems ??= GetSearchFormItems();
+            _searchItems ??= SearchItems ?? GetSearchFormItems();
             return _searchItems;
         }
     }
 
     private List<ISearchItem> GetSearchFormItems()
     {
-        if (SearchItems != null)
-        {
-            return SearchItems.ToList();
-        }
-
         if (SearchFormLocalizerOptions is null)
         {
             SearchFormLocalizerOptions = SearchFormLocalizer.GetSearchFormLocalizerOptions();
         }
+
         return GetSearchColumns().Select(i => i.ParseSearchItem(SearchFormLocalizerOptions.Value)).ToList();
     }
 
@@ -336,6 +333,7 @@ public partial class Table<TItem>
             SearchItems = SearchFormItems,
             OnFilterChanged = action =>
             {
+                _searchFilter = null;
                 _advanceSearchFilter = action;
                 return Task.CompletedTask;
             }

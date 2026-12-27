@@ -32,7 +32,7 @@ public partial class TreeView<TItem> : IModelEqualityComparer<TItem>
     /// <para lang="zh">获得/设置 是否显示加载动画，默认为 false</para>
     /// <para lang="en">Gets or sets whether to show the loading animation. Default is false</para>
     /// </summary>
-    [Obsolete("Deprecated. Please remove it.")]
+    [Obsolete("已弃用，请删除；Deprecated, please delete")]
     [ExcludeFromCodeCoverage]
     public bool IsReset { get; set; }
 
@@ -131,7 +131,10 @@ public partial class TreeView<TItem> : IModelEqualityComparer<TItem>
     /// <para lang="zh">获得/设置 搜索回调方法，默认为 null。重置搜索时以 null 作为搜索条件再次调用</para>
     /// <para lang="en">Gets or sets the search callback method. Default is null. It is invoked again with a null search term when the search is reset</para>
     /// </summary>
-    /// <remarks>Enabled by setting <see cref="ShowSearch"/> to true.</remarks>
+    /// <remarks>
+    /// <para lang="zh">搜索栏可通过 <see cref="ShowSearch"/> 显示，也可调用 <see cref="SearchAsync"/> 触发搜索。回调返回 null 时显示原始数据。搜索结果中与原始数据匹配的节点使用原始节点的复选状态。</para>
+    /// <para lang="en">Display the search bar with <see cref="ShowSearch"/> or call <see cref="SearchAsync"/> to trigger a search. The original data is displayed when the callback returns null. Matching search results use the checked state of the original nodes.</para>
+    /// </remarks>
     [Parameter]
     public Func<string?, Task<List<TreeViewItem<TItem>>?>>? OnSearchAsync { get; set; }
 
@@ -347,7 +350,7 @@ public partial class TreeView<TItem> : IModelEqualityComparer<TItem>
     /// <summary>
     /// <para lang="zh">获得/设置 <see cref="GetCheckedItems()"/> 方法返回的集合是否包含半选节点，默认为 false</para>
     /// <para lang="en">Gets or sets whether the collection returned by <see cref="GetCheckedItems()"/> includes indeterminate nodes. Default is false</para>
-    /// <para>v<version>10.10.2</version></para>
+    /// <para><version>v10.10.2</version></para>
     /// </summary>
     [Parameter]
     public bool IsIncludeIndeterminateWhenGetCheckedItems { get; set; }
@@ -449,7 +452,8 @@ public partial class TreeView<TItem> : IModelEqualityComparer<TItem>
 
             if (_activeItem != null)
             {
-                _activeItem = _treeNodeStateCache.Find(Items, _activeItem.Value, out _);
+                // 查找 Items 与 搜索数据集合
+                _activeItem = _treeNodeStateCache.Find(Rows, _activeItem.Value, out _);
             }
 
             if (_init == false)
@@ -684,7 +688,7 @@ public partial class TreeView<TItem> : IModelEqualityComparer<TItem>
         {
             if (state == CheckboxState.Checked)
             {
-                var items = GetCheckedItems().Where(i => i.HasChildren == false).ToList();
+                var items = GetCheckedItems().Where(static i => i.HasChildren == false).ToList();
                 var count = items.Count + item.GetAllTreeSubItems().Count();
                 ret = count < MaxSelectedCount;
             }
@@ -767,6 +771,7 @@ public partial class TreeView<TItem> : IModelEqualityComparer<TItem>
     private async Task OnClickSearch()
     {
         _searchItems = OnSearchAsync == null ? null : await OnSearchAsync(_searchText);
+        SyncSearchCheckedStates();
         _rows = null;
         if (_activeItem != null)
         {
@@ -814,6 +819,19 @@ public partial class TreeView<TItem> : IModelEqualityComparer<TItem>
             parent = p.Parent;
         }
     }
+
+    /// <summary>
+    /// <para lang="zh">使用指定条件触发搜索并刷新树节点</para>
+    /// <para lang="en">Triggers a search with the specified term and refreshes the tree nodes.</para>
+    /// <para><version>11.2.1</version></para>
+    /// </summary>
+    /// <param name="searchText">搜索条件；传入 null 可通知回调重置搜索 / The search term; pass null to notify the callback to reset the search.</param>
+    /// <returns>表示搜索操作的异步任务 / A task representing the asynchronous search operation.</returns>
+    /// <remarks>
+    /// <para lang="zh">通过 <see cref="OnSearchAsync"/> 提供搜索结果；未设置回调或回调返回 null 时显示原始数据。</para>
+    /// <para lang="en">Use <see cref="OnSearchAsync"/> to provide search results. The original data is displayed if the callback is not set or returns null.</para>
+    /// </remarks>
+    public Task SearchAsync(string? searchText) => OnEnterAsync(searchText);
 
     /// <summary>
     /// <para lang="zh">设置数据集方法</para>
@@ -952,6 +970,23 @@ public partial class TreeView<TItem> : IModelEqualityComparer<TItem>
         }
     }
 
+    private void SyncSearchCheckedStates()
+    {
+        if (_searchItems == null || Items == null)
+        {
+            return;
+        }
+
+        foreach (var item in _searchItems.GetAllItems())
+        {
+            var sourceItem = _treeNodeStateCache.Find(Items, item.Value, out _);
+            if (sourceItem != null)
+            {
+                item.CheckedState = sourceItem.CheckedState;
+            }
+        }
+    }
+
     /// <summary>
     /// <para lang="zh">清除所有选中的节点</para>
     /// <para lang="en">Clear all selected nodes</para>
@@ -970,6 +1005,7 @@ public partial class TreeView<TItem> : IModelEqualityComparer<TItem>
                     _treeNodeStateCache.ToggleCheck(s);
                 });
             });
+            SyncSearchCheckedStates();
             StateHasChanged();
         }
     }
@@ -978,7 +1014,7 @@ public partial class TreeView<TItem> : IModelEqualityComparer<TItem>
     /// <para lang="zh">获得所有选中的节点集合</para>
     /// <para lang="en">Gets all selected node collections</para>
     /// </summary>
-    public IEnumerable<TreeViewItem<TItem>> GetCheckedItems() => Items.Aggregate(new List<TreeViewItem<TItem>>(), (t, item) =>
+    public IEnumerable<TreeViewItem<TItem>> GetCheckedItems() => Items.Aggregate(new List<TreeViewItem<TItem>>(), static (t, item) =>
     {
         t.Add(item);
         t.AddRange(item.GetAllSubItems().OfType<TreeViewItem<TItem>>());
@@ -1031,7 +1067,7 @@ public partial class TreeView<TItem> : IModelEqualityComparer<TItem>
     }
 #endif
 
-    private bool GetActive(TreeViewItem<TItem> item) => _activeItem == null ? false : this.Equals<TItem>(_activeItem.Value, item.Value);
+    private bool GetActive(TreeViewItem<TItem> item) => _activeItem != null && this.Equals<TItem>(_activeItem.Value, item.Value);
 
     private int GetIndex(TreeViewItem<TItem> item) => Rows.IndexOf(item);
 }

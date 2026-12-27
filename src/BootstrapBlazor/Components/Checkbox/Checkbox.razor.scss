@@ -1,4 +1,4 @@
-﻿@use "../../wwwroot/scss/variables" as *;
+@use "../../wwwroot/scss/variables" as *;
 
 .form-check {
     --bb-checkbox-label-padding-y: #{$bb-checkbox-label-padding-y};
@@ -22,7 +22,6 @@
         height: var(--bb-checkbox-height);
         margin: 3px 0 1px 0;
         cursor: pointer;
-        transition: background-color .15s ease-in-out,background-position .15s ease-in-out,border-color .15s ease-in-out,box-shadow .15s ease-in-out;
 
         + .form-check-label {
             text-overflow: ellipsis;

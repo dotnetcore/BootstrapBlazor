@@ -1,4 +1,4 @@
-﻿@use "../../wwwroot/scss/variables" as *;
+@use "../../wwwroot/scss/variables" as *;
 
 .tabs {
     --bb-tabs-item-padding: #{$bb-tabs-item-padding};
@@ -38,6 +38,11 @@
 
     .tabs-body-content {
         background-color: var(--bs-body-bg);
+
+        &:fullscreen {
+            overflow: auto;
+            padding: 1rem;
+        }
     }
 }
 
@@ -190,6 +195,13 @@
     &:hover {
         .tabs-item-close {
             visibility: visible;
+        }
+    }
+
+    &.disabled {
+        .btn-fs,
+        .tabs-item-close {
+            visibility: hidden;
         }
     }
 
@@ -777,8 +789,17 @@
                     background-color: var(--bb-tabs-item-hover-bg-color);
                 }
 
+                &.tabs-nav-toolbar-refresh,
                 &.tabs-nav-toolbar-fs {
+                    inline-size: 2.5rem;
                     padding: 0;
+                    justify-content: center;
+                }
+
+                &.tabs-nav-toolbar-fs {
+                    border: 0;
+                    color: inherit;
+                    font: inherit;
                 }
             }
         }

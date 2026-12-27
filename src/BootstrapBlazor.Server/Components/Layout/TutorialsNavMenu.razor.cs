@@ -125,6 +125,11 @@ public partial class TutorialsNavMenu
             {
                 Text = Localizer["MFA"],
                 Url = "tutorials/mfa",
+            },
+            new()
+            {
+                Text = Localizer["SpeechSummary"],
+                Url = "tutorials/speech"
             }
         ]);
     }

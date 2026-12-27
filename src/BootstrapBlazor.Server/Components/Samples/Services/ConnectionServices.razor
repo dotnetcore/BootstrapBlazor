@@ -1,0 +1,212 @@
+﻿@namespace BootstrapBlazor.Server.Components.Samples
+@page "/connection-service"
+@layout MainLayout
+@inject IStringLocalizer<ConnectionServices> Localizer
+
+<h3>@Localizer["Title"] <code>IConnectionService</code></h3>
+<h4>@Localizer["SubTitle"]</h4>
+
+
+<p class="code-label">@((MarkupString)Localizer["MiddlewareDescription"].Value)</p>
+
+<Pre>public void Configure(IApplicationBuilder app)
+{
+    // @Localizer["AddMiddlewareComment"]
+    app.UseBootstrapBlazor();
+}</Pre>
+
+<p class="code-label">@Localizer["InjectServiceTitle"]</p>
+
+<Pre>[Inject]
+[NotNull]
+private IConnectionService? ConnectionService { get; set; }</Pre>
+
+<p class="code-label">@Localizer["ConfigurationTitle"]</p>
+
+<Pre>{
+  "BootstrapBlazorOptions": {
+    "ConnectionHubOptions": {
+      "Enable": true,
+      "EnableIpLocator": true,
+      "ExpirationScanFrequency": "00:01:00",
+      "TimeoutInterval": "00:02:00",
+      "BeatInterval": "00:00:30"
+    }
+  }
+}</Pre>
+
+<ul class="ul-demo">
+    <li>@((MarkupString)Localizer["EnableDescription"].Value)</li>
+    <li>@((MarkupString)Localizer["EnableIpLocatorDescription"].Value)</li>
+    <li>@((MarkupString)Localizer["ExpirationScanFrequencyDescription"].Value)</li>
+    <li>@((MarkupString)Localizer["TimeoutIntervalDescription"].Value)</li>
+    <li>@((MarkupString)Localizer["BeatIntervalDescription"].Value)</li>
+</ul>
+
+<p class="code-label">@Localizer["TimeConfigTitle"]</p>
+
+<p>@((MarkupString)Localizer["TimeConfigDescription"].Value)</p>
+
+<ul class="ul-demo">
+    <li>@((MarkupString)Localizer["BeatIntervalRelation"].Value)</li>
+    <li>@((MarkupString)Localizer["TimeoutRelation"].Value)</li>
+    <li>@((MarkupString)Localizer["ScanRelation"].Value)</li>
+    <li>@((MarkupString)Localizer["OnlineSampleRelation"].Value)</li>
+</ul>
+
+<p>@((MarkupString)Localizer["HeartbeatDescription"].Value)</p>
+
+<Pre>&lt;ConnectionHub /&gt;</Pre>
+
+<p class="code-label">@Localizer["UsageTitle"]</p>
+<p>@((MarkupString)Localizer["UsageDescription"].Value)</p>
+
+<Pre>var count = ConnectionService.Count;
+var connections = ConnectionService.Connections;
+
+if (ConnectionService.TryGetValue(connectionId, out var connection))
+{
+    var clientInfo = connection.ClientInfo;
+}</Pre>
+
+<p class="code-label">@Localizer["AsyncUpdateTitle"]</p>
+
+<p>@((MarkupString)Localizer["AsyncUpdateDescription"].Value)</p>
+
+<Pre>await ConnectionService.AddOrUpdateAsync(client, cancellationToken);</Pre>
+
+<p>@((MarkupString)Localizer["DeprecatedMethodDescription"].Value)</p>
+
+<p class="code-label">@Localizer["HostingModelTitle"]</p>
+
+<p>@((MarkupString)Localizer["HostingModelDescription"].Value)</p>
+
+<p>@((MarkupString)Localizer["SignalRSetupDescription"].Value)</p>
+
+<p>@((MarkupString)Localizer["SnapshotDescription"].Value)</p>
+
+<p>@Localizer["SnapshotPollingDescription"]</p>
+
+<p class="code-label">@Localizer["EntityTitle", "ConnectionItem"]</p>
+
+<Pre>public record ConnectionItem
+{
+    /// &lt;summary&gt;
+    /// @Localizer["ConnectionIdComment"]
+    /// &lt;/summary&gt;
+    public string? Id { get; init; }    
+
+    /// &lt;summary&gt;
+    /// @Localizer["ClientInfoComment"]
+    /// &lt;/summary&gt;
+    public ClientInfo? ClientInfo { get; init; }
+
+    /// &lt;summary&gt;
+    /// @Localizer["ConnectionTimeComment"]
+    /// &lt;/summary&gt;
+    public DateTimeOffset ConnectionTime { get; init; }
+
+    /// &lt;summary&gt;
+    /// @Localizer["LastBeatTimeComment"]
+    /// &lt;/summary&gt;
+    public DateTimeOffset LastBeatTime { get; init; }
+}
+</Pre>
+
+<p class="code-label">@Localizer["EntityTitle", "ClientInfo"]</p>
+
+<Pre>/// &lt;summary&gt;
+/// @Localizer["ClientInfoSummary"]
+/// &lt;/summary&gt;
+public class ClientInfo
+{
+    /// &lt;summary&gt;
+    /// @Localizer["ClientIdComment"]
+    /// &lt;/summary&gt;
+    public string? Id { get; set; }
+
+    /// &lt;summary&gt;
+    /// @Localizer["ClientIpComment"]
+    /// &lt;/summary&gt;
+    public string? Ip { get; set; }
+
+    /// &lt;summary&gt;
+    /// @Localizer["ClientCityComment"]
+    /// &lt;/summary&gt;
+    public string? City { get; set; }
+
+    /// &lt;summary&gt;
+    /// @Localizer["ClientBrowserComment"]
+    /// &lt;/summary&gt;
+    public string? Browser { get; set; }
+
+    /// &lt;summary&gt;
+    /// @Localizer["ClientOSComment"]
+    /// &lt;/summary&gt;
+    public string? OS { get; set; }
+
+    /// &lt;summary&gt;
+    /// @Localizer["ClientDeviceComment"]
+    /// &lt;/summary&gt;
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public WebClientDeviceType Device { get; set; }
+
+    /// &lt;summary&gt;
+    /// @Localizer["ClientLanguageComment"]
+    /// &lt;/summary&gt;
+    public string? Language { get; set; }
+
+    /// &lt;summary&gt;
+    /// @Localizer["ClientRequestUrlComment"]
+    /// &lt;/summary&gt;
+    public string? RequestUrl { get; set; }
+
+    /// &lt;summary&gt;
+    /// @Localizer["ClientUserAgentComment"]
+    /// &lt;/summary&gt;
+    public string? UserAgent { get; set; }
+
+    /// &lt;summary&gt;
+    /// @Localizer["ClientEngineComment"]
+    /// &lt;/summary&gt;
+    public string? Engine { get; set; }
+}</Pre>
+
+<p class="code-label">@Localizer["FeatureTitle"]</p>
+
+<p>@((MarkupString)Localizer["FeatureDescription"].Value)</p>
+
+<p>@((MarkupString)Localizer["BrowserThrottlingDescription"].Value)</p>
+
+<p class="code-label">@Localizer["FaqTitle"]</p>
+
+<p class="code-quest">@Localizer["MultipleTabsQuestion"]</p>
+
+<p class="code-answer">@Localizer["MultipleTabsAnswer"]</p>
+
+<p class="code-quest">@((MarkupString)Localizer["SameEngineQuestion"].Value)</p>
+
+<p class="code-answer">@((MarkupString)Localizer["SameEngineAnswer"].Value)</p>
+
+<p class="code-quest">@((MarkupString)Localizer["IpLocatorQuestion"].Value)</p>
+
+<p class="code-answer">@Localizer["IpLocatorAnswer"]</p>
+
+<ul class="ul-demo">
+    <li>@((MarkupString)Localizer["EnableCacheDescription"].Value)</li>
+    <li>@((MarkupString)Localizer["SlidingExpirationDescription"].Value)</li>
+    <li>@((MarkupString)Localizer["ProviderNameDescription"].Value)</li>
+    <li>@((MarkupString)Localizer["IpLocatorLinkDescription"].Value)</li>
+</ul>
+
+<Pre>"BootstrapBlazorOptions": {
+  "IpLocatorOptions": {
+      "EnableCache": true,
+      "SlidingExpiration": "1.00:00:00",
+      "ProviderName": "BaiduIpLocatorProviderV2"
+  }
+}</Pre>
+
+<p class="code-quest">@((MarkupString)Localizer["BaiduLocatorQuestion"].Value)</p>
+
+<p class="code-answer">@((MarkupString)Localizer["BaiduLocatorAnswer"].Value)</p>

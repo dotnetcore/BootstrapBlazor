@@ -42,10 +42,19 @@ class CodeSnippetService(
                 content = await GetFileContentAsync(fileName);
 
                 // 源码修正
-                var type = typeName.Replace('\\', '.');
-                Utility.GetJsonStringByTypeName(localizerOptions.Value, typeof(CodeSnippetService).Assembly, $"BootstrapBlazor.Server.Components.Samples.{type}").ToList()
+                var type = typeName.StartsWith("..\\", StringComparison.Ordinal)
+                    ? Path.GetFileName(typeName.Replace('\\', '/'))
+                    : typeName.Replace('\\', '.');
+                var assembly = typeof(CodeSnippetService).Assembly;
+                var fullTypeName = $"BootstrapBlazor.Server.Components.Samples.{type}";
+                if (assembly.GetType(fullTypeName) == null && type.Contains('.'))
+                {
+                    fullTypeName = $"BootstrapBlazor.Server.Components.Samples.{type[(type.IndexOf('.') + 1)..]}";
+                }
+                Utility.GetJsonStringByTypeName(localizerOptions.Value, assembly, fullTypeName).ToList()
                     .ForEach(l => content = ReplacePayload(content, l));
                 content = ReplaceSymbols(content);
+                content = RemoveBlockStatement(content, "@namespace BootstrapBlazor.Server.Components.Samples");
                 content = RemoveBlockStatement(content, "@inject IStringLocalizer<");
             }
             else

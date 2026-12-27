@@ -2,7 +2,7 @@
 import EventHandler from "../../modules/event-handler.js"
 import Popover from "../../modules/base-popover.js"
 
-export function init(id) {
+export function init(id, invoke) {
     const el = document.getElementById(id)
 
     if (el == null) {
@@ -12,10 +12,15 @@ export function init(id) {
     const popover = Popover.init(el)
     const selectTree = {
         el,
-        input: el.querySelector(".form-select"),
-        popover
+        popover,
+        shownEvent: popover.isPopover ? 'shown.bs.popover' : 'shown.bs.dropdown'
     }
 
+    EventHandler.on(el, selectTree.shownEvent, () => {
+        if (popover.toggleMenu.getAttribute('aria-busy') === 'true') {
+            invoke.invokeMethodAsync('LoadItemsAsync')
+        }
+    })
     EventHandler.on(popover.toggleMenu, 'click', '.tree-node', e => {
         if (popover.isPopover) {
             popover.hide()
@@ -33,6 +38,7 @@ export function init(id) {
 export function dispose(id) {
     const data = Data.get(id)
     if (data) {
+        EventHandler.off(data.el, data.shownEvent)
         EventHandler.off(data.popover.toggleMenu, 'click', '.tree-node')
         Popover.dispose(data.popover)
     }

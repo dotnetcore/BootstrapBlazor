@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information.
 // Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
+using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.Web.Virtualization;
 using System.Reflection;
@@ -21,7 +22,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     /// <para lang="en">Gets or sets whether to auto search on fuzzy search bar input. Default false</para>
     /// </summary>
     [Parameter]
-    [Obsolete("已弃用，直接删除即可。Deprecated, please remove this parameter directly.")]
+    [Obsolete("已弃用，请删除；Deprecated, please delete")]
     [ExcludeFromCodeCoverage]
     public bool AutoSearchOnInput { get; set; }
 
@@ -62,6 +63,14 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     public bool IsGroupExtendButtons { get; set; } = true;
 
     /// <summary>
+    /// <para lang="zh">获得/设置 是否启用复杂属性值表达式 默认 null 未设置 优先使用 BootstrapBlazorOptions.TableSettings.EnableComplexProperty</para>
+    /// <para lang="en">Gets or sets whether to enable complex property value expression. Default is null (use BootstrapBlazorOptions.TableSettings.EnableComplexProperty if not set)</para>
+    /// <para><version>v11.0.2</version></para>
+    /// </summary>
+    [Parameter]
+    public bool? EnableComplexProperty { get; set; }
+
+    /// <summary>
     /// <para lang="zh">获得/设置 内置虚拟化组件实例</para>
     /// <para lang="en">Gets or sets Internal Virtualize Component Instance</para>
     /// </summary>
@@ -100,6 +109,31 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         .AddClass("table-draggable", AllowDragColumn)
         .Build();
 
+    private bool _renderSelectionRowsOnly;
+    private List<TItem> _selectionChangedRows = [];
+
+    private bool ShouldRenderTableRow(TItem item) => !_renderSelectionRowsOnly
+        || RowTemplate != null
+        || _selectionChangedRows.Any(row => Equals(row, item));
+
+    private void RenderSelectionRows(IEnumerable<TItem> items)
+    {
+        if (InCellMode || ShowEditForm || SelectedRowsChanged.HasDelegate)
+        {
+            ResetSelectionRowRendering();
+            return;
+        }
+
+        _selectionChangedRows = [.. items];
+        _renderSelectionRowsOnly = true;
+    }
+
+    private void ResetSelectionRowRendering()
+    {
+        _renderSelectionRowsOnly = false;
+        _selectionChangedRows.Clear();
+    }
+
     /// <summary>
     /// <para lang="zh">获得 wrapper 样式表集合</para>
     /// <para lang="en">Get wrapper CSS Class</para>
@@ -121,7 +155,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         .AddClass("table-footer-fixed", IsFixedFooter)
         .Build();
 
-    private bool FixedColumn => FixedExtendButtonsColumn || FixedMultipleColumn || FixedDetailRowHeaderColumn || FixedLineNoColumn || Columns.Any(c => c.Fixed);
+    private bool FixedColumn => FixedExtendButtonsColumn || FixedMultipleColumn || FixedDetailRowHeaderColumn || FixedLineNoColumn || Columns.Any(static c => c.Fixed);
 
     /// <summary>
     /// <para lang="zh">获得 Body 内行样式</para>
@@ -255,13 +289,6 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     /// </summary>
     [Parameter]
     public bool ShowColumnWidthTooltip { get; set; }
-
-    /// <summary>
-    /// <para lang="zh">获得/设置 行 Key 回调方法</para>
-    /// <para lang="en">Gets or sets 行 Key callback method</para>
-    /// </summary>
-    //[Parameter]
-    //public Func<TItem, object?>? OnGetRowKey { get; set; }
 
     private string ScrollWidthString => $"width: {ActualScrollWidth}px;";
 
@@ -468,7 +495,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     /// <summary>
     /// <para lang="zh">获得/设置 滚动行为，默认值为 <see cref="ScrollIntoViewBehavior.Smooth"/></para>
     /// <para lang="en">Gets or sets the scroll behavior. The default is <see cref="ScrollIntoViewBehavior.Smooth"/></para>
-    /// <para>v<version>10.6.1</version></para>
+    /// <para><version>v10.6.1</version></para>
     /// </summary>
     [Parameter]
     public ScrollIntoViewBehavior ScrollIntoViewBehavior { get; set; } = ScrollIntoViewBehavior.Smooth;
@@ -486,6 +513,14 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     /// </summary>
     [Parameter]
     public Func<TItem, bool, Task>? OnToggleDetailRowCallback { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">获得/设置 行的渲染键回调。默认仅在 SortableList 中使用行数据对象；键应稳定且在同级行中唯一，返回 null 时不设置键。</para>
+    /// <para lang="en">Gets or sets the row render key callback. By default, the row data object is used only inside a SortableList. Keys should be stable and unique among sibling rows; a null result leaves the row unkeyed.</para>
+    /// <para><version>v11.2.3</version></para>
+    /// </summary>
+    [Parameter]
+    public Func<TItem, object?>? OnSetRowKeyCallback { get; set; }
 
     /// <summary>
     /// <para lang="zh">获得/设置 工具栏下拉框按钮是否 IsPopover 默认 false</para>
@@ -630,7 +665,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public List<ITableColumn> Columns { get; } = new(50);
+    public List<ITableColumn> Columns { get; } = [with(50)];
 
     /// <summary>
     /// <para lang="zh">获得/设置 明细行模板 <see cref="IsDetails" /></para>
@@ -745,8 +780,8 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     public bool ShowFooter { get; set; }
 
     /// <summary>
-    /// <para lang="zh">获得/设置 是否允许列宽度调整 默认 false 固定表头时此属性生效</para>
-    /// <para lang="en">Gets or sets Whether to allow resizing column width. Default false (Effective when fixed header)</para>
+    /// <para lang="zh">获得/设置 是否允许列宽度调整 默认 false 设置 <see cref="IsFixedHeader"/> 时此属性生效</para>
+    /// <para lang="en">Gets or sets Whether to allow resizing column width. Default false (Effective when <see cref="IsFixedHeader"/> is true)</para>
     /// </summary>
     [Parameter]
     public bool AllowResizing { get; set; }
@@ -983,6 +1018,14 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     [Parameter]
     public bool IsAutoScrollTopWhenClickPage { get; set; }
 
+    /// <summary>
+    /// <para lang="zh">获得/设置 是否支持表头右键菜单 默认 false</para>
+    /// <para lang="en">Gets or sets whether to enable the header context menu. Default false</para>
+    /// <para><version>v11.2.1</version></para>
+    /// </summary>
+    [Parameter]
+    public bool ShowHeaderContextMenu { get; set; }
+
     [CascadingParameter]
     private ContextMenuZone? ContextMenuZone { get; set; }
 
@@ -1008,7 +1051,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
 
     private bool IsDataTableDynamicContext => DynamicContext is DataTableDynamicContext;
 
-    private List<ITableColumn> _columns = [];
+    private readonly List<ITableColumn> _columns = [];
 
     /// <summary>
     /// <inheritdoc/>
@@ -1054,6 +1097,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         {
             _searchFilter = SearchFormItems.ToFilter();
         }
+        _lastSearchItems = SearchItems;
     }
 
     /// <summary>
@@ -1073,6 +1117,8 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     protected override void OnParametersSet()
     {
         base.OnParametersSet();
+
+        ResetSelectionRowRendering();
 
         if (ScrollMode == ScrollMode.Virtual && IsTree)
         {
@@ -1129,6 +1175,22 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         // 重置搜索表单条件
         _searchItems = null;
 
+        // 未提供 SearchItems 时，仅在参数变为 null 后重建过滤条件。
+        if (!_firstRender && UseSearchForm && (SearchItems is not null || !ReferenceEquals(_lastSearchItems, SearchItems)))
+        {
+            var filter = SearchFormItems.ToFilter();
+            if (_advanceSearchFilter is not null)
+            {
+                _searchFilter = null;
+                _advanceSearchFilter = filter;
+            }
+            else
+            {
+                _searchFilter = filter.Filters.Count > 0 ? filter : null;
+            }
+        }
+        _lastSearchItems = SearchItems;
+
         if (IsExcel)
         {
             IsStriped = false;
@@ -1172,14 +1234,14 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
             await BuildTableColumnsAsync();
 
             // set default sortName
-            var col = Columns.Find(i => i is { Sortable: true, DefaultSort: true });
+            var col = Columns.Find(static i => i is { Sortable: true, DefaultSort: true });
             if (col != null)
             {
                 SortName = col.GetFieldName();
                 SortOrder = col.DefaultSortOrder;
             }
 
-            if (ScrollMode == ScrollMode.None)
+            if (ScrollMode == ScrollMode.None || DynamicContext != null)
             {
                 // 调用查询方法渲染 UI
                 await QueryAsync(true, 1, false, true, IsAutoQueryFirstRender);
@@ -1190,6 +1252,8 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
             }
             return;
         }
+
+        ResetSelectionRowRendering();
 
         if (_invoke)
         {
@@ -1229,8 +1293,14 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         if (!_loop && IsAutoRefresh && AutoRefreshInterval > 500)
         {
             _loop = true;
-            await LoopQueryAsync();
-            _loop = false;
+            try
+            {
+                await LoopQueryAsync();
+            }
+            finally
+            {
+                _loop = false;
+            }
         }
     }
 
@@ -1444,8 +1514,11 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         }
     }
 
+    private readonly HashSet<string> _duplicateColumnKeys = [with(StringComparer.Ordinal)];
+
     private void ResetTableColumns()
     {
+        var visibleColumnNames = _visibleColumnsCache.Select(static col => col.GetFieldName()).ToArray();
         _visibleColumnsCache.Clear();
         FirstFixedColumnCache.Clear();
         LastFixedColumnCache.Clear();
@@ -1542,9 +1615,26 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
                 }
             }
         }
+
+        _duplicateColumnKeys.Clear();
+        var columnKeys = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var col in _visibleColumnsCache)
+        {
+            var key = col.GetFieldName();
+            if (!columnKeys.Add(key))
+            {
+                _duplicateColumnKeys.Add(key);
+            }
+        }
+
+        if (!visibleColumnNames.SequenceEqual(_visibleColumnsCache.Select(static col => col.GetFieldName())))
+        {
+            _resetColumns = true;
+            _invoke = true;
+        }
     }
 
-    private TableColumnState CreateTableColumnState(ITableColumn col) => new TableColumnState()
+    private TableColumnState CreateTableColumnState(ITableColumn col) => new()
     {
         DisplayName = col.GetDisplayName(),
         Name = col.GetFieldName(),
@@ -1610,6 +1700,17 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
 
         // 计算实际宽度
         var width = _tableColumnStateCache.TableWidth;
+        if (_tableColumnStates.Any(col => col.Visible && col.Width is not > 0))
+        {
+            var minColumnWidth = Math.Max(0, ColumnMinWidth ?? Options.CurrentValue.TableSettings.ColumnMinWidth);
+            var minWidth = _tableColumnStates.Where(col => col.Visible).Sum(col => col.Width is > 0 ? col.Width.Value : minColumnWidth);
+            if (IsMultipleSelect) minWidth += MultiColumnWidth;
+            if (ShowLineNo) minWidth += LineNoColumnWidth;
+            if (ShowDetails()) minWidth += DetailColumnWidth;
+            if (ShowExtendButtons) minWidth += ExtendButtonColumnWidth;
+            if (IsFixedHeader) minWidth += ActualScrollWidth;
+            width = Math.Max(width, minWidth);
+        }
         var tableWidth = hasHeader ? width : width - ActualScrollWidth;
 
         return $"width: {tableWidth}px;";
@@ -1651,8 +1752,13 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         {
             AutoRefreshCancelTokenSource ??= new();
             await Task.Delay(AutoRefreshInterval, AutoRefreshCancelTokenSource.Token);
-            await QueryAsync();
-            StateHasChanged();
+
+            // 等待期间 IsAutoRefresh 可能被关闭，此时放弃本次已排队的自动刷新
+            if (IsAutoRefresh)
+            {
+                await QueryAsync();
+                StateHasChanged();
+            }
         }
         catch (TaskCanceledException) { }
     }
@@ -1687,25 +1793,27 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     /// </summary>
     /// <param name="col"></param>
     /// <param name="item"></param>
-    protected RenderFragment GetValue(ITableColumn col, TItem item) => builder =>
+    protected RenderFragment GetValue(ITableColumn col, TItem item) => builder => RenderCellValue(builder, col, item);
+
+    private static void RenderCellValue(RenderTreeBuilder builder, ITableColumn col, TItem item)
     {
         if (col.Template != null)
         {
-            builder.AddContent(0, col.Template(item));
+            builder.AddContent(50, col.Template(item));
         }
         else if (col.ComponentType == typeof(ColorPicker))
         {
             // 自动化处理 ColorPicker 组件
-            builder.AddContent(10, col.RenderColor(item));
+            col.RenderColor(builder, item);
         }
         else
         {
-            builder.AddContent(20, col.RenderValue(item));
+            col.RenderValue(builder, item);
         }
-    };
+    }
     #endregion
 
-    private RenderFragment RenderContentRow(TItem item) => builder =>
+    private void RenderContentRow(RenderTreeBuilder builder, TItem item)
     {
         var index = 0;
         var colIndex = 0;
@@ -1742,9 +1850,100 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
                 IsFirstColOfTree = isTreeCol
             };
 
-            builder.AddContent(0, RenderContentCell(context));
+            // Render directly into the same region so all keyed cells share one region without extra Region frames.
+            RenderContentCell(builder, context);
         }
-    };
+    }
+
+    private void RenderContentCell(RenderTreeBuilder builder, TableContentCellContext<TItem> context)
+    {
+        builder.OpenElement(15, "td");
+        builder.SetKey(GetColumnKey(context.Col));
+        builder.AddAttribute(16, "colspan", GetColSpan(context.Colspan));
+        builder.AddAttribute(17, "class", GetFixedCellClassString(context.Col, context.CellClass));
+        builder.AddAttribute(18, "style", GetFixedCellStyleString(context.Col));
+
+        if (context.IsFirstColOfTree)
+        {
+            builder.OpenComponent<DynamicElement>(20);
+            builder.AddAttribute(21, nameof(DynamicElement.TagName), "div");
+            builder.AddAttribute(22, nameof(DynamicElement.TriggerClick), context.HasTreeChildren);
+            builder.AddAttribute(23, nameof(DynamicElement.OnClick), context.HasTreeChildren ? ToggleTreeRow(context.Item) : null);
+            builder.AddAttribute(24, nameof(DynamicElement.StopPropagation), true);
+            builder.AddAttribute(25, "class", GetCellClassString(context.Col, context.HasTreeChildren, context.IsInCell));
+            builder.AddAttribute(26, "style", GetCellStyleString(context.Col));
+            builder.AddAttribute(27, nameof(DynamicElement.ChildContent), (RenderFragment)(b => RenderContentCellBody(b, context)));
+            builder.CloseComponent();
+        }
+        else
+        {
+            builder.OpenElement(30, "div");
+            builder.AddAttribute(31, "class", GetCellClassString(context.Col, false, context.IsInCell));
+            builder.AddAttribute(32, "style", GetCellStyleString(context.Col));
+            RenderContentCellBody(builder, context);
+            builder.CloseElement();
+        }
+
+        builder.CloseElement();
+    }
+
+    private void RenderContentCellBody(RenderTreeBuilder builder, TableContentCellContext<TItem> context)
+    {
+        if (context.IsFirstColOfTree)
+        {
+            builder.OpenElement(0, "div");
+            builder.AddAttribute(1, "class", "is-node");
+            builder.AddAttribute(2, "style", GetTreeStyleString(context.Degree));
+            if (context.HasTreeChildren)
+            {
+                builder.OpenElement(3, "i");
+                builder.AddAttribute(4, "class", GetTreeClassString(context.IsExpand));
+                builder.CloseElement();
+            }
+            builder.CloseElement();
+        }
+
+        if (IsExcel)
+        {
+            builder.AddContent(10, RenderExcelCell(context.Col, context.Item, ItemChangedType.Update));
+        }
+        else if (context.IsInCell)
+        {
+            builder.AddContent(20, RenderCell(context.Col, EditModel, AddInCell ? ItemChangedType.Add : ItemChangedType.Update));
+        }
+        else if (OnDoubleClickCellCallback != null)
+        {
+            builder.OpenComponent<DynamicElement>(30);
+            builder.AddAttribute(31, nameof(DynamicElement.TagName), "div");
+            builder.AddAttribute(32, nameof(DynamicElement.TriggerDoubleClick), true);
+            builder.AddAttribute(33, nameof(DynamicElement.GenerateElement), false);
+            builder.AddAttribute(34, nameof(DynamicElement.OnDoubleClick), TriggerDoubleClickCell(context.Col, context.Item));
+            builder.AddAttribute(35, nameof(DynamicElement.StopPropagation), true);
+            builder.AddAttribute(36, "class", GetDoubleClickCellClassString(true));
+            builder.AddAttribute(37, nameof(DynamicElement.ChildContent), (RenderFragment)(b => RenderContentCellValue(b, context)));
+            builder.CloseComponent();
+        }
+        else
+        {
+            RenderContentCellValue(builder, context);
+        }
+    }
+
+    private static void RenderContentCellValue(RenderTreeBuilder builder, TableContentCellContext<TItem> context)
+    {
+        if (context.ValueTemplate != null)
+        {
+            builder.AddContent(40, context.ValueTemplate);
+        }
+        else if (context.Value != null)
+        {
+            builder.AddContent(41, context.Value);
+        }
+        else
+        {
+            RenderCellValue(builder, context.Col, context.Item);
+        }
+    }
 
     private static TableCellArgs GetCellArgs(TItem item, ITableColumn col, ref int colIndex)
     {
@@ -1789,7 +1988,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
             : col.Template(item);
 
         RenderFragment RenderEditTemplate() => col.EditTemplate == null
-            ? new RenderFragment(builder => builder.CreateComponentByFieldType(this, col, item, changedType, isSearch: false, col.GetLookupService(InjectLookupService), skipValidate: false))
+            ? new RenderFragment(builder => builder.CreateComponentByFieldType(this, col, item, changedType, isSearch: false, col.GetLookupService(InjectLookupService), skipValidate: false, Options.CurrentValue.GetEnableComplexProperty(EnableComplexProperty)))
             : col.EditTemplate(item);
     }
 
@@ -1831,7 +2030,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
                     parameters.Add(new(nameof(ValidateBase<>.OnValueChanged), onValueChanged.Invoke(d, col, (model, column, val) => DynamicContext.OnValueChanged(model, column, val))));
                     col.ComponentParameters = parameters;
                 }
-                builder.CreateComponentByFieldType(this, col, row, changedType, false, col.GetLookupService(InjectLookupService), skipValidate: true);
+                builder.CreateComponentByFieldType(this, col, row, changedType, false, col.GetLookupService(InjectLookupService), skipValidate: true, Options.CurrentValue.GetEnableComplexProperty(EnableComplexProperty));
             };
         }
 
@@ -1994,6 +2193,18 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         }
     }
 
+    private bool CanTriggerHeaderContextMenu => CanTriggerContextMenu && ShowHeaderContextMenu;
+
+    private bool CanTriggerContextMenu => ContextMenuZone != null;
+
+    private async Task OnContextHeaderMenu(MouseEventArgs e, ITableColumn column)
+    {
+        if (ContextMenuZone != null)
+        {
+            await ContextMenuZone.OnContextMenu(e, column);
+        }
+    }
+
     private async Task OnContextMenu(MouseEventArgs e, TItem item)
     {
         if (ContextMenuZone != null)
@@ -2041,7 +2252,9 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     /// <summary>
     /// <para lang="zh">获得/设置 表格客户端状态调整回调方法</para>
     /// <para lang="en">Gets or sets Table Column Client Status Changed Callback</para>
-    /// <para>v<version>10.6.1</version></para>
+    /// <para lang="zh">第一个参数为发生变化的列名称；调用 <see cref="FitAllColumnWidth"/> 批量调整时为 "*"，第二个参数包含完整列状态。</para>
+    /// <para lang="en">The first argument is the changed column name, or "*" for a batch update by <see cref="FitAllColumnWidth"/>. The second argument contains the full column state.</para>
+    /// <para><version>v10.6.1</version></para>
     /// </summary>
     [Parameter]
     public Func<string, TableColumnClientStatus, Task>? OnTableColumnClientStatusChanged { get; set; }
@@ -2049,7 +2262,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     /// <summary>
     /// <para lang="zh">获得/设置 加载表格客户端状态回调方法，组件会在首次渲染时调用该方法获取列状态用于初始化表格显示状态</para>
     /// <para lang="en">Gets or sets Load Table Column Client Status Callback. The component will call this method on the first render to get the column status for initializing the table display state.</para>
-    /// <para>v<version>10.6.1</version></para>
+    /// <para><version>v10.6.1</version></para>
     /// </summary>
     [Parameter]
     public Func<Task<TableColumnClientStatus>>? OnLoadTableColumnClientStatus { get; set; }
@@ -2064,6 +2277,8 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     /// <summary>
     /// <para lang="zh">列宽自适应方法</para>
     /// <para lang="en">Fit All Column Width Method</para>
+    /// <para lang="zh">启用 <see cref="AllowResizing"/> 时，按当前已渲染内容调整所有可见数据列的宽度；发生调整后统一保存列状态、触发一次回调。</para>
+    /// <para lang="en">When <see cref="AllowResizing"/> is enabled, fits all visible data columns to their currently rendered content, then saves the column state and invokes the callback once if widths were fitted.</para>
     /// </summary>
     public async Task FitAllColumnWidth()
     {
@@ -2073,7 +2288,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     /// <summary>
     /// <para lang="zh">清除表格列客户端状态实例方法</para>
     /// <para lang="en">clear table column client status instance method</para>
-    /// <para>v<version>10.6.1</version></para>
+    /// <para><version>v10.6.1</version></para>
     /// </summary>
     public async Task ClearTableColumnClientStatus()
     {
@@ -2158,7 +2373,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     /// <para lang="en">Auto Fit Column Width Callback called by JavaScript</para>
     /// </summary>
     [JSInvokable]
-    [Obsolete("已弃用，请使用 ResizeColumnCallback 代替；Deprecated. Please use ResizeColumnCallback instead.")]
+    [Obsolete("已弃用，请使用 ResizeColumnCallback 代替；Deprecated, please use ResizeColumnCallback instead.")]
     [ExcludeFromCodeCoverage]
     public Task AutoFitColumnWidthCallback(string fieldName, TableColumnClientStatus columnState) => ResizeColumnCallback(fieldName, columnState);
 
@@ -2244,8 +2459,6 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         return Task.CompletedTask;
     }
 
-    private object? GetKeyByITem(TItem item) => SortableList != null ? item : null;
-
     private RenderFragment RenderRowCell(TItem item) => builder =>
     {
         var isInCellEditRow = InCellMode && SelectedRows.FirstOrDefault() == item;
@@ -2255,26 +2468,38 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         }
         else
         {
-            builder.AddContent(1, RenderRowContent(item));
+            RenderRowContentCore(builder, item);
         }
     };
 
-    private RenderFragment RenderRowContent(TItem item) => builder =>
+    private RenderFragment RenderRowContent(TItem item) => builder => RenderRowContentCore(builder, item);
+
+    private void RenderRowContentCore(RenderTreeBuilder builder, TItem item)
     {
         if (RowContentTemplate != null)
         {
             var columns = GetVisibleColumns();
-            builder.AddContent(0, RowContentTemplate(new(item, columns, ActiveRenderMode)));
+            builder.AddContent(10, RowContentTemplate(new(item, columns, ActiveRenderMode)));
         }
         else
         {
-            builder.AddContent(1, RenderContentRow(item));
+            RenderContentRow(builder, item);
         }
         if (ShowExtendButtons && !IsExtendButtonsInRowHeader)
         {
-            builder.AddContent(2, RenderRowExtendButtons(item));
+            builder.AddContent(20, RenderRowExtendButtons(item));
         }
-    };
+    }
+
+    private object? GetKeyByITem(TItem item) => OnSetRowKeyCallback is not null
+        ? OnSetRowKeyCallback(item)
+        : (SortableList != null ? item : null);
+
+    private string? GetColumnKey(ITableColumn column)
+    {
+        var key = column.GetFieldName();
+        return string.IsNullOrEmpty(key) || _duplicateColumnKeys.Contains(key) ? null : key;
+    }
 
     private RenderFragment RenderColumnList() => builder =>
     {

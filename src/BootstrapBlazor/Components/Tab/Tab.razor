@@ -1,4 +1,4 @@
-﻿@namespace BootstrapBlazor.Components
+@namespace BootstrapBlazor.Components
 @inherits BootstrapModuleComponentBase
 @attribute [BootstrapModuleAutoLoader(JSObjectReference = true)]
 
@@ -90,11 +90,10 @@ else
                     }
                     @if (ShowFullscreenToolbarButton)
                     {
-                        <div class="tabs-nav-toolbar-button tabs-nav-toolbar-fs">
-                            <FullScreenButton Icon="@FullscreenToolbarButtonIcon"
-                                              TooltipText="@FullscreenToolbarTooltipText"
-                                              TooltipPlacement="Placement.Bottom" TooltipTrigger="hover"></FullScreenButton>
-                        </div>
+                        <Tooltip Title="@FullscreenToolbarTooltipText" Placement="Placement.Bottom" Trigger="hover">
+                            <FullScreenButton class="tabs-nav-toolbar-button tabs-nav-toolbar-fs"
+                                              Icon="@FullscreenToolbarButtonIcon" TargetId="@Id"></FullScreenButton>
+                        </Tooltip>
                     }
                     @if (ToolbarTemplate != null)
                     {
@@ -174,7 +173,7 @@ else
 
     RenderFragment RenderHeaderItem(TabItem item) =>
     @<div @key="@item" class="@GetItemWrapClassString(item)" draggable="@DraggableString">
-        <a href="@item.Url" role="tab" tabindex="-1" class="@GetClassString(item)"
+        <a href="@item.GetUrl(this)" role="tab" tabindex="-1" class="@GetClassString(item)"
            @oncontextmenu="e => OnContextMenu(e, item)" @oncontextmenu:preventDefault="IsPreventDefault"
            @onclick="@(() => OnClickTabItem(item))" @onclick:preventDefault="@(!ClickTabToNavigation)">
             @RenderHeaderItemContent(item)
@@ -193,18 +192,15 @@ else
             <i class="@GetIconClassString(item.Icon)"></i>
         }
         <span class="tabs-item-text">@item.Text</span>
-        @if (!item.IsDisabled)
+        @if (ShowFullScreen && item.ShowFullScreen)
         {
-            @if (ShowFullScreen && item.ShowFullScreen)
-            {
-                <FullScreenButton></FullScreenButton>
-            }
-            @if (ShowClose && item.Closable)
-            {
-                <span class="tabs-item-close" @onclick:stopPropagation @onclick:preventDefault @onclick="() => RemoveTab(item)">
-                    <i class="@CloseIcon"></i>
-                </span>
-            }
+            <FullScreenButton TargetId="@item.Id" IsDisabled="@(item.IsDisabled || !item.IsActive)"></FullScreenButton>
+        }
+        @if (ShowClose && item.Closable)
+        {
+            <span class="tabs-item-close" @onclick:stopPropagation @onclick:preventDefault @onclick="() => CloseTabFromHeaderAsync(item)">
+                <i class="@CloseIcon"></i>
+            </span>
         }
     </div>;
 }

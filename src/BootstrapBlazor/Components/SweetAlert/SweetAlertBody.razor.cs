@@ -125,7 +125,7 @@ public partial class SweetAlertBody
     /// <summary>
     /// <para lang="zh">获得/设置 Footer 文本字符串</para>
     /// <para lang="en">Gets or sets Footer content string</para>
-    /// <para>v<version>10.5.0</version></para>
+    /// <para><version>v10.5.0</version></para>
     /// </summary>
     [Parameter]
     public string? Footer { get; set; }
@@ -174,29 +174,41 @@ public partial class SweetAlertBody
         ConfirmButtonIcon ??= IconTheme.GetIconByKey(ComponentIcons.SweetAlertConfirmIcon);
     }
 
-    private async Task OnClickClose()
+    private bool _isClosing;
+
+    private bool _actionCompleted;
+
+    private Task OnClickClose() => CloseAsync(OnCloseAsync);
+
+    private Task OnClickConfirm() => CloseAsync(OnConfirmAsync);
+
+    private async Task CloseAsync(Func<Task>? callback)
     {
-        if (OnCloseAsync != null)
+        if (_isClosing)
         {
-            await OnCloseAsync();
+            return;
         }
 
-        if (CloseModal != null)
+        _isClosing = true;
+        try
         {
-            await CloseModal();
-        }
-    }
+            if (!_actionCompleted)
+            {
+                if (callback != null)
+                {
+                    await callback();
+                }
+                _actionCompleted = true;
+            }
 
-    private async Task OnClickConfirm()
-    {
-        if (OnConfirmAsync != null)
-        {
-            await OnConfirmAsync();
+            if (CloseModal != null)
+            {
+                await CloseModal();
+            }
         }
-
-        if (CloseModal != null)
+        finally
         {
-            await CloseModal();
+            _isClosing = false;
         }
     }
 }

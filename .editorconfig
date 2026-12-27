@@ -15,7 +15,6 @@ indent_size = 2
 end_of_line = lf
 
 [*.cs]
-dotnet_analyzer_diagnostic.category-Style.severity = none
 csharp_style_namespace_declarations = file_scoped:silent
 
 # Add file header

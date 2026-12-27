@@ -3,6 +3,8 @@
 // See the LICENSE file in the project root for more information.
 // Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
+using Microsoft.AspNetCore.Components.Web;
+
 namespace BootstrapBlazor.Components;
 
 /// <summary>
@@ -30,7 +32,7 @@ public partial class BootstrapInput<TValue>
     /// <para lang="en">Gets or sets whether to show clear button. Default is false</para>
     /// </summary>
     [Parameter]
-    [Obsolete("已弃用，请使用 IsClearable 参数；Deprecated use the IsClearable parameter")]
+    [Obsolete("已弃用，请使用 IsClearable 参数；Deprecated, use the IsClearable parameter")]
     [ExcludeFromCodeCoverage]
     public bool Clearable { get => IsClearable; set => IsClearable = value; }
 
@@ -53,7 +55,7 @@ public partial class BootstrapInput<TValue>
     /// <para lang="en">Gets or sets the clear button icon. Default is null</para>
     /// </summary>
     [Parameter]
-    [Obsolete("已弃用，请使用 ClearIcon 参数；Deprecated use the ClearIcon parameter")]
+    [Obsolete("已弃用，请使用 ClearIcon 参数；Deprecated, use the ClearIcon parameter")]
     [ExcludeFromCodeCoverage]
     public string? ClearableIcon { get => ClearIcon; set => ClearIcon = value; }
 
@@ -73,6 +75,33 @@ public partial class BootstrapInput<TValue>
     private string? ClearableIconString => CssBuilder.Default("form-control-clear-icon")
         .AddClass(ClearIcon)
         .Build();
+
+    private RenderFragment? _renderInput;
+
+    private RenderFragment RenderInput => _renderInput ??= CreateRenderInput();
+
+    private RenderFragment CreateRenderInput()
+    {
+        // Reuse the @bind callbacks, but read the current value and event name on every render.
+        var binder = EventCallback.Factory.CreateBinder(this, value => CurrentValueAsString = value!, string.Empty);
+        var onBlur = EventCallback.Factory.Create<FocusEventArgs>(this, OnBlur);
+        return builder =>
+        {
+            builder.OpenElement(0, "input");
+            builder.AddMultipleAttributes(1, AdditionalAttributes);
+            builder.AddAttribute(2, "type", Type);
+            builder.AddAttribute(3, "id", Id);
+            builder.AddAttribute(4, "class", ClassName);
+            builder.AddAttribute(5, "readonly", ReadonlyString);
+            builder.AddAttribute(6, "disabled", Disabled);
+            builder.AddAttribute(7, "placeholder", PlaceHolder);
+            builder.AddAttribute(8, "onblur", onBlur);
+            builder.AddAttribute(9, "value", CurrentValueAsString);
+            builder.AddAttribute(10, EventString, binder);
+            builder.SetUpdatesAttributeName("value");
+            builder.CloseElement();
+        };
+    }
 
     /// <summary>
     /// <inheritdoc/>

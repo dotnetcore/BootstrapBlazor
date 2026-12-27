@@ -3,20 +3,13 @@
 // See the LICENSE file in the project root for more information.
 // Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
-using Microsoft.Extensions.Options;
-using Microsoft.JSInterop;
-
 namespace BootstrapBlazor.Server.Components.Layout;
 
 /// <summary>
 /// 母版页基类
 /// </summary>
-public partial class BaseLayout : IDisposable
+public partial class BaseLayout : IAsyncDisposable
 {
-    [Inject]
-    [NotNull]
-    private IJSRuntime? JSRuntime { get; set; }
-
     [Inject]
     [NotNull]
     private IStringLocalizer<BaseLayout>? Localizer { get; set; }
@@ -32,10 +25,6 @@ public partial class BaseLayout : IDisposable
     [Inject]
     [NotNull]
     private IDispatchService<bool>? RebootDispatchService { get; set; }
-
-    [Inject]
-    [NotNull]
-    private IOptions<WebsiteOptions>? WebsiteOption { get; set; }
 
     [NotNull]
     private string? FlowText { get; set; }
@@ -62,9 +51,6 @@ public partial class BaseLayout : IDisposable
         InstallAppText ??= Localizer[nameof(InstallAppText)];
         InstallText ??= Localizer[nameof(InstallText)];
         CancelText ??= Localizer[nameof(CancelText)];
-
-        CommitDispatchService.Subscribe(NotifyCommit);
-        RebootDispatchService.Subscribe(NotifyReboot);
     }
 
     /// <summary>
@@ -75,8 +61,9 @@ public partial class BaseLayout : IDisposable
     {
         await base.OnInitializedAsync();
 
-        var module = await JSRuntime.LoadModule($"{WebsiteOption.Value.JSModuleRootPath}Layout/BaseLayout.razor.js");
-        await module.InvokeVoidAsync("initTheme");
+        await CommitDispatchService.SubscribeAsync(NotifyCommit);
+        await RebootDispatchService.SubscribeAsync(NotifyReboot);
+
         _init = true;
     }
 
@@ -124,22 +111,10 @@ public partial class BaseLayout : IDisposable
     /// <summary>
     /// 释放资源
     /// </summary>
-    /// <param name="disposing"></param>
-    private void Dispose(bool disposing)
+    public async ValueTask DisposeAsync()
     {
-        if (disposing)
-        {
-            CommitDispatchService.UnSubscribe(NotifyCommit);
-            RebootDispatchService.UnSubscribe(NotifyReboot);
-        }
-    }
-
-    /// <summary>
-    /// 释放资源
-    /// </summary>
-    public void Dispose()
-    {
-        Dispose(true);
+        await CommitDispatchService.UnSubscribeAsync(NotifyCommit);
+        await RebootDispatchService.UnSubscribeAsync(NotifyReboot);
         GC.SuppressFinalize(this);
     }
 }

@@ -12,8 +12,9 @@ namespace BootstrapBlazor.Components;
 public interface IRecognizerProvider
 {
     /// <summary>
-    /// <para lang="zh">识别语音回调方法</para>
-    /// <para lang="en">Recognize Speech Callback Method</para>
+    /// <para lang="zh">创建或获取语音识别服务。调用方应在使用结束后异步释放服务。</para>
+    /// <para lang="en">Creates or retrieves a speech recognition service. The caller should asynchronously dispose the service after use.</para>
+    /// <para><version>11.2.1</version></para>
     /// </summary>
-    Task InvokeAsync(RecognizerOption option);
+    IRecognizerService CreateRecognizer();
 }

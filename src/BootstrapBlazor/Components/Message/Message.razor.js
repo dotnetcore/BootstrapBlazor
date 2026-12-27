@@ -1,9 +1,14 @@
 import Data from "../../modules/data.js"
 import EventHandler from "../../modules/event-handler.js"
+import { attachOverlay, supportsPopover } from "../../modules/fullscreen.js"
 
 export function init(id, invoke) {
     const el = document.getElementById(id)
     const msg = { el, invoke, items: [] }
+    if (!supportsPopover(el)) {
+        el.removeAttribute('popover')
+    }
+    msg.detachOverlay = attachOverlay(el)
     Data.set(id, msg)
 }
 
@@ -14,6 +19,16 @@ export function show(id, msgId) {
     }
 
     const msg = Data.get(id)
+    msg.items = msg.items.filter(item => {
+        if (item.el.isConnected) {
+            return true
+        }
+        if (item.animationId) {
+            cancelAnimationFrame(item.animationId)
+        }
+        EventHandler.off(item.el, 'click')
+        return false
+    })
     let msgItem = msg.items.find(i => i.el.id === msgId)
     if (msgItem === void 0) {
         msgItem = { el, animationId: null }
@@ -23,6 +38,28 @@ export function show(id, msgId) {
     if (msgItem.animationId) {
         return;
     }
+
+    if (msg.el.hasAttribute('popover') && supportsPopover(msg.el) && !msg.el.matches(':popover-open')) {
+        msg.el.showPopover()
+    }
+
+    const close = method => {
+        if (!msg.items.includes(msgItem)) {
+            return;
+        }
+
+        if (msgItem.animationId) {
+            cancelAnimationFrame(msgItem.animationId);
+            msgItem.animationId = null;
+        }
+        EventHandler.off(el, 'click');
+        el.classList.add("d-none");
+        msg.items = msg.items.filter(i => i !== msgItem);
+        if (msg.items.length === 0 && msg.el.hasAttribute('popover') && supportsPopover(msg.el) && msg.el.matches(':popover-open')) {
+            msg.el.hidePopover()
+        }
+        return msg.invoke.invokeMethodAsync(method, msgId);
+    };
 
     const autoHide = el.getAttribute('data-bb-autohide') === 'true';
     if (autoHide) {
@@ -35,7 +72,7 @@ export function show(id, msgId) {
 
             const elapsed = ts - start;
             if (elapsed > delay) {
-                close();
+                close("Clear");
             }
             else {
                 msgItem.animationId = requestAnimationFrame(autoCloseAnimation);
@@ -45,38 +82,28 @@ export function show(id, msgId) {
     }
     el.classList.add('show');
 
-    const close = () => {
-        el.classList.add("d-none");
-
-        msg.items = msg.items.filter(i => i.el.id !== msgId);
-        msg.invoke.invokeMethodAsync("Clear", msgId);
-    };
-
     EventHandler.on(el, 'click', '.btn-close', async e => {
         e.preventDefault();
         e.stopPropagation();
 
-        const alert = e.delegateTarget.closest('.alert');
-        if (alert) {
-            EventHandler.off(el, 'click')
-            alert.classList.add("d-none");
-
-            const alertId = alert.getAttribute('id');
-            msg.items = msg.items.filter(i => i.el.id !== alertId);
-            await msg.invoke.invokeMethodAsync('Dismiss', alertId);
-        }
+        await close('Dismiss');
     });
 }
 
 export function dispose(id) {
     const msg = Data.get(id)
     if (msg) {
+        if (msg.el.hasAttribute('popover') && supportsPopover(msg.el) && msg.el.matches(':popover-open')) {
+            msg.el.hidePopover()
+        }
         msg.items.forEach(item => {
+            EventHandler.off(item.el, 'click')
             if (item.animationId) {
                 cancelAnimationFrame(item.animationId);
                 item.animationId = null;
             }
         });
+        msg.detachOverlay?.()
     }
     Data.remove(id)
 }

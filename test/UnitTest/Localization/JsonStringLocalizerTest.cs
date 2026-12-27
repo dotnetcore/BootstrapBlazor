@@ -272,6 +272,31 @@ public class JsonStringLocalizerTest : BootstrapBlazorTestBase
     }
 
     [Fact]
+    public void GetAllStrings_RefreshAfterClear()
+    {
+        var sc = new ServiceCollection();
+        sc.AddConfiguration();
+        sc.AddSingleton<ILocalizationResolve, MutableLocalizationResolve>();
+        sc.AddBootstrapBlazor();
+
+        var provider = sc.BuildServiceProvider();
+        var localizer = provider.GetRequiredService<IStringLocalizer<Foo>>();
+        var cacheManager = provider.GetRequiredService<ICacheManager>();
+        var resolve = provider.GetRequiredService<ILocalizationResolve>() as MutableLocalizationResolve;
+        Assert.NotNull(resolve);
+
+        // 首次调用生成 GetAllStrings 缓存快照
+        Assert.Equal("v1", localizer.GetAllStrings(false).First(static i => i.Name == "refresh-name").Value);
+
+        // 模拟运行期间多语言键值被修改 清理缓存后应重新加载
+        resolve.Value = "v2";
+        Assert.Equal("v1", localizer.GetAllStrings(false).First(static i => i.Name == "refresh-name").Value);
+
+        cacheManager.Clear();
+        Assert.Equal("v2", localizer.GetAllStrings(false).First(static i => i.Name == "refresh-name").Value);
+    }
+
+    [Fact]
     public void HandleMissingItem()
     {
         var sc = new ServiceCollection();
@@ -482,6 +507,15 @@ public class JsonStringLocalizerTest : BootstrapBlazorTestBase
             new("test-localizer-name", "name"),
             new("test-localizer-age", "age")
         };
+    }
+
+    internal class MutableLocalizationResolve : ILocalizationResolve
+    {
+        public string Value { get; set; } = "v1";
+
+        public IEnumerable<LocalizedString> GetAllStringsByCulture(bool includeParentCultures) => [new("refresh-name", Value)];
+
+        public IEnumerable<LocalizedString> GetAllStringsByType(string typeName, bool includeParentCultures) => [new("refresh-name", Value)];
     }
 
     internal class MockLocalizationMissingItemHandler : ILocalizationMissingItemHandler

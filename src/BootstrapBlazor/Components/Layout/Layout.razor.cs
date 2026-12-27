@@ -129,6 +129,20 @@ public partial class Layout : ITabHeader
     public bool IsExpandOnHover { get; set; } = true;
 
     /// <summary>
+    /// <para lang="zh">获得/设置 是否在桌面端侧栏折叠时悬浮显示子菜单而不展开整个侧栏，默认为 false</para>
+    /// <para lang="en">Gets or sets whether to display popup submenus instead of expanding the collapsed sidebar on desktop. Default is false</para>
+    /// <para><version>v11.1.2</version></para>
+    /// </summary>
+    /// <remarks>
+    /// <para lang="zh">启用后桌面端折叠状态下 <see cref="IsExpandOnHover"/> 不生效，移动端保留原有侧栏行为</para>
+    /// <para lang="en">When enabled, <see cref="IsExpandOnHover"/> does not apply to the collapsed sidebar on desktop. Mobile sidebar behavior is unchanged</para>
+    /// </remarks>
+    [Parameter]
+    public bool EnableCollapsedSubMenuPopup { get; set; }
+
+    private bool IsCollapsedMenuPopup => EnableCollapsedSubMenuPopup && IsCollapsed && !IsSmallScreen;
+
+    /// <summary>
     /// <para lang="zh">获得/设置 菜单手风琴效果</para>
     /// <para lang="en">Gets or sets Menu Accordion effect</para>
     /// </summary>
@@ -183,7 +197,7 @@ public partial class Layout : ITabHeader
     /// </summary>
     [Parameter]
     [ExcludeFromCodeCoverage]
-    [Obsolete("已弃用，请使用 ShowSplitBar 单词拼写错误；Deprecated. Please use 'ShowSplitBar' instead. The word 'Splitebar' is misspelled.")]
+    [Obsolete("已弃用，请使用 ShowSplitBar 单词拼写错误；Deprecated, please use 'ShowSplitBar' instead. The word 'Splitebar' is misspelled.")]
     public bool ShowSplitebar { get; set; }
 
     /// <summary>
@@ -228,6 +242,15 @@ public partial class Layout : ITabHeader
     /// </summary>
     [Parameter]
     public string? SideWidth { get; set; }
+
+    /// <summary>
+    /// <para lang="zh">指定侧边栏折叠时的宽度，使用 CSS 长度字符串。</para>
+    /// <para lang="en">Specifies the width of the sidebar when collapsed, using a CSS length string.</para>
+    /// <para><version>v11.0.1</version></para>
+    /// </summary>
+    /// <remarks>接受任何有效的 CSS 长度值。为 null 时使用组件默认值。</remarks>
+    [Parameter]
+    public string? SideCollapsedWidth { get; set; }
 
     /// <summary>
     /// <para lang="zh">获得/设置 Main 模板</para>
@@ -382,6 +405,13 @@ public partial class Layout : ITabHeader
     public string NotAuthorizeUrl { get; set; } = "/Account/Login";
 
     /// <summary>
+    /// <para lang="zh">获得/设置 未授权时是否跳转到 <see cref="NotAuthorizeUrl"/> 默认 true 跳转</para>
+    /// <para lang="en">Gets or sets Whether to navigate to <see cref="NotAuthorizeUrl"/> when unauthorized. Default true navigate</para>
+    /// </summary>
+    [Parameter]
+    public bool IsAutoNavigateWhenNotAuthorize { get; set; } = true;
+
+    /// <summary>
     /// <para lang="zh">获得/设置 是否 enable tab context menu. 默认为 false</para>
     /// <para lang="en">Gets or sets whether enable tab context menu. Default is false</para>
     /// </summary>
@@ -474,8 +504,9 @@ public partial class Layout : ITabHeader
     private string? ClassString => CssBuilder.Default("layout")
         .AddClass("has-sidebar", Side != null && IsFullSide)
         .AddClass("has-footer", ShowFooter && Footer != null)
-        .AddClass("is-collapsed", IsCollapsed && IsExpandOnHover)
-        .AddClass("is-click-expand", IsCollapsed && !IsExpandOnHover)
+        .AddClass("is-collapsed", IsCollapsed && (IsExpandOnHover || IsCollapsedMenuPopup))
+        .AddClass("is-click-expand", IsCollapsed && !IsExpandOnHover && !IsCollapsedMenuPopup)
+        .AddClass("is-menu-popup", IsCollapsedMenuPopup)
         .AddClass("is-fixed-tab", IsFixedTabHeader && UseTabSet)
         .AddClass("is-page", IsPage)
         .AddClassFromAttributes(AdditionalAttributes)
@@ -484,6 +515,7 @@ public partial class Layout : ITabHeader
     private string? StyleString => CssBuilder.Default()
         .AddClass("--bb-layout-header-height: 0px;", Header == null)
         .AddClass("--bb-layout-footer-height: 0px;", ShowFooter == false || Footer == null)
+        .AddClass($"--bb-layout-sidebar-collapse-width: {SideCollapsedWidth};", IsCollapsed && SideCollapsedWidth != null)
         .AddStyleFromAttributes(AdditionalAttributes)
         .Build();
 
@@ -673,7 +705,7 @@ public partial class Layout : ITabHeader
     {
         base.OnParametersSet();
 
-        if (!IsCollapsed || IsExpandOnHover)
+        if (!IsCollapsed || IsExpandOnHover || IsCollapsedMenuPopup)
         {
             _isSidebarExpand = false;
         }
@@ -704,7 +736,15 @@ public partial class Layout : ITabHeader
     [JSInvokable]
     public void SetCollapsed(int width)
     {
-        IsSmallScreen = width < 768;
+        var isSmallScreen = width < 768;
+        if (IsSmallScreen != isSmallScreen)
+        {
+            IsSmallScreen = isSmallScreen;
+            if (EnableCollapsedSubMenuPopup)
+            {
+                StateHasChanged();
+            }
+        }
     }
 
     /// <summary>
@@ -722,17 +762,34 @@ public partial class Layout : ITabHeader
 
     private void Navigation_LocationChanged(object? sender, LocationChangedEventArgs e)
     {
-        if (OnAuthorizing != null)
+        if (OnAuthorizing == null)
         {
-            InvokeAsync(async () =>
-            {
-                var auth = await OnAuthorizing(e.Location);
-                if (!auth)
-                {
-                    Navigation.NavigateTo(NotAuthorizeUrl, true);
-                }
-            });
+            return;
         }
+
+        InvokeAsync(async () =>
+        {
+            var auth = await OnAuthorizing(e.Location);
+            if (auth)
+            {
+                // 当前地址已授权时恢复 UI 状态
+                if (!_authenticated)
+                {
+                    _authenticated = true;
+                    StateHasChanged();
+                }
+            }
+            else if (IsAutoNavigateWhenNotAuthorize)
+            {
+                Navigation.NavigateTo(NotAuthorizeUrl, true);
+            }
+            else if (_authenticated)
+            {
+                // 未开启自动跳转时更新 UI 状态显示 NotAuthorized 模板
+                _authenticated = false;
+                StateHasChanged();
+            }
+        });
     }
 
     /// <summary>
@@ -783,7 +840,7 @@ public partial class Layout : ITabHeader
     /// </summary>
     private void OnClickSidebar()
     {
-        if (IsCollapsed && !IsExpandOnHover && !_isSidebarExpand)
+        if (IsCollapsed && !IsExpandOnHover && !IsCollapsedMenuPopup && !_isSidebarExpand)
         {
             _isSidebarExpand = true;
         }

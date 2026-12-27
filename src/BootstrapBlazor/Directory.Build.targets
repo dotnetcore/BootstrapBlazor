@@ -1,8 +1,6 @@
 <Project>
 
-  <ItemGroup>
-    <PackageReference Include="AspNetCore.SassCompiler" Version="1.93.2" Condition="'$(Configuration)'=='Debug' and '$(TargetFramework)' == '$(RunTargetFramework)'" />
-  </ItemGroup>
+  <Import Project="SassCompiler.targets" />
 
   <PropertyGroup>
     <BootstrapOriginJsFile>$(MSBuildThisFileDirectory)wwwroot/core/bootstrap/js/bootstrap.bundle.min.js</BootstrapOriginJsFile>
@@ -20,6 +18,19 @@
     <Message Text="Bundler min css ..." Importance="high"></Message>
     <Exec Command="dotnet tool restore"></Exec>
     <Exec Command="dotnet css-bundler $(MSBuildThisFileDirectory)bundler.json"></Exec>
+  </Target>
+
+  <Target Name="GeneratePackageSkillDocs" BeforeTargets="_GetPackageFiles" Condition="'$(IsPackable)' == 'true'">
+    <Message Text="Generating BootstrapBlazor package skill docs ..." Importance="high" />
+    <PropertyGroup>
+      <BootstrapBlazorSkillDocsPath>$(MSBuildThisFileDirectory)skills/bb-api/references</BootstrapBlazorSkillDocsPath>
+    </PropertyGroup>
+    <Exec Command="dotnet tool restore" />
+    <RemoveDir Directories="$(BootstrapBlazorSkillDocsPath)" />
+    <Exec Command='dotnet llms-docs --output "$(BootstrapBlazorSkillDocsPath)"' WorkingDirectory="$(MSBuildThisFileDirectory)" />
+    <ItemGroup>
+      <None Include="$(MSBuildThisFileDirectory)skills/bb-api/**/*" Pack="true" PackagePath="skills/bb-api" />
+    </ItemGroup>
   </Target>
 
 </Project>

@@ -17,7 +17,11 @@
     @if (ShowUsedTime)
     {
         <span class="speech-wave-time">
-            <span class="used-time">@UsedTimeSpanString</span>/ <span>@TotalTimeSpanString</span>
+            <span class="used-time">@UsedTimeSpanString</span>
+            @if (TotalTime != 0)
+            {
+                <span>/ @TotalTimeSpanString</span>
+            }
         </span>
     }
 </div>

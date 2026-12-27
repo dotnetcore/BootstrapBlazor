@@ -1,8 +1,10 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
+  <Import Project="..\..\src\BootstrapBlazor\SassCompiler.targets" />
+
   <ItemGroup>
     <PackageReference Include="bunit" Version="2.*" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.*" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.*" />
   </ItemGroup>
 
   <ItemGroup>
@@ -53,6 +55,7 @@
     <Using Include="Bunit" />
     <Using Include="Microsoft.AspNetCore.Components" />
     <Using Include="UnitTest.Core" />
+    <Using Include="Xunit.TestContext" Alias="TestContext" />
   </ItemGroup>
   
 </Project>

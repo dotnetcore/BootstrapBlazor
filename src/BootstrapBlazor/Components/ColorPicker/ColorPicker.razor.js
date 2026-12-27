@@ -1,5 +1,6 @@
 import { addLink, addScript } from "../../modules/utility.js"
 import Data from "../../modules/data.js"
+import { getFullscreenContainer } from "../../modules/fullscreen.js"
 
 export async function init(id, invoke, styleSheet, options) {
     const obj = { invoke, pickr: null };
@@ -16,6 +17,7 @@ export function dispose(id) {
     const data = Data.get(id);
     Data.remove(id);
     if (data && data.pickr) {
+        document.removeEventListener('fullscreenchange', data.updateOverlay);
         data.pickr.destroyAndRemove();
     }
 }
@@ -48,6 +50,27 @@ const getOrCreatePickr = async (id, picker, styleSheet, options) => {
             const config = getOptions(el, options)
             const pickr = Pickr.create(config);
 
+            picker.updateOverlay = () => {
+                const app = pickr.getRoot().app;
+                const container = getFullscreenContainer(el, el.closest('dialog.bb-modal-host') ?? document.body);
+                if (app.parentElement !== container) {
+                    const focused = document.activeElement;
+                    const open = pickr.isOpen();
+                    if (open) {
+                        pickr.hide();
+                    }
+                    container.append(app);
+                    if (open) {
+                        pickr.show();
+                    }
+                    if (app.contains(focused)) {
+                        focused.focus({ preventScroll: true });
+                    }
+                }
+            };
+            document.addEventListener('fullscreenchange', picker.updateOverlay);
+            picker.updateOverlay();
+
             pickr.on('save', (color, instance) => {
                 instance.hide();
                 invoke.invokeMethodAsync('OnColorChanged', formatColorString(color));
@@ -59,8 +82,10 @@ const getOrCreatePickr = async (id, picker, styleSheet, options) => {
         }
     }
     else if (picker.pickr) {
+        document.removeEventListener('fullscreenchange', picker.updateOverlay);
         picker.pickr.destroyAndRemove();
         picker.pickr = null;
+        picker.updateOverlay = null;
     }
 }
 

@@ -228,6 +228,61 @@ public class LayoutTest : BootstrapBlazorTestBase
         cut.WaitForAssertion(() => Assert.DoesNotContain("is-collapsed", cut.Markup));
     }
 
+    [Theory]
+    [InlineData(false, false, 767, false)]
+    [InlineData(false, false, 768, false)]
+    [InlineData(false, true, 767, false)]
+    [InlineData(false, true, 768, false)]
+    [InlineData(true, false, 767, false)]
+    [InlineData(true, false, 768, false)]
+    [InlineData(true, true, 767, false)]
+    [InlineData(true, true, 768, true)]
+    public async Task CollapsedSubMenuPopup_RequiresEnabledCollapsedDesktop(bool enabled, bool collapsed, int width, bool expectedPopup)
+    {
+        var cut = Context.Render<Layout>(pb =>
+        {
+            pb.Add(a => a.Side, CreateSide());
+            pb.Add(a => a.Menus, new[] { new MenuItem("Parent") { Items = [new("Child")] } });
+            pb.Add(a => a.EnableCollapsedSubMenuPopup, enabled);
+            pb.Add(a => a.IsCollapsed, collapsed);
+            pb.Add(a => a.IsExpandOnHover, false);
+        });
+
+        await cut.InvokeAsync(() => cut.Instance.SetCollapsed(width));
+
+        Assert.Equal(expectedPopup, cut.Find("section.layout").ClassList.Contains("is-menu-popup"));
+        Assert.Equal(expectedPopup, cut.FindComponent<Menu>().Instance.IsCollapsed);
+        Assert.Equal(enabled, cut.FindComponent<Menu>().Instance.EnableCollapsedSubMenuPopup);
+        Assert.Equal(expectedPopup, cut.Find("nav.menu").ClassList.Contains("is-collapsed"));
+        Assert.Equal(expectedPopup, cut.FindAll("[popover='manual']").Count > 0);
+        Assert.Equal(collapsed && !expectedPopup, cut.Find("section.layout").ClassList.Contains("is-click-expand"));
+    }
+
+    [Fact]
+    public async Task CollapsedSubMenuPopup_TracksScreenSizeChanges()
+    {
+        var cut = Context.Render<Layout>(pb =>
+        {
+            pb.Add(a => a.Side, CreateSide());
+            pb.Add(a => a.IsFullSide, true);
+            pb.Add(a => a.Menus, new[] { new MenuItem("Parent") { Items = [new("Child")] } });
+            pb.Add(a => a.EnableCollapsedSubMenuPopup, true);
+            pb.Add(a => a.IsCollapsed, true);
+            pb.Add(a => a.IsExpandOnHover, false);
+        });
+
+        Assert.Contains("is-menu-popup", cut.Find("section.layout").ClassList);
+        await cut.InvokeAsync(() => cut.Instance.SetCollapsed(767));
+        Assert.DoesNotContain("is-menu-popup", cut.Find("section.layout").ClassList);
+        Assert.False(cut.FindComponent<Menu>().Instance.IsCollapsed);
+        await cut.Find(".layout-side").ClickAsync();
+        Assert.Contains("is-expand", cut.Find(".layout-side").ClassList);
+
+        await cut.InvokeAsync(() => cut.Instance.SetCollapsed(768));
+        Assert.Contains("is-menu-popup", cut.Find("section.layout").ClassList);
+        Assert.True(cut.FindComponent<Menu>().Instance.IsCollapsed);
+    }
+
     [Fact]
     public async Task IsExpandOnHover_OK()
     {
@@ -343,6 +398,26 @@ public class LayoutTest : BootstrapBlazorTestBase
 
         cut.Render(pb => pb.Add(a => a.SideWidth, ""));
         cut.WaitForAssertion(() => Assert.DoesNotContain("width:", cut.Markup));
+    }
+
+    [Fact]
+    public void SideCollapsedWidth_OK()
+    {
+        var cut = Context.Render<Layout>(pb =>
+        {
+            pb.Add(a => a.IsCollapsed, false);
+            pb.Add(a => a.SideCollapsedWidth, "80px");
+        });
+        cut.DoesNotContain("--bb-layout-sidebar-collapse-width");
+
+        cut.Render(pb => pb.Add(a => a.IsCollapsed, true));
+        cut.Contains("--bb-layout-sidebar-collapse-width: 80px;");
+
+        cut.Render(pb => pb.Add(a => a.SideCollapsedWidth, "20%"));
+        cut.Contains("--bb-layout-sidebar-collapse-width: 20%;");
+
+        cut.Render(pb => pb.Add(a => a.SideCollapsedWidth, null));
+        cut.DoesNotContain("--bb-layout-sidebar-collapse-width");
     }
 
     [Fact]
@@ -539,6 +614,144 @@ public class LayoutTest : BootstrapBlazorTestBase
         });
         navMan.NavigateTo("/");
         cut.WaitForAssertion(() => Assert.Equal("http://localhost/Test", navMan.Uri));
+    }
+
+    [Fact]
+    public void IsAutoNavigateWhenNotAuthorize_Ok()
+    {
+        var navMan = Context.Services.GetRequiredService<BunitNavigationManager>();
+        var cut = Context.Render<Layout>(pb =>
+        {
+            pb.Add(a => a.Resource, null);
+            pb.Add(a => a.NotAuthorizeUrl, "/Test");
+            pb.Add(a => a.IsAutoNavigateWhenNotAuthorize, false);
+            pb.Add(a => a.OnAuthorizing, url => Task.FromResult(false));
+        });
+        navMan.NavigateTo("/");
+        cut.WaitForAssertion(() => Assert.Equal("http://localhost/", navMan.Uri));
+    }
+
+    [Fact]
+    public void IsAutoNavigateWhenNotAuthorize_RenderNotAuthorized()
+    {
+        var navMan = Context.Services.GetRequiredService<BunitNavigationManager>();
+        var cut = Context.Render<Layout>(pb =>
+        {
+            pb.Add(a => a.Resource, null);
+            pb.Add(a => a.NotAuthorizeUrl, "/Test");
+            pb.Add(a => a.IsAutoNavigateWhenNotAuthorize, false);
+            pb.Add(a => a.Main, builder => builder.AddContent(0, "Main"));
+            pb.Add(a => a.NotAuthorized, builder => builder.AddContent(0, "NotAuth"));
+            pb.Add(a => a.OnAuthorizing, url => Task.FromResult(false));
+        });
+
+        // 初始状态已授权 渲染 Main 内容
+        Assert.Contains("Main", cut.Markup);
+        Assert.DoesNotContain("NotAuth", cut.Markup);
+
+        // 导航到未授权地址 不跳转 显示 NotAuthorized 模板
+        navMan.NavigateTo("/unauthorized");
+        cut.WaitForAssertion(() => Assert.Contains("NotAuth", cut.Markup));
+        Assert.Equal("http://localhost/unauthorized", navMan.Uri);
+        Assert.DoesNotContain("Main", cut.Markup);
+    }
+
+    [Fact]
+    public void IsAutoNavigateWhenNotAuthorize_RestoreAuthorized()
+    {
+        var navMan = Context.Services.GetRequiredService<BunitNavigationManager>();
+        var authenticated = false;
+        var cut = Context.Render<Layout>(pb =>
+        {
+            pb.Add(a => a.Resource, null);
+            pb.Add(a => a.NotAuthorizeUrl, "/Test");
+            pb.Add(a => a.IsAutoNavigateWhenNotAuthorize, false);
+            pb.Add(a => a.Main, builder => builder.AddContent(0, "Main"));
+            pb.Add(a => a.NotAuthorized, builder => builder.AddContent(0, "NotAuth"));
+            pb.Add(a => a.OnAuthorizing, url => Task.FromResult(authenticated));
+        });
+
+        // 导航到未授权地址 显示 NotAuthorized 模板
+        navMan.NavigateTo("/unauthorized");
+        cut.WaitForAssertion(() => Assert.Contains("NotAuth", cut.Markup));
+
+        // 导航到已授权地址 恢复 Layout 内容
+        authenticated = true;
+        navMan.NavigateTo("/authorized");
+        cut.WaitForAssertion(() => Assert.Contains("Main", cut.Markup));
+        Assert.DoesNotContain("NotAuth", cut.Markup);
+        Assert.Equal("http://localhost/authorized", navMan.Uri);
+    }
+
+    [Fact]
+    public void IsAutoNavigateWhenNotAuthorize_DefaultNavigateToLogin()
+    {
+        var navMan = Context.Services.GetRequiredService<BunitNavigationManager>();
+        var cut = Context.Render<Layout>(pb =>
+        {
+            pb.Add(a => a.Resource, null);
+            pb.Add(a => a.NotAuthorizeUrl, "/Test");
+            pb.Add(a => a.Main, builder => builder.AddContent(0, "Main"));
+            pb.Add(a => a.NotAuthorized, builder => builder.AddContent(0, "NotAuth"));
+            pb.Add(a => a.OnAuthorizing, url => Task.FromResult(url == "http://localhost/Test"));
+        });
+
+        // 默认 IsAutoNavigateWhenNotAuthorize = true 跳转到 NotAuthorizeUrl 不显示 NotAuthorized 模板
+        navMan.NavigateTo("/unauthorized");
+        cut.WaitForAssertion(() => Assert.Equal("http://localhost/Test", navMan.Uri));
+        Assert.DoesNotContain("NotAuth", cut.Markup);
+        Assert.Contains("Main", cut.Markup);
+    }
+
+    [Fact]
+    public void IsAutoNavigateWhenNotAuthorize_OnAuthorizingNull()
+    {
+        var navMan = Context.Services.GetRequiredService<BunitNavigationManager>();
+        var cut = Context.Render<Layout>(pb =>
+        {
+            pb.Add(a => a.Resource, null);
+            pb.Add(a => a.NotAuthorizeUrl, "/Test");
+            pb.Add(a => a.IsAutoNavigateWhenNotAuthorize, false);
+            pb.Add(a => a.Main, builder => builder.AddContent(0, "Main"));
+            pb.Add(a => a.NotAuthorized, builder => builder.AddContent(0, "NotAuth"));
+        });
+
+        // 未设置 OnAuthorizing 时不订阅 LocationChanged 事件 导航不执行任何授权逻辑
+        navMan.NavigateTo("/unauthorized");
+        Assert.Equal("http://localhost/unauthorized", navMan.Uri);
+        Assert.Contains("Main", cut.Markup);
+        Assert.DoesNotContain("NotAuth", cut.Markup);
+    }
+
+    [Fact]
+    public void IsAutoNavigateWhenNotAuthorize_OnAuthorizingSetToNull()
+    {
+        var navMan = Context.Services.GetRequiredService<BunitNavigationManager>();
+        var invoked = 0;
+        var cut = Context.Render<Layout>(pb =>
+        {
+            pb.Add(a => a.Resource, null);
+            pb.Add(a => a.NotAuthorizeUrl, "/Test");
+            pb.Add(a => a.IsAutoNavigateWhenNotAuthorize, false);
+            pb.Add(a => a.Main, builder => builder.AddContent(0, "Main"));
+            pb.Add(a => a.NotAuthorized, builder => builder.AddContent(0, "NotAuth"));
+            pb.Add(a => a.OnAuthorizing, url =>
+            {
+                invoked++;
+                return Task.FromResult(false);
+            });
+        });
+
+        navMan.NavigateTo("/unauthorized");
+        cut.WaitForAssertion(() => Assert.Contains("NotAuth", cut.Markup));
+        Assert.Equal(1, invoked);
+
+        // 将 OnAuthorizing 置为 null 后续导航直接返回不再执行授权逻辑
+        cut.Render(pb => pb.Add(a => a.OnAuthorizing, (Func<string, Task<bool>>?)null));
+        navMan.NavigateTo("/home");
+        Assert.Equal("http://localhost/home", navMan.Uri);
+        Assert.Equal(1, invoked);
+        Assert.Contains("NotAuth", cut.Markup);
     }
 
     [Fact]

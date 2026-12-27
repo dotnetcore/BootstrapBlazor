@@ -9,6 +9,7 @@ using System.ComponentModel;
 using System.Data;
 using System.Linq.Expressions;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace BootstrapBlazor.Components;
 
@@ -18,6 +19,9 @@ namespace BootstrapBlazor.Components;
 /// </summary>
 public static class Utility
 {
+    // Keep the property index only as long as the emitted type is alive.
+    private static readonly ConditionalWeakTable<Type, Dictionary<string, PropertyInfo>> _dynamicProperties = [];
+
     /// <summary>
     /// <para lang="zh">获取资源文件中 <see cref="DisplayAttribute"/>/<see cref="DisplayNameAttribute"/> 标签名称方法</para>
     /// <para lang="en">Get <see cref="DisplayAttribute"/>/<see cref="DisplayNameAttribute"/> name from resource file</para>
@@ -198,20 +202,24 @@ public static class Utility
     /// </param>
     public static object? GetPropertyValue(object model, string fieldName)
     {
-        return model.GetType().Assembly.IsDynamic
-            ? ReflectionInvoke()
-            : GetPropertyValue<object, object?>(model, fieldName);
-
-        object? ReflectionInvoke()
+        var type = model.GetType();
+        if (!type.Assembly.IsDynamic)
         {
-            object? ret = null;
-            var propertyInfo = model.GetType().GetRuntimeProperties().FirstOrDefault(i => i.Name == fieldName);
-            if (propertyInfo != null)
-            {
-                ret = propertyInfo.GetValue(model);
-            }
-            return ret;
+            return GetPropertyValue<object, object?>(model, fieldName);
         }
+
+        var properties = _dynamicProperties.GetValue(type, static t =>
+        {
+            var index = new Dictionary<string, PropertyInfo>(StringComparer.Ordinal);
+            foreach (var property in t.GetRuntimeProperties())
+            {
+                index.TryAdd(property.Name, property);
+            }
+            return index;
+        });
+        return fieldName != null && properties.TryGetValue(fieldName, out var propertyInfo)
+            ? propertyInfo.GetValue(model)
+            : null;
     }
 
     /// <summary>
@@ -723,7 +731,11 @@ public static class Utility
     ///  <para lang="zh">是否跳过验证 优先级高于 IEditorItem.SkipValidate 和 isSearch 参数</para>
     ///  <para lang="en">Whether to skip validation, higher priority than IEditorItem.SkipValidate and isSearch parameter</para>
     /// </param>
-    public static void CreateComponentByFieldType(this RenderTreeBuilder builder, ComponentBase component, IEditorItem item, object model, ItemChangedType changedType = ItemChangedType.Update, bool isSearch = false, ILookupService? lookupService = null, bool? skipValidate = null)
+    /// <param name="enableComplexProperty">
+    ///  <para lang="zh">是否启用复杂属性</para>
+    ///  <para lang="en">Whether to enable complex property</para>
+    /// </param>
+    public static void CreateComponentByFieldType(this RenderTreeBuilder builder, ComponentBase component, IEditorItem item, object model, ItemChangedType changedType = ItemChangedType.Update, bool isSearch = false, ILookupService? lookupService = null, bool? skipValidate = null, bool enableComplexProperty = true)
     {
         var fieldType = item.PropertyType;
         var fieldName = item.GetFieldName();
@@ -731,7 +743,7 @@ public static class Utility
 
         var fieldValue = GenerateValue(model, fieldName);
         var fieldValueChanged = GenerateValueChanged(component, model, fieldName, fieldType);
-        var valueExpression = GenerateValueExpression(model, fieldName, fieldType);
+        var valueExpression = GenerateValueExpression(model, fieldName, fieldType, enableComplexProperty);
         var componentType = item.ComponentType ?? GenerateComponentType(item);
         builder.OpenComponent(0, componentType);
         if (componentType.IsSubclassOf(typeof(ValidateBase<>).MakeGenericType(fieldType)))
@@ -858,9 +870,23 @@ public static class Utility
     ///  <para lang="en">Field type</para>
     /// </param>
     public static object GenerateValueExpression(object model, string fieldName, Type fieldType)
+        => GenerateValueExpression(model, fieldName, fieldType, true);
+
+    /// <summary>
+    /// <para lang="zh">通过指定类型实例获取属性 Lambda 表达式</para>
+    /// <para lang="en">Get property Lambda expression by specified type instance</para>
+    /// </summary>
+    /// <param name="model"></param>
+    /// <param name="fieldName"></param>
+    /// <param name="fieldType"></param>
+    /// <param name="enableComplexProperty">
+    ///  <para lang="zh">是否启用包含点号的复杂属性名支持</para>
+    ///  <para lang="en">Whether to support complex property names containing dots</para>
+    /// </param>
+    public static object GenerateValueExpression(object model, string fieldName, Type fieldType, bool enableComplexProperty)
     {
         var type = model.GetType();
-        return fieldName.Contains('.') ? ComplexPropertyValueExpression() : SimplePropertyValueExpression();
+        return enableComplexProperty && fieldName.Contains('.') ? ComplexPropertyValueExpression() : SimplePropertyValueExpression();
 
         object SimplePropertyValueExpression()
         {

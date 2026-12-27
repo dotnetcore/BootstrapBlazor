@@ -40,12 +40,16 @@ public class JSModuleTest
         await module.DisposeAsync();
     }
 
-    [Fact]
-    public async Task Dispose_Error()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Dispose_Error(bool asyncDispose)
     {
-        var js = new MockErrorJSObjectReference();
+        var js = new MockErrorJSObjectReference(asyncDispose);
         var module = new JSModule(js);
-        await module.DisposeAsync();
+        var exception = await Record.ExceptionAsync(async () => await module.DisposeAsync());
+        Assert.Null(exception);
+        Assert.Equal(1, js.DisposeCallCount);
     }
 
     [Fact]
@@ -110,31 +114,40 @@ public class JSModuleTest
         await module.SetMemorialModeAsync(true);
     }
 
-    private class MockErrorJSObjectReference : MockJSObjectReference
+    [Fact]
+    public async Task JSModule_GetMemorial()
     {
-        protected override ValueTask DisposeAsyncCore(bool disposing)
-        {
-            throw new InvalidOperationException();
-        }
+        var js = new MockTaskCanceledObjectReference();
+        var module = new JSModule(js);
+        await module.GetMemorialModeAsync();
+    }
 
-        public override ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
+    [Fact]
+    public async Task JSModule_ToggleMemorial()
+    {
+        var js = new MockTaskCanceledObjectReference();
+        var module = new JSModule(js);
+        await module.ToggleMemorialModeAsync();
+    }
+
+    private class MockErrorJSObjectReference(bool asyncDispose) : MockJSObjectReference
+    {
+        public int DisposeCallCount { get; private set; }
+
+        public override ValueTask DisposeAsync()
         {
+            DisposeCallCount++;
+            if (asyncDispose)
+            {
+                return ValueTask.FromException(new InvalidOperationException());
+            }
             throw new InvalidOperationException();
         }
     }
 
     private class MockJSObjectReference : IJSObjectReference
     {
-        protected virtual ValueTask DisposeAsyncCore(bool disposing)
-        {
-            return ValueTask.CompletedTask;
-        }
-
-        public async ValueTask DisposeAsync()
-        {
-            await DisposeAsyncCore(true);
-            GC.SuppressFinalize(this);
-        }
+        public virtual ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
         public virtual ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
         {

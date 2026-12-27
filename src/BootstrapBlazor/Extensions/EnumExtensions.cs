@@ -3,8 +3,10 @@
 // See the LICENSE file in the project root for more information.
 // Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
+using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace BootstrapBlazor.Components;
 
@@ -14,6 +16,8 @@ namespace BootstrapBlazor.Components;
 /// </summary>
 public static class EnumExtensions
 {
+    private static readonly ConditionalWeakTable<Type, ConcurrentDictionary<string, string>> _descriptions = new();
+
     /// <summary>
     /// <para lang="zh">获得 枚举值的 <see cref="DescriptionAttribute"/> 标签值</para>
     /// <para lang="en">Gets the <see cref="DescriptionAttribute"/> value of the enum value</para>
@@ -29,14 +33,32 @@ public static class EnumExtensions
     /// <param name="fieldName"></param>
     public static string ToDescriptionString(this Type? type, string? fieldName)
     {
-        var ret = string.Empty;
-        if (type != null && !string.IsNullOrEmpty(fieldName))
+        if (type == null || string.IsNullOrEmpty(fieldName))
         {
-            var t = Nullable.GetUnderlyingType(type) ?? type;
-            var attributes = t.GetField(fieldName)?.GetCustomAttribute<DescriptionAttribute>(true);
-            ret = attributes?.Description ?? fieldName;
+            return string.Empty;
         }
-        return ret;
+
+        var t = Nullable.GetUnderlyingType(type) ?? type;
+        var cache = t.IsEnum ? _descriptions.GetOrCreateValue(t) : null;
+        if (cache != null && cache.TryGetValue(fieldName, out var description))
+        {
+            return description;
+        }
+
+        var field = t.GetField(fieldName);
+        if (field == null)
+        {
+            return fieldName;
+        }
+
+        var attribute = field.GetCustomAttribute<DescriptionAttribute>(true);
+        var result = attribute?.Description ?? fieldName;
+        // Derived attributes may resolve a localized description at access time.
+        if (cache != null && (attribute == null || attribute.GetType() == typeof(DescriptionAttribute)))
+        {
+            cache.TryAdd(fieldName, result);
+        }
+        return result;
     }
 
     /// <summary>

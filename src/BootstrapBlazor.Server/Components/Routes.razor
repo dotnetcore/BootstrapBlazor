@@ -1,4 +1,4 @@
-<Router AppAssembly="@typeof(Program).Assembly" NotFoundPage="typeof(Pages.NotFound)">
+<Router AppAssembly="@typeof(Program).Assembly" NotFoundPage="typeof(Pages.Error)">
     <Found Context="routeData">
         <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
         <FocusOnNavigate RouteData="routeData" Selector="h3" />

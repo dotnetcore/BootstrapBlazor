@@ -11,11 +11,6 @@ using System.Globalization;
 using System.Linq.Expressions;
 using System.Reflection;
 
-#if NET8_0_OR_GREATER
-using System.Runtime.CompilerServices;
-using System.Collections.Frozen;
-#endif
-
 namespace BootstrapBlazor.Components;
 
 /// <summary>
@@ -294,7 +289,7 @@ internal class CacheManager : ICacheManager
         }
         IStringLocalizer? ret = null;
         var factories = Instance.Provider.GetServices<IStringLocalizerFactory>();
-        var factory = factories.LastOrDefault(a => a is not JsonStringLocalizerFactory);
+        var factory = factories.LastOrDefault(static a => a is not JsonStringLocalizerFactory);
         if (factory != null)
         {
             var type = assembly.GetType(typeName);
@@ -307,6 +302,18 @@ internal class CacheManager : ICacheManager
     }
 
     /// <summary>
+    /// <para lang="zh">获取缓存的本地化资源集合，缓存未命中时通过工厂方法创建</para>
+    /// <para lang="en">Gets the cached localized string collection, creating it with the factory on a cache miss</para>
+    /// </summary>
+    /// <param name="key"><para lang="zh">缓存键</para><para lang="en">Cache key</para></param>
+    /// <param name="factory"><para lang="zh">缓存未命中时用于创建资源集合的方法</para><para lang="en">Factory used to create the collection on a cache miss</para></param>
+    /// <returns><para lang="zh">缓存中已有或新创建的本地化资源集合</para><para lang="en">The cached or newly created localized string collection</para></returns>
+    internal static IEnumerable<LocalizedString> GetOrUpdateAllString(string key, Func<IEnumerable<LocalizedString>> factory)
+    {
+        return Instance.GetOrCreate(key, _ => factory());
+    }
+
+    /// <summary>
     /// <para lang="zh">获取指定文化本地化资源集合</para>
     /// <para lang="en">Get localized string collection for specified culture</para>
     /// </summary>
@@ -314,6 +321,9 @@ internal class CacheManager : ICacheManager
     /// <param name="typeName"><para lang="zh">类型名称</para><para lang="en">typename</para></param>
     public static IEnumerable<LocalizedString>? GetAllStringsByTypeName(Assembly assembly, string typeName)
         => GetJsonStringByTypeName(GetJsonLocalizationOption(), assembly, typeName, CultureInfo.CurrentUICulture.Name);
+
+    internal static LocalizedString? GetJsonStringFromAssembly(Assembly assembly, string typeName, string name)
+        => GetJsonStringFromAssembly(GetJsonLocalizationOption(), assembly, typeName, CultureInfo.CurrentUICulture.Name, false)?.GetValueOrDefault(name);
 
     /// <summary>
     /// <para lang="zh">通过指定程序集获取所有本地化信息键值集合</para>
@@ -325,16 +335,13 @@ internal class CacheManager : ICacheManager
     /// <param name="cultureName"><para lang="zh">cultureName 未空时使用 CultureInfo.CurrentUICulture.Name</para><para lang="en">cultureName 未空时使用 CultureInfo.CurrentUICulture.Name</para></param>
     /// <param name="forceLoad"><para lang="zh">默认 false 使用缓存值 设置 true 时内部强制重新加载</para><para lang="en">default is false 使用缓存value Sets true 时内部强制重新加载</para></param>
     public static IEnumerable<LocalizedString>? GetJsonStringByTypeName(JsonLocalizationOptions option, Assembly assembly, string typeName, string? cultureName = null, bool forceLoad = false)
+        => assembly.IsDynamic ? null : GetJsonStringFromAssembly(option, assembly, typeName, cultureName ?? CultureInfo.CurrentUICulture.Name, forceLoad)?.Values ?? Enumerable.Empty<LocalizedString>();
+
+    private static Dictionary<string, LocalizedString>? GetJsonStringFromAssembly(JsonLocalizationOptions option, Assembly assembly, string typeName, string cultureName, bool forceLoad)
     {
-        if (assembly.IsDynamic)
+        if (assembly.IsDynamic || string.IsNullOrEmpty(cultureName))
         {
             return null;
-        }
-
-        cultureName ??= CultureInfo.CurrentUICulture.Name;
-        if (string.IsNullOrEmpty(cultureName))
-        {
-            return [];
         }
 
         var key = $"{CacheKeyPrefix}-{nameof(GetJsonStringByTypeName)}-{assembly.GetUniqueName()}-{cultureName}";
@@ -343,25 +350,17 @@ internal class CacheManager : ICacheManager
             Instance.Cache.Remove(key);
         }
 
-        var localizedItems = Instance.GetOrCreate(key, entry =>
+        var index = Instance.GetOrCreate(key, entry =>
         {
             var sections = option.GetJsonStringFromAssembly(assembly, cultureName);
-            var items = sections.SelectMany(section => section.GetChildren().Select(kv =>
-            {
-                var value = kv.Value;
-                if (value == null && option.UseKeyWhenValueIsNull == true)
+            return sections.ToDictionary(section => section.Key, section =>
+                section.GetChildren().ToDictionary(kv => kv.Key, kv =>
                 {
-                    value = kv.Key;
-                }
-                return new LocalizedString(kv.Key, value ?? "", false, section.Key);
-            }));
-#if NET8_0_OR_GREATER
-            return items.ToFrozenSet();
-#else
-            return items.ToHashSet();
-#endif
+                    var value = kv.Value ?? (option.UseKeyWhenValueIsNull ? kv.Key : "");
+                    return new LocalizedString(kv.Key, value, false, section.Key);
+                }, StringComparer.Ordinal), StringComparer.OrdinalIgnoreCase);
         });
-        return localizedItems.Where(item => item.SearchedLocation!.Equals(typeName, StringComparison.OrdinalIgnoreCase));
+        return index.GetValueOrDefault(typeName);
     }
 
     /// <summary>
@@ -635,13 +634,13 @@ internal class CacheManager : ICacheManager
     public static Func<IEnumerable<T>, string, SortOrder, IEnumerable<T>> GetSortFunc<T>()
     {
         var cacheKey = $"{CacheKeyPrefix}-Lambda-{nameof(GetSortFunc)}-{typeof(T).GetUniqueTypeName()}";
-        return Instance.GetOrCreate(cacheKey, entry => LambdaExtensions.GetSortLambda<T>().Compile());
+        return Instance.GetOrCreate(cacheKey, static _ => LambdaExtensions.GetSortLambda<T>().Compile());
     }
 
     public static Func<IEnumerable<T>, List<string>, IEnumerable<T>> GetSortListFunc<T>()
     {
         var cacheKey = $"{CacheKeyPrefix}-Lambda-{nameof(GetSortListFunc)}-{typeof(T).GetUniqueTypeName()}";
-        return Instance.GetOrCreate(cacheKey, entry => LambdaExtensions.GetSortListLambda<T>().Compile());
+        return Instance.GetOrCreate(cacheKey, static _ => LambdaExtensions.GetSortListLambda<T>().Compile());
     }
     #endregion
 
@@ -663,8 +662,8 @@ internal class CacheManager : ICacheManager
     }
 
     private static IEnumerable<string?> ConvertToString<TSource>(List<TSource> source) => source is List<SelectedItem> list
-        ? list.Select(i => i.Value)
-        : source.Select(i => i?.ToString());
+        ? list.Select(static i => i.Value)
+        : source.Select(static i => i?.ToString());
     #endregion
 
     #region OnValueChanged Lambda

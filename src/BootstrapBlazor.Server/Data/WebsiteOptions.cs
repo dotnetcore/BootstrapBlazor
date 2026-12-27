@@ -104,6 +104,8 @@ public class WebsiteOptions
     /// </summary>
     public FrozenDictionary<string, string?> SourceCodes { get; private set; }
 
+    internal IConfigurationSection MenuConfiguration { get; }
+
     /// <summary>
     /// 获得/设置 资源配置集合
     /// </summary>
@@ -141,9 +143,10 @@ public class WebsiteOptions
     public WebsiteOptions()
     {
         var config = GetConfiguration("docs.json");
-        SourceCodes = config.GetSection("src").GetChildren().Select(c => new KeyValuePair<string, string?>(c.Key, c.Value)).ToFrozenDictionary(item => item.Key, item => item.Value);
-        Videos = config.GetSection("video").GetChildren().Select(c => new KeyValuePair<string, string?>(c.Key, c.Value)).ToFrozenDictionary(item => item.Key, item => item.Value);
-        Links = config.GetSection("link").GetChildren().Select(c => new KeyValuePair<string, string?>(c.Key, c.Value)).ToFrozenDictionary(item => item.Key, item => item.Value);
+        MenuConfiguration = config.GetSection("menu");
+        SourceCodes = config.GetSection("src").GetChildren().Select(static c => new KeyValuePair<string, string?>(c.Key, c.Value)).ToFrozenDictionary(static item => item.Key, static item => item.Value);
+        Videos = config.GetSection("video").GetChildren().Select(static c => new KeyValuePair<string, string?>(c.Key, c.Value)).ToFrozenDictionary(static item => item.Key, static item => item.Value);
+        Links = config.GetSection("link").GetChildren().Select(static c => new KeyValuePair<string, string?>(c.Key, c.Value)).ToFrozenDictionary(static item => item.Key, static item => item.Value);
 
 #if DEBUG
         IsDevelopment = true;

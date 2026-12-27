@@ -56,24 +56,18 @@
     "Months": "Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec",
     "MonthLists": "Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec",
     "WeekLists": "Sun,Mon,Tue,Wed,Thu,Fri,Sat",
-    "GenericTypeErrorMessage": "DateTimePicker only supports DateTime DateTime? DateTimeOffset DateTimeOffset?",
-    "Today": "Today",
-    "Yesterday": "Yesterday",
-    "Week": "A week ago"
+    "GenericTypeErrorMessage": "DateTimePicker only supports DateTime DateTime? DateTimeOffset DateTimeOffset?"
   },
   "BootstrapBlazor.Components.DateTimeRange": {
     "SeparateText": "To",
-    "StartPlaceHolderText": "Start date",
-    "EndPlaceHolderText": "End date",
+    "StartPlaceHolderText": "Start time",
+    "EndPlaceHolderText": "End time",
     "ClearButtonText": "Clear",
     "TodayButtonText": "Today",
     "ConfirmButtonText": "Ok",
     "DateTimeFormat": "M/d/yyyy hh\\:mm\\:ss tt",
     "DateFormat": "M/d/yyyy",
-    "Last7Days": "Last 7 Days",
-    "Last30Days": "Last 30 Days",
-    "ThisMonth": "This Month",
-    "LastMonth": "Last Month"
+    "TimeFormat": "hh\\:mm\\:ss"
   },
   "BootstrapBlazor.Components.BootstrapInputNumber": {
     "ParsingErrorMessage": "The {0} field must be a number."
@@ -265,6 +259,8 @@
   "BootstrapBlazor.Components.EditDialog": {
     "CloseButtonText": "Close",
     "SaveButtonText": "Save",
+    "SaveAndCloseButtonText": "Save and Close",
+    "KeepAddingButtonText": "Save and Add",
     "CloseConfirmTitle": "Warning",
     "CloseConfirmContent": "The form has been changed. Are you sure you continue to close it?"
   },
@@ -280,6 +276,8 @@
     "LessThan": "LessThan",
     "Equal": "Equal",
     "NotEqual": "NotEqual",
+    "IsNull": "Is null",
+    "IsNotNull": "Is not null",
     "Contains": "Contains",
     "NotContains": "NotContains",
     "Match": "Match",
@@ -380,6 +378,8 @@
     "LessThan": "LessThan",
     "Equal": "Equal",
     "NotEqual": "NotEqual",
+    "IsNull": "Is null",
+    "IsNotNull": "Is not null",
     "Contains": "Contains",
     "NotContains": "NotContains",
     "GroupText": "Group",

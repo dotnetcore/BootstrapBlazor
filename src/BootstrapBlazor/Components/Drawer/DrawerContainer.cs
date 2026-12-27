@@ -68,6 +68,7 @@ public class DrawerContainer : ComponentBase, IDisposable
     {
         var parameters = new Dictionary<string, object>()
         {
+            ["data-bb-drawer-service"] = true,
             [nameof(Drawer.IsOpen)] = true,
             [nameof(Drawer.IsKeyboard)] = option.IsKeyboard,
             [nameof(Drawer.BodyScroll)] = option.BodyScroll,
@@ -116,8 +117,11 @@ public class DrawerContainer : ComponentBase, IDisposable
             await option.OnCloseAsync();
         }
 
-        _option = null;
-        StateHasChanged();
+        if (ReferenceEquals(_option, option))
+        {
+            _option = null;
+            StateHasChanged();
+        }
     }
 
     /// <summary>
@@ -134,8 +138,7 @@ public class DrawerContainer : ComponentBase, IDisposable
     }
 
     /// <summary>
-    /// <para lang="zh">Dispose 方法</para>
-    /// <para lang="en">Dispose Method</para>
+    /// <inheritdoc/>
     /// </summary>
     public void Dispose()
     {

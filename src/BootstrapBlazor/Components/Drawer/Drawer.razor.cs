@@ -156,7 +156,7 @@ public partial class Drawer : IClosable
     /// <summary>
     /// <para lang="zh">获得/设置 是否延迟渲染子组件 默认 false 立即渲染 设置为 true 时首次打开抽屉后才渲染子组件 防止子组件脚本在不可见状态下测量尺寸失效 关闭后子组件保持渲染状态不销毁</para>
     /// <para lang="en">Gets or sets Whether to lazy render child content. Default is false. When true, child content is rendered after the drawer is opened for the first time, preventing child component scripts from measuring size incorrectly while hidden. Content stays rendered after closing</para>
-    /// <para>v<version>10.8.1</version></para>
+    /// <para><version>v10.8.1</version></para>
     /// </summary>
     [Parameter]
     public bool IsLazyLoadChildContent { get; set; }
@@ -216,44 +216,58 @@ public partial class Drawer : IClosable
     /// <para lang="zh">点击背景遮罩方法</para>
     /// <para lang="en">Backdrop Click Method</para>
     /// </summary>
-    public async Task OnContainerClick()
-    {
-        if (OnClickBackdrop != null)
-        {
-            await OnClickBackdrop();
-        }
-        await Close();
-    }
+    public Task OnContainerClick() => CloseAsync(true);
+
+    private bool _isClosing;
 
     /// <summary>
     /// <para lang="zh">关闭抽屉方法</para>
     /// <para lang="en">Close Drawer Method</para>
     /// </summary>
     [JSInvokable]
-    public async Task Close()
+    public Task Close() => CloseAsync(false);
+
+    private async Task CloseAsync(bool clickBackdrop)
     {
-        if (OnClosingAsync != null && !await OnClosingAsync())
+        if (_isClosing || !IsOpen)
         {
             return;
         }
 
-        IsOpen = false;
-        var animation = await InvokeAsync<bool>("execute", Id, false);
-        if (animation)
+        _isClosing = true;
+        try
         {
-            await Task.Delay(300);
+            if (clickBackdrop && OnClickBackdrop != null)
+            {
+                await OnClickBackdrop();
+            }
+            if (OnClosingAsync != null && !await OnClosingAsync())
+            {
+                return;
+            }
+
+            IsOpen = false;
+            var animation = await InvokeAsync<bool>("execute", Id, false);
+            if (animation)
+            {
+                await Task.Delay(300);
+            }
+            if (OnCloseAsync != null)
+            {
+                await OnCloseAsync();
+            }
+            if (IsOpenChanged.HasDelegate)
+            {
+                await IsOpenChanged.InvokeAsync(IsOpen);
+            }
+            else
+            {
+                StateHasChanged();
+            }
         }
-        if (OnCloseAsync != null)
+        finally
         {
-            await OnCloseAsync();
-        }
-        if (IsOpenChanged.HasDelegate)
-        {
-            await IsOpenChanged.InvokeAsync(IsOpen);
-        }
-        else
-        {
-            StateHasChanged();
+            _isClosing = false;
         }
     }
 }

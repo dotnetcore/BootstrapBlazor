@@ -3,16 +3,23 @@
   "isRoot": true,
   "tools": {
     "bootstrapblazor.cssbundler": {
-      "version": "10.0.0",
+      "version": "11.0.0",
       "commands": [
         "css-bundler"
       ],
       "rollForward": false
     },
     "bootstrapblazor.llmsdocsgenerator": {
-      "version": "10.0.3",
+      "version": "11.0.5",
       "commands": [
         "llms-docs"
+      ],
+      "rollForward": false
+    },
+    "bootstrapblazor.mediamtx.cli": {
+      "version": "11.0.5",
+      "commands": [
+        "bb-mediamtx"
       ],
       "rollForward": false
     }

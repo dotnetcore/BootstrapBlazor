@@ -4,7 +4,6 @@
 // Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
 using System.Globalization;
-using System.Text;
 
 namespace BootstrapBlazor.Components;
 
@@ -14,8 +13,8 @@ namespace BootstrapBlazor.Components;
 /// </summary>
 public class CssBuilder
 {
-    private readonly StringBuilder _builder = new();
-    private bool _hasContent;
+    private string? _first;
+    private List<string>? _classes;
 
     /// <summary>
     /// <para lang="zh">创建一个 CssBuilder 实例，用于定义组件中使用的条件 CSS 类。调用 Build() 返回完整的 CSS 类字符串</para>
@@ -37,11 +36,7 @@ public class CssBuilder
     /// </param>
     protected CssBuilder(string? value)
     {
-        if (!string.IsNullOrEmpty(value))
-        {
-            _builder.Append(value);
-            _hasContent = true;
-        }
+        _first = string.IsNullOrEmpty(value) ? null : value;
     }
 
     /// <summary>
@@ -58,17 +53,19 @@ public class CssBuilder
     /// </returns>
     public CssBuilder AddClass(string? value)
     {
-        if (!string.IsNullOrEmpty(value))
+        if (string.IsNullOrEmpty(value))
         {
-            if (_hasContent)
-            {
-                _builder.Append(' ');
-            }
-            else
-            {
-                _hasContent = true;
-            }
-            _builder.Append(value);
+            return this;
+        }
+
+        if (_first == null)
+        {
+            _first = value;
+        }
+        else
+        {
+            _classes ??= [with(4), _first];
+            _classes.Add(value);
         }
         return this;
     }
@@ -233,5 +230,5 @@ public class CssBuilder
     ///  <para lang="zh">完成的 CSS 类字符串</para>
     ///  <para lang="en">Completed CSS Classes as a string</para>
     /// </returns>
-    public string? Build() => _hasContent ? _builder.ToString() : null;
+    public string? Build() => _classes == null ? _first : string.Join(' ', _classes);
 }

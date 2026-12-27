@@ -1,4 +1,8 @@
 @page "/error"
+@page "/error/{StatusCode:int?}"
+@layout EmptyLayout
+@inject NavigationManager NavigationManager
+@using Microsoft.AspNetCore.Http
 
 <h1 class="text-danger">Error.</h1>
 <h2 class="text-danger">An error occurred while processing your request.</h2>
@@ -13,3 +17,21 @@
     For local debugging, enable the <strong>Development</strong> environment by setting the <strong>ASPNETCORE_ENVIRONMENT</strong> environment variable to <strong>Development</strong>
     and restarting the app.
 </p>
+
+@code {
+    [Parameter]
+    public int? StatusCode { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+
+        if (StatusCode is null || StatusCode == StatusCodes.Status404NotFound)
+        {
+            NavigationManager.NavigateTo("/");
+        }
+    }
+}

@@ -255,6 +255,197 @@ public class SelectTreeTest : BootstrapBlazorTestBase
         Assert.Equal(9, nodes.Count);
     }
 
+    [Fact]
+    public async Task LoadItemsAsync_SynchronizesSelectionAndReusesItems()
+    {
+        var calls = 0;
+        var changed = new List<string>();
+        var items = new List<TreeViewItem<string>>
+        {
+            new("parent")
+            {
+                Text = "Parent",
+                Items = [new("child") { Text = "Child" }]
+            }
+        };
+        var cut = Context.Render<SelectTree<string>>(builder =>
+        {
+            builder.Add(p => p.Value, "child");
+            builder.Add(p => p.OnLoadItemsAsync, () =>
+            {
+                calls++;
+                return Task.FromResult(items);
+            });
+            builder.Add(p => p.OnSelectedItemChanged, value =>
+            {
+                changed.Add(value);
+                return Task.CompletedTask;
+            });
+        });
+
+        Assert.Equal(0, calls);
+        Assert.Empty(changed);
+        Assert.Equal("child", cut.Find(".dropdown-toggle input").GetAttribute("value"));
+        Assert.Equal("true", cut.Find(".dropdown-menu").GetAttribute("aria-busy"));
+        Assert.Empty(cut.FindComponents<TreeView<string>>());
+
+        await cut.InvokeAsync(() => cut.Instance.LoadItemsAsync());
+
+        Assert.Equal(1, calls);
+        Assert.Equal(["child"], changed);
+        Assert.True(items[0].Items![0].IsActive);
+        Assert.Equal("Child", cut.Find(".dropdown-toggle input").GetAttribute("value"));
+        Assert.Null(cut.Find(".dropdown-menu").GetAttribute("aria-busy"));
+        Assert.Single(cut.FindComponents<TreeView<string>>());
+
+        await cut.InvokeAsync(() => cut.Instance.LoadItemsAsync());
+        Assert.Equal(1, calls);
+        Assert.Single(changed);
+    }
+
+    [Fact]
+    public async Task LoadItemsAsync_UsesActiveItemWhenValueIsNull()
+    {
+        var changed = new List<string>();
+        var cut = Context.Render<SelectTree<string>>(builder =>
+        {
+            builder.Add(p => p.OnLoadItemsAsync, () => Task.FromResult(new List<TreeViewItem<string>>
+            {
+                new("selected") { Text = "Selected", IsActive = true }
+            }));
+            builder.Add(p => p.OnSelectedItemChanged, value =>
+            {
+                changed.Add(value);
+                return Task.CompletedTask;
+            });
+        });
+
+        await cut.InvokeAsync(() => cut.Instance.LoadItemsAsync());
+
+        Assert.Equal("selected", cut.Instance.Value);
+        Assert.Equal("Selected", cut.Find(".dropdown-toggle input").GetAttribute("value"));
+        Assert.Equal(["selected"], changed);
+    }
+
+    [Fact]
+    public async Task LoadItemsAsync_ExplicitItemsTakePrecedence()
+    {
+        var calls = 0;
+        var cut = Context.Render<SelectTree<string>>(builder =>
+        {
+            builder.Add(p => p.Items, new List<TreeViewItem<string>>());
+            builder.Add(p => p.OnLoadItemsAsync, () =>
+            {
+                calls++;
+                return Task.FromResult(new List<TreeViewItem<string>>());
+            });
+        });
+
+        await cut.InvokeAsync(() => cut.Instance.LoadItemsAsync());
+
+        Assert.Equal(0, calls);
+        Assert.Null(cut.Find(".dropdown-menu").GetAttribute("aria-busy"));
+        Assert.Single(cut.FindComponents<TreeView<string>>());
+    }
+
+    [Fact]
+    public async Task LoadItemsAsync_DisabledUntilEnabled()
+    {
+        var calls = 0;
+        var cut = Context.Render<SelectTree<string>>(builder =>
+        {
+            builder.Add(p => p.IsDisabled, true);
+            builder.Add(p => p.OnLoadItemsAsync, () =>
+            {
+                calls++;
+                return Task.FromResult(new List<TreeViewItem<string>>());
+            });
+        });
+
+        await cut.InvokeAsync(() => cut.Instance.LoadItemsAsync());
+        Assert.Equal(0, calls);
+        Assert.Equal("true", cut.Find(".dropdown-menu").GetAttribute("aria-busy"));
+
+        cut.Render(builder => builder.Add(p => p.IsDisabled, false));
+        await cut.InvokeAsync(() => cut.Instance.LoadItemsAsync());
+        await cut.InvokeAsync(() => cut.Instance.LoadItemsAsync());
+        Assert.Equal(1, calls);
+        Assert.Null(cut.Find(".dropdown-menu").GetAttribute("aria-busy"));
+    }
+
+    [Fact]
+    public async Task LoadItemsAsync_ConcurrentCallsLoadOnlyOnce()
+    {
+        var calls = 0;
+        var pending = new TaskCompletionSource<List<TreeViewItem<string>>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cut = Context.Render<SelectTree<string>>(builder => builder.Add(p => p.OnLoadItemsAsync, () =>
+        {
+            calls++;
+            return pending.Task;
+        }));
+
+        var firstLoad = cut.InvokeAsync(() => cut.Instance.LoadItemsAsync());
+        await cut.InvokeAsync(() => cut.Instance.LoadItemsAsync());
+        Assert.Equal(1, calls);
+        Assert.Equal("true", cut.Find(".dropdown-menu").GetAttribute("aria-busy"));
+
+        pending.SetResult([new("loaded") { Text = "Loaded" }]);
+        await firstLoad;
+        Assert.Equal(1, calls);
+        Assert.Contains("Loaded", cut.Markup);
+    }
+
+    [Fact]
+    public async Task LoadItemsAsync_RetriesAfterFailure()
+    {
+        var calls = 0;
+        var cut = Context.Render<SelectTree<string>>(builder => builder.Add(p => p.OnLoadItemsAsync, () =>
+        {
+            calls++;
+            return calls == 1
+                ? Task.FromException<List<TreeViewItem<string>>>(new InvalidOperationException("Load failed"))
+                : Task.FromResult(new List<TreeViewItem<string>> { new("loaded") { Text = "Loaded" } });
+        }));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => cut.InvokeAsync(() => cut.Instance.LoadItemsAsync()));
+        Assert.Equal("true", cut.Find(".dropdown-menu").GetAttribute("aria-busy"));
+
+        await cut.InvokeAsync(() => cut.Instance.LoadItemsAsync());
+        Assert.Equal(2, calls);
+        Assert.Contains("Loaded", cut.Markup);
+    }
+
+    [Fact]
+    public async Task EditableValue_CanChangeBeforeItemsLoad()
+    {
+        var cut = Context.Render<SelectTree<string>>(builder =>
+        {
+            builder.Add(p => p.IsEditable, true);
+            builder.Add(p => p.OnLoadItemsAsync, () => Task.FromResult(new List<TreeViewItem<string>>()));
+        });
+
+        await cut.InvokeAsync(() => cut.Find(".dropdown-toggle input").Change("typed"));
+        Assert.Equal("typed", cut.Instance.Value);
+    }
+
+    [Fact]
+    public void Selection_SynchronizesAfterItemsMutate()
+    {
+        var items = new List<TreeViewItem<string>> { new("first") { Text = "First" } };
+        var cut = Context.Render<SelectTree<string>>(builder =>
+        {
+            builder.Add(p => p.Items, items);
+            builder.Add(p => p.Value, "first");
+        });
+        var added = new TreeViewItem<string>("second") { Text = "Second" };
+        items.Add(added);
+
+        cut.Render(builder => builder.Add(p => p.Value, "second"));
+
+        Assert.True(added.IsActive);
+        Assert.Equal("Second", cut.Find(".dropdown-toggle input").GetAttribute("value"));
+    }
+
     private List<TreeViewItem<string>> BindItems { get; } =
     [
         new TreeViewItem<string>("Test1")

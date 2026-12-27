@@ -3,13 +3,14 @@
 // See the LICENSE file in the project root for more information.
 // Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
+using Microsoft.Extensions.Logging;
 using System.Collections.Concurrent;
 
 namespace BootstrapBlazor.Components;
 
 /// <summary>
-/// <para lang="zh">当前链接服务</para>
-/// <para lang="en">Current Connection Service</para>
+/// <para lang="zh">服务器端在线连接服务的默认实现</para>
+/// <para lang="en">Default server-side online connection service.</para>
 /// </summary>
 class DefaultConnectionService : IConnectionService, IDisposable
 {
@@ -17,26 +18,42 @@ class DefaultConnectionService : IConnectionService, IDisposable
 
     private readonly ConnectionHubOptions _options;
 
+    private readonly IThrottleDispatcherFactory _throttleDispatcherFactory;
+
     private readonly CancellationTokenSource _cancellationTokenSource = new();
 
-    public DefaultConnectionService(IOptions<BootstrapBlazorOptions> options)
+    public DefaultConnectionService(IOptions<BootstrapBlazorOptions> options, IThrottleDispatcherFactory throttleDispatcherFactory, ILogger<DefaultConnectionService> logger)
     {
         _options = options.Value.ConnectionHubOptions;
+        _throttleDispatcherFactory = throttleDispatcherFactory;
 
         if (_options.Enable)
         {
+            _options.Validate();
+            var token = _cancellationTokenSource.Token;
             Task.Run(async () =>
             {
-                while (!_cancellationTokenSource.IsCancellationRequested)
+                try
                 {
-                    try
+                    while (!token.IsCancellationRequested)
                     {
-                        await Task.Delay(_options.ExpirationScanFrequency, _cancellationTokenSource.Token);
+                        await Task.Delay(_options.ExpirationScanFrequency, token);
 
-                        var keys = _connectionCache.Values.Where(i => i.LastBeatTime.Add(_options.TimeoutInterval) < DateTimeOffset.Now).Select(i => i.Id).ToList();
-                        keys.ForEach(i => _connectionCache.TryRemove(i, out _));
+                        try
+                        {
+                            foreach (var item in _connectionCache)
+                            {
+                                RemoveExpiredConnection(item);
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            logger.LogError(ex, "Unable to remove expired connections.");
+                        }
                     }
-                    catch { }
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
+                {
                 }
             });
         }
@@ -45,18 +62,29 @@ class DefaultConnectionService : IConnectionService, IDisposable
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public long Count => _connectionCache.Values.LongCount(i => i.LastBeatTime.Add(_options.TimeoutInterval) > DateTimeOffset.Now);
+    public long Count => _connectionCache.Values.LongCount(i => DateTimeOffset.Now - i.LastBeatTime < _options.TimeoutInterval);
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public ICollection<ConnectionItem> Connections => _connectionCache.Values;
 
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
     /// <param name="client"></param>
-    public void AddOrUpdate(ClientInfo client)
+    /// <param name="cancellationToken"></param>
+    public Task AddOrUpdateAsync(ClientInfo client, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (!string.IsNullOrEmpty(client.Id))
         {
-            _connectionCache.AddOrUpdate(client.Id, key => CreateItem(key, client), (k, v) => UpdateItem(v, client));
+            lock (_connectionCache)
+            {
+                _connectionCache.AddOrUpdate(client.Id, key => CreateItem(key, client), (k, v) => UpdateItem(v, client));
+            }
         }
+        return Task.CompletedTask;
     }
 
     private static ConnectionItem CreateItem(string key, ClientInfo client) => new()
@@ -67,11 +95,27 @@ class DefaultConnectionService : IConnectionService, IDisposable
         ClientInfo = client
     };
 
-    private static ConnectionItem UpdateItem(ConnectionItem item, ClientInfo val)
+    private static ConnectionItem UpdateItem(ConnectionItem item, ClientInfo val) => item with
     {
-        item.LastBeatTime = DateTimeOffset.Now;
-        item.ClientInfo = val;
-        return item;
+        LastBeatTime = DateTimeOffset.Now,
+        ClientInfo = val
+    };
+
+    private void RemoveExpiredConnection(KeyValuePair<string, ConnectionItem> item)
+    {
+        lock (_connectionCache)
+        {
+            if (!_connectionCache.TryGetValue(item.Key, out var current)
+                || !ReferenceEquals(current, item.Value)
+                || DateTimeOffset.Now - current.LastBeatTime < _options.TimeoutInterval)
+            {
+                return;
+            }
+
+            // Clear the dispatcher before another heartbeat can insert a new entry for this ID.
+            _connectionCache.TryRemove(item.Key, out _);
+            _throttleDispatcherFactory.Clear(item.Key);
+        }
     }
 
     /// <summary>
@@ -79,12 +123,7 @@ class DefaultConnectionService : IConnectionService, IDisposable
     /// </summary>
     /// <param name="key"></param>
     /// <param name="value"></param>
-    public bool TryGetValue(string key, [MaybeNullWhen(false)] out ConnectionItem? value) => _connectionCache.TryGetValue(key, out value);
-
-    /// <summary>
-    /// <inheritdoc/>
-    /// </summary>
-    public ICollection<ConnectionItem> Connections => _connectionCache.Values;
+    public bool TryGetValue(string key, [NotNullWhen(true)] out ConnectionItem? value) => _connectionCache.TryGetValue(key, out value);
 
     private void Dispose(bool disposing)
     {

@@ -3,9 +3,8 @@
 // See the LICENSE file in the project root for more information.
 // Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using System.Reflection;
 using System.Text.RegularExpressions;
 
@@ -13,99 +12,175 @@ namespace UnitTestDocs;
 
 public partial class MenuTest
 {
-    private readonly ITestOutputHelper _logger;
-    private readonly IServiceProvider _serviceProvider;
-    private readonly IEnumerable<Type> _routerTable;
-
-    public MenuTest(ITestOutputHelper logger)
-    {
-        _logger = logger;
-        var serviceCollection = new ServiceCollection();
-        var assembly = typeof(App).Assembly;
-        serviceCollection.AddBootstrapBlazor();
-
-        _serviceProvider = serviceCollection.BuildServiceProvider();
-        _serviceProvider.GetRequiredService<ICacheManager>();
-        _routerTable = assembly.GetExportedTypes()
-            .Where(t => t.IsDefined(typeof(RouteAttribute)) && t.IsComponentLayout() && (t.FullName?.StartsWith("BootstrapBlazor.Server.Components.Samples.") ?? false));
-    }
+    private static readonly Assembly Assembly = typeof(App).Assembly;
+    private static readonly string SamplesPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../", "src", "BootstrapBlazor.Server", "Components", "Samples"));
+    private static readonly Type[] RouterTable = Assembly.GetExportedTypes()
+        .Where(t => t.IsDefined(typeof(RouteAttribute)) && t.IsComponentLayout() && (t.FullName?.StartsWith("BootstrapBlazor.Server.Components.Samples.") ?? false))
+        .ToArray();
 
     [Fact]
     public void Route_Ok()
     {
-        var stream = typeof(App).Assembly.GetManifestResourceStream("BootstrapBlazor.Server.docs.json");
-        Assert.NotNull(stream);
-
-        var builder = new ConfigurationBuilder();
-        builder.AddJsonStream(stream);
-
-        var config = builder.Build();
-        var menus = config.GetRequiredSection("src").GetChildren();
-
-        // 检查未配置的路由
-        var invalidRoute = _routerTable.Where(router =>
-        {
-            var template = router.GetCustomAttribute<RouteAttribute>()?.Template.TrimStart('/');
-            var url = menus.FirstOrDefault(i => i.Key == template)?.Key;
-            return string.IsNullOrEmpty(url);
-        });
-        Assert.Empty(invalidRoute);
-
-        // 检查 docs.json 配置的无效路由
-        var invalidMenus = menus.Where(url => _routerTable.FirstOrDefault(router => router.GetCustomAttribute<RouteAttribute>()?.Template.TrimStart('/') == url.Key) == null);
-        Assert.Empty(invalidMenus);
+        var sources = GetConfiguration("docs").GetRequiredSection("src").GetChildren().ToArray();
+        var routes = RouterTable.SelectMany(t => t.GetCustomAttributes<RouteAttribute>().Select(a => a.Template.TrimStart('/'))).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        Assert.NotEmpty(routes);
+        Assert.NotEmpty(sources);
+        Assert.Empty(routes.Except(sources.Select(s => s.Key), StringComparer.OrdinalIgnoreCase));
+        Assert.Empty(sources.Select(s => s.Key).Except(routes, StringComparer.OrdinalIgnoreCase));
+        Assert.Empty(sources.Where(s => string.IsNullOrWhiteSpace(s.Value) ||
+            !File.Exists(Path.Combine(SamplesPath, s.Value.Replace('\\', Path.DirectorySeparatorChar) + ".razor")))
+            .Select(s => $"{s.Key}: {s.Value}"));
+        Assert.Empty(sources.Where(s => RouterTable
+            .Where(t => t.GetCustomAttributes<RouteAttribute>().Any(a => a.Template.TrimStart('/').Equals(s.Key, StringComparison.OrdinalIgnoreCase)))
+            .All(t => !t.Name.Equals(Path.GetFileName(s.Value?.Replace('\\', '/')), StringComparison.Ordinal)))
+            .Select(s => $"{s.Key}: {s.Value}"));
     }
 
-    /// <summary>
-    /// 
-    /// </summary>
-    /// <param name="cultureName"></param>
     [Theory]
-    [InlineData("en")]
-    [InlineData("zh")]
-    public void Localizer_En(string cultureName)
+    [InlineData("en-US")]
+    [InlineData("zh-CN")]
+    public void Menu_Ok(string cultureName)
     {
-        var result = new List<string>();
-        var localizerOption = _serviceProvider.GetRequiredService<IOptions<JsonLocalizationOptions>>();
-
-        var rootPath = Path.Combine(AppContext.BaseDirectory, "../../../../../", "src/BootstrapBlazor.Server.Components/Samples/");
-        foreach (var router in _routerTable)
+        var config = GetConfiguration("docs");
+        var resources = GetConfiguration($"Locales.{cultureName}").GetRequiredSection(typeof(NavMenu).FullName!);
+        var routes = Assembly.GetExportedTypes()
+            .SelectMany(t => t.GetCustomAttributes<RouteAttribute>().Select(a => a.Template.TrimStart('/')))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var errors = new List<string>();
+        var groups = config.GetRequiredSection("menu").GetChildren().ToArray();
+        Assert.NotEmpty(groups);
+        foreach (var group in groups)
         {
-            var typeName = router.FullName?.Replace("BootstrapBlazor.Server.Components.Samples.", "").Replace(".", "/");
-            if (!string.IsNullOrEmpty(typeName))
+            CheckMenu(group);
+        }
+        Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors));
+
+        void CheckMenu(IConfigurationSection item)
+        {
+            var text = item["text"];
+            if (string.IsNullOrWhiteSpace(text) || resources[text] == null)
             {
-                var file = Path.Combine(rootPath, typeName);
+                errors.Add($"{item.Path}: missing localization key '{text}'");
+            }
 
-                // razor file
-                var razorFile = $"{file}.razor";
-                ReplaceContent(razorFile, typeName, RazorRegex());
-
-                var srcFile = $"{file}.razor.cs";
-                ReplaceContent(srcFile, typeName, SourceCodeRegex());
+            var children = item.GetSection("items").GetChildren().ToArray();
+            var url = item["url"];
+            if (children.Length == 0 && (string.IsNullOrWhiteSpace(url) || !routes.Contains(url.TrimStart('/'))))
+            {
+                errors.Add($"{item.Path}: invalid route '{url}'");
+            }
+            foreach (var child in children)
+            {
+                CheckMenu(child);
             }
         }
-        Assert.Empty(result);
+    }
 
-        void ReplaceContent(string fileName, string typeName, Regex regex)
+    [Fact]
+    public void Menu_GenerateFromConfiguration()
+    {
+        var config = GetConfiguration("docs").GetRequiredSection("menu");
+        var groups = config.GetChildren().ToArray();
+        var menus = GenerateMenus(config);
+        Assert.Equal(groups.Length, menus.Count);
+        for (var i = 0; i < groups.Length; i++)
         {
-            if (File.Exists(fileName))
-            {
-                var type = typeName.Replace('/', '.');
-                var content = File.ReadAllText(fileName);
-                Utility.GetJsonStringByTypeName(localizerOption.Value, typeof(App).Assembly, $"BootstrapBlazor.Server.Components.Samples.{type}", cultureName).ToList().ForEach(l => content = ReplacePayload(content, l)); ;
-                content = ReplaceSymbols(content);
-                content = RemoveBlockStatement(content, "@inject IStringLocalizer<");
+            CheckItem(groups[i], menus[i]);
+            Assert.NotNull(menus[i].Template);
+        }
 
-                // 利用这则表达式获取键值
-                var matches = regex.Matches(content);
-                if (matches.Count > 0)
+        static void CheckItem(IConfigurationSection config, MenuItem item)
+        {
+            Assert.Equal(config["text"], item.Text);
+            Assert.Equal(config["url"], item.Url);
+            Assert.Equal(config["icon"], item.Icon);
+            Assert.Equal(config.GetValue<NavLinkMatch?>("match") ?? NavLinkMatch.Prefix, item.Match);
+            if (config.GetValue<bool>("isNew") || config.GetValue<bool>("isUpdate"))
+            {
+                Assert.NotNull(item.Template);
+            }
+            var children = config.GetSection("items").GetChildren().ToArray();
+            var items = item.Items.ToArray();
+            Assert.Equal(children.Length, items.Length);
+            for (var i = 0; i < children.Length; i++)
+            {
+                CheckItem(children[i], items[i]);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(null, "sample", "missing text")]
+    [InlineData("Sample", null, "neither a URL nor child items")]
+    public void Menu_InvalidConfigurationFails(string? text, string? url, string expectedMessage)
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["menu:0:text"] = text,
+            ["menu:0:url"] = url
+        }).Build().GetSection("menu");
+        var exception = Assert.Throws<TargetInvocationException>(() => GenerateMenus(config));
+        Assert.Contains(expectedMessage, Assert.IsType<InvalidOperationException>(exception.InnerException).Message);
+    }
+
+    [Theory]
+    [InlineData("en-US")]
+    [InlineData("zh-CN")]
+    public void Localizer_LiteralKeys(string cultureName)
+    {
+        var sources = GetConfiguration("docs").GetRequiredSection("src");
+        var resources = GetConfiguration($"Locales.{cultureName}");
+        var errors = new List<string>();
+        var checkedFiles = 0;
+        foreach (var router in RouterTable)
+        {
+            var route = router.GetCustomAttributes<RouteAttribute>().First().Template.TrimStart('/');
+            var sourcePath = sources[route];
+            Assert.False(string.IsNullOrWhiteSpace(sourcePath), $"Missing source mapping for '{route}'.");
+            var file = Path.Combine(SamplesPath, sourcePath.Replace('\\', Path.DirectorySeparatorChar));
+            var razorFile = $"{file}.razor";
+            Assert.True(File.Exists(razorFile), $"Source file not found: {razorFile}");
+            var codeFile = $"{file}.razor.cs";
+            var localizer = router.GetProperty("Localizer", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            if (localizer?.PropertyType.IsGenericType != true || localizer.PropertyType.GetGenericTypeDefinition() != typeof(IStringLocalizer<>))
+            {
+                if (LocalizerRegex().IsMatch(File.ReadAllText(razorFile)) ||
+                    (File.Exists(codeFile) && LocalizerRegex().IsMatch(File.ReadAllText(codeFile))))
                 {
-                    var v = string.Join(",", matches.Select(i => i.Value));
-                    _logger.WriteLine($"{Path.GetFileName(fileName)} - {v}");
-                    result.Add(v);
+                    errors.Add($"{router.FullName}: unable to resolve Localizer type");
                 }
+                continue;
+            }
+            var resourceName = localizer.PropertyType.GenericTypeArguments[0].FullName!;
+            var section = resources.GetSection(resourceName);
+            CheckFile(razorFile, section);
+            if (File.Exists(codeFile))
+            {
+                CheckFile(codeFile, section);
             }
         }
+        Assert.True(checkedFiles > 0, "No localized source files were checked.");
+        Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors));
+
+        void CheckFile(string fileName, IConfigurationSection section)
+        {
+            checkedFiles++;
+            foreach (var key in GetMissingKeys(File.ReadAllText(fileName), section))
+            {
+                errors.Add($"{Path.GetRelativePath(SamplesPath, fileName)}: {section.Key}.{key}");
+            }
+        }
+    }
+
+    [Fact]
+    public void Localizer_LiteralKeys_DetectsMissingKeys()
+    {
+        var resources = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["example:Present"] = "value"
+        }).Build().GetSection("example");
+        var content = """Localizer["Present"] Localizer["Missing", 42] FooLocalizer["Other"]""";
+        Assert.Equal(["Missing"], GetMissingKeys(content, resources));
     }
 
     [Theory]
@@ -113,64 +188,37 @@ public partial class MenuTest
     [InlineData("zh-CN", "en-US")]
     public void Localizer_Compare(string sourceLanguage, string targetLanguage)
     {
-        using var configZh = new ConfigurationManager();
-        configZh.AddJsonStream(typeof(App).Assembly.GetManifestResourceStream($"BootstrapBlazor.Server.Locales.{sourceLanguage}.json")!);
-
-        using var configEn = new ConfigurationManager();
-        configEn.AddJsonStream(typeof(App).Assembly.GetManifestResourceStream($"BootstrapBlazor.Server.Locales.{targetLanguage}.json")!);
-
-        var source = configZh.GetChildren().SelectMany(section => section.GetChildren().Select(i => $"{section.Key} - {i.Key}")).ToList();
-        var target = configEn.GetChildren().SelectMany(section => section.GetChildren().Select(i => $"{section.Key} - {i.Key}")).ToList();
-
-        var result = new List<string>();
-        source.Except(target).ToList().ForEach(i =>
-        {
-            result.Add(i);
-            _logger.WriteLine(i);
-        });
-        Assert.Empty(result);
+        var source = GetConfiguration($"Locales.{sourceLanguage}").GetChildren().SelectMany(section => section.GetChildren().Select(i => $"{section.Key} - {i.Key}")).ToList();
+        var target = GetConfiguration($"Locales.{targetLanguage}").GetChildren().SelectMany(section => section.GetChildren().Select(i => $"{section.Key} - {i.Key}")).ToList();
+        Assert.Empty(source.Except(target));
     }
 
-    static string ReplaceSymbols(string payload) => payload
-        .Replace("@@", "@")
-        .Replace("&lt;", "<")
-        .Replace("&gt;", ">");
-
-    static string ReplacePayload(string payload, LocalizedString l) => payload
-        .Replace($"@((MarkupString)Localizer[\"{l.Name}\"].Value)", l.Value)
-        .Replace($"@Localizer[\"{l.Name}\"]", l.Value)
-        .Replace($"Localizer[\"{l.Name}\"]", $"\"{l.Value}\"");
-
-    static string RemoveBlockStatement(string payload, string removeString)
+    private static IConfiguration GetConfiguration(string name)
     {
-        var index = payload.IndexOf(removeString, StringComparison.Ordinal);
-        if (index > -1)
-        {
-            var end = payload.IndexOf("\n", index, StringComparison.OrdinalIgnoreCase);
-            var target = payload[index..(end + 1)];
-            payload = payload.Replace(target, string.Empty);
-            payload = payload.TrimStart('\r', '\n');
-        }
-        return payload;
+        using var stream = Assembly.GetManifestResourceStream($"BootstrapBlazor.Server.{name}.json");
+        Assert.NotNull(stream);
+        return new ConfigurationBuilder().AddJsonStream(stream).Build();
     }
 
-    [Fact]
-    public void Sass_Ok()
+    private static List<MenuItem> GenerateMenus(IConfigurationSection config)
     {
-        var rootPath = Path.Combine(AppContext.BaseDirectory, "../../../../../", "src/BootstrapBlazor/Components/");
-        if (Directory.Exists(rootPath))
-        {
-            var files = Directory.EnumerateFiles(rootPath, "*.scss", SearchOption.AllDirectories);
-            foreach (var file in files)
-            {
-                _logger.WriteLine(file);
-            }
-        }
+        var type = Assembly.GetType("BootstrapBlazor.Server.Extensions.MenusLocalizerExtensions", throwOnError: true)!;
+        var method = type.GetMethod("GenerateMenus", BindingFlags.Static | BindingFlags.Public)!;
+        return Assert.IsType<List<MenuItem>>(method.Invoke(null, [new EchoLocalizer(), config]));
     }
 
-    [GeneratedRegex("@Localizer\\[\"(\\w+)\"\\]")]
-    private static partial Regex RazorRegex();
+    private static IEnumerable<string> GetMissingKeys(string content, IConfigurationSection resources) =>
+        LocalizerRegex().Matches(content).Select(match => match.Groups["key"].Value).Where(key => resources[key] == null).Distinct();
 
-    [GeneratedRegex("Localizer\\[\"(\\w+)\"\\]")]
-    private static partial Regex SourceCodeRegex();
+    private sealed class EchoLocalizer : IStringLocalizer<NavMenu>
+    {
+        public LocalizedString this[string name] => new(name, name);
+
+        public LocalizedString this[string name, params object[] arguments] => new(name, name);
+
+        public IEnumerable<LocalizedString> GetAllStrings(bool includeParentCultures) => [];
+    }
+
+    [GeneratedRegex("(?<!\\w)Localizer\\s*\\[\\s*\"(?<key>[^\"]+)\"")]
+    private static partial Regex LocalizerRegex();
 }

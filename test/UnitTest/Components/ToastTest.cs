@@ -140,6 +140,47 @@ public class ToastTest : BootstrapBlazorTestBase
     }
 
     [Fact]
+    public void Content_DefaultRendersAsText()
+    {
+        var cut = Context.Render<Toast>(pb => pb.Add(a => a.Options, new ToastOption()
+        {
+            Content = "<b>Toast</b>"
+        }));
+
+        var body = cut.Find(".toast-body");
+        Assert.Equal("<b>Toast</b>", body.TextContent);
+        Assert.Null(body.QuerySelector("b"));
+    }
+
+    [Fact]
+    public void Content_IsHtmlRendersHtml()
+    {
+        var cut = Context.Render<Toast>(pb => pb.Add(a => a.Options, new ToastOption()
+        {
+            Content = "<b>Toast</b>",
+            IsHtml = true
+        }));
+
+        var body = cut.Find(".toast-body");
+        Assert.Equal("Toast", body.QuerySelector("b")?.TextContent);
+    }
+
+    [Fact]
+    public void Content_ChildContentTakesPrecedenceWhenIsHtml()
+    {
+        var cut = Context.Render<Toast>(pb => pb.Add(a => a.Options, new ToastOption()
+        {
+            Content = "<b>Toast</b>",
+            IsHtml = true,
+            ChildContent = builder => builder.AddContent(0, "Child content")
+        }));
+
+        var body = cut.Find(".toast-body");
+        Assert.Equal("Child content", body.TextContent);
+        Assert.Null(body.QuerySelector("b"));
+    }
+
+    [Fact]
     public async Task Close_Ok()
     {
         var cut = Context.Render<Toast>(pb =>
@@ -254,6 +295,57 @@ public class ToastTest : BootstrapBlazorTestBase
         await service.Show(option);
         await cut.InvokeAsync(() => option.Close());
         Assert.True(close);
+    }
+
+    [Fact]
+    public async Task Close_WithoutCallback_Ok()
+    {
+        var cut = Context.Render<ToastContainer>();
+        var service = Context.Services.GetRequiredService<ToastService>();
+        var option = new ToastOption();
+        await service.Show(option);
+
+        Assert.Single(cut.FindComponents<Toast>());
+
+        await cut.InvokeAsync(() => cut.Instance.Close(option));
+
+        Assert.Empty(cut.FindComponents<Toast>());
+    }
+
+    [Fact]
+    public async Task Close_IgnoresConcurrentCall()
+    {
+        var closeStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var continueClose = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var closeCount = 0;
+        var cut = Context.Render<ToastContainer>();
+        var service = Context.Services.GetRequiredService<ToastService>();
+        var option = new ToastOption()
+        {
+            OnCloseAsync = async () =>
+            {
+                closeCount++;
+                closeStarted.TrySetResult();
+                await continueClose.Task;
+            }
+        };
+        await service.Show(option);
+
+        var firstClose = cut.InvokeAsync(() => cut.Instance.Close(option));
+        Task secondClose = Task.CompletedTask;
+        try
+        {
+            await closeStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+            secondClose = cut.InvokeAsync(() => cut.Instance.Close(option));
+            Assert.Equal(1, closeCount);
+            Assert.Empty(cut.FindComponents<Toast>());
+        }
+        finally
+        {
+            continueClose.TrySetResult();
+        }
+
+        await Task.WhenAll(firstClose, secondClose);
     }
 
     [Fact]

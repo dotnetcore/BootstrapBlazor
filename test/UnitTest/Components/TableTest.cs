@@ -134,7 +134,7 @@ public class TableTest : BootstrapBlazorTestBase
                 {
                     pb.Add(a => a.ItemsChanged, EventCallback.Factory.Create<IEnumerable<Foo>>(this, rows =>
                     {
-                        items = rows.ToList();
+                        items = [.. rows];
                     }));
                 }
                 pb.Add(a => a.EditMode, EditMode.InCell);
@@ -224,7 +224,7 @@ public class TableTest : BootstrapBlazorTestBase
             pb.AddChildContent<MockTable>(pb =>
             {
                 pb.Add(a => a.Items, items);
-                pb.Add(a => a.ItemsChanged, EventCallback.Factory.Create<IEnumerable<Foo>>(this, rows => items = rows.ToList()));
+                pb.Add(a => a.ItemsChanged, EventCallback.Factory.Create<IEnumerable<Foo>>(this, rows => items = [.. rows]));
                 pb.Add(a => a.EditMode, EditMode.InCell);
                 pb.Add(a => a.RenderMode, TableRenderMode.Table);
                 pb.Add(a => a.ShowExtendButtons, true);
@@ -630,8 +630,8 @@ public class TableTest : BootstrapBlazorTestBase
                     builder.AddAttribute(3, nameof(ITableColumn.Searchable), true);
                     builder.AddAttribute(4, nameof(ITableColumn.Lookup), new List<SelectedItem>()
                     {
-                        new SelectedItem("", "全部"),
-                        new SelectedItem("1", "中学"),
+                        new("", "全部"),
+                        new("1", "中学"),
                     });
                     builder.CloseComponent();
 
@@ -673,6 +673,8 @@ public class TableTest : BootstrapBlazorTestBase
     public async Task SearchItems_Ok()
     {
         var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
+        var searchItem = new SearchItem("Name", typeof(string), "名称") { Metadata = new StringSearchMetadata() };
+        var searchItems = new List<SearchItem>() { searchItem };
         var cut = Context.Render<BootstrapBlazorRoot>(pb =>
         {
             pb.AddChildContent<Table<Foo>>(pb =>
@@ -681,10 +683,7 @@ public class TableTest : BootstrapBlazorTestBase
                 pb.Add(a => a.ShowToolbar, true);
                 pb.Add(a => a.ShowSearch, true);
                 pb.Add(a => a.UseSearchForm, true);
-                pb.Add(a => a.SearchItems, new List<SearchItem>()
-                {
-                    new SearchItem("Name", typeof(string), "名称") { Metadata = new StringSearchMetadata() }
-                });
+                pb.Add(a => a.SearchItems, searchItems);
                 pb.Add(a => a.SearchMode, SearchMode.Top);
                 pb.Add(a => a.OnQueryAsync, OnQueryAsync(localizer));
                 pb.Add(a => a.TableColumns, foo => builder =>
@@ -692,6 +691,12 @@ public class TableTest : BootstrapBlazorTestBase
                     builder.OpenComponent<TableColumn<Foo, string>>(0);
                     builder.AddAttribute(1, "Field", "");
                     builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, "Name", typeof(string)));
+                    builder.CloseComponent();
+
+                    builder.OpenComponent<TableColumn<Foo, string>>(0);
+                    builder.AddAttribute(1, "Field", "");
+                    builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, nameof(Foo.Address), typeof(string)));
+                    builder.AddAttribute(3, nameof(ITableColumn.Searchable), true);
                     builder.CloseComponent();
                 });
             });
@@ -702,6 +707,7 @@ public class TableTest : BootstrapBlazorTestBase
         // 触发 Filter
         var searchForm = cut.FindComponent<SearchForm>();
         Assert.NotNull(searchForm);
+        Assert.Same(searchItem, Assert.Single(searchForm.Instance.Items!));
 
         var input = searchForm.FindComponent<BootstrapInput<string>>();
         Assert.NotNull(input);
@@ -712,7 +718,149 @@ public class TableTest : BootstrapBlazorTestBase
 
         var table = cut.FindComponent<Table<Foo>>();
         Assert.NotNull(table);
+        Assert.Same(searchItems, table.Instance.SearchItems);
         await cut.InvokeAsync(() => table.Instance.QueryAsync());
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    public async Task SearchItems_AutoGenerate_Ok(bool emptySearchItems, bool searchable)
+    {
+        QueryPageOptions? queryOptions = null;
+        var searchItems = emptySearchItems ? new List<ISearchItem>() : null;
+        var cut = Context.Render<BootstrapBlazorRoot>(pb =>
+        {
+            pb.AddChildContent<Table<Foo>>(pb =>
+            {
+                pb.Add(a => a.RenderMode, TableRenderMode.Table);
+                pb.Add(a => a.ShowSearch, true);
+                pb.Add(a => a.UseSearchForm, true);
+                pb.Add(a => a.SearchMode, SearchMode.Top);
+                pb.Add(a => a.SearchItems, searchItems);
+                pb.Add(a => a.OnQueryAsync, options =>
+                {
+                    queryOptions = options;
+                    return Task.FromResult(new QueryData<Foo>() { Items = [] });
+                });
+                pb.Add(a => a.TableColumns, foo => builder =>
+                {
+                    builder.OpenComponent<TableColumn<Foo, string>>(0);
+                    builder.AddAttribute(1, "Field", "");
+                    builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, nameof(Foo.Name), typeof(string)));
+                    builder.AddAttribute(3, nameof(ITableColumn.Searchable), searchable);
+                    builder.CloseComponent();
+
+                    builder.OpenComponent<TableColumn<Foo, string>>(0);
+                    builder.AddAttribute(1, "Field", "");
+                    builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, nameof(Foo.Address), typeof(string)));
+                    builder.CloseComponent();
+                });
+            });
+        });
+
+        var table = cut.FindComponent<Table<Foo>>();
+        var searchForm = cut.FindComponent<SearchForm>();
+        Assert.Same(searchItems, table.Instance.SearchItems);
+        Assert.NotNull(searchForm.Instance.Items);
+
+        if (emptySearchItems || !searchable)
+        {
+            Assert.Empty(searchForm.Instance.Items);
+            return;
+        }
+
+        var searchItem = Assert.Single(searchForm.Instance.Items);
+        Assert.Equal(nameof(Foo.Name), searchItem.FieldName);
+        var metadata = Assert.IsType<StringSearchMetadata>(searchItem.Metadata);
+        await cut.InvokeAsync(() => metadata.ValueChangedHandler("test"));
+        await cut.InvokeAsync(() => table.Instance.QueryAsync());
+
+        Assert.NotNull(queryOptions);
+        var filter = Assert.Single(Assert.Single(queryOptions.Searches).GetFilterConditions().Filters);
+        Assert.Equal(nameof(Foo.Name), filter.FieldKey);
+        Assert.Equal("test", filter.FieldValue);
+        Assert.Same(searchItem, Assert.Single(searchForm.Instance.Items!));
+    }
+
+    [Fact]
+    public async Task SearchItems_Changed_UpdatesQueryFilter()
+    {
+        QueryPageOptions? queryOptions = null;
+        var queryCount = 0;
+        var oldMetadata = new StringSearchMetadata();
+        var oldItems = new List<ISearchItem>
+        {
+            new SearchItem(nameof(Foo.Name), typeof(string), "Name") { Metadata = oldMetadata }
+        };
+        var cut = Context.Render<BootstrapBlazorRoot>(pb =>
+        {
+            pb.AddChildContent<Table<Foo>>(pb =>
+            {
+                pb.Add(a => a.RenderMode, TableRenderMode.Table);
+                pb.Add(a => a.ShowSearch, true);
+                pb.Add(a => a.UseSearchForm, true);
+                pb.Add(a => a.SearchMode, SearchMode.Top);
+                pb.Add(a => a.SearchItems, oldItems);
+                pb.Add(a => a.OnQueryAsync, options =>
+                {
+                    queryCount++;
+                    queryOptions = options;
+                    return Task.FromResult(new QueryData<Foo>() { Items = [] });
+                });
+                pb.Add(a => a.TableColumns, foo => builder =>
+                {
+                    builder.OpenComponent<TableColumn<Foo, string>>(0);
+                    builder.AddAttribute(1, "Field", "");
+                    builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, nameof(Foo.Name), typeof(string)));
+                    builder.AddAttribute(3, nameof(ITableColumn.Searchable), true);
+                    builder.CloseComponent();
+                });
+            });
+        });
+
+        var table = cut.FindComponent<Table<Foo>>();
+        await cut.InvokeAsync(() => oldMetadata.ValueChangedHandler("old"));
+        await cut.InvokeAsync(() => table.Instance.QueryAsync());
+        Assert.Equal("old", Assert.Single(Assert.Single(queryOptions!.Searches).GetFilterConditions().Filters).FieldValue);
+
+        var newItems = new List<ISearchItem>
+        {
+            new SearchItem(nameof(Foo.Address), typeof(string), "Address")
+            {
+                Metadata = new StringSearchMetadata { Value = "new" }
+            }
+        };
+        var previousQueryCount = queryCount;
+        table.Render(pb => pb.Add(a => a.SearchItems, newItems));
+        Assert.Equal(previousQueryCount, queryCount);
+        await cut.InvokeAsync(() => table.Instance.QueryAsync());
+        var filter = Assert.Single(Assert.Single(queryOptions!.Searches).GetFilterConditions().Filters);
+        Assert.Equal(nameof(Foo.Address), filter.FieldKey);
+        Assert.Equal("new", filter.FieldValue);
+
+        newItems.Clear();
+        newItems.Add(new SearchItem(nameof(Foo.Name), typeof(string), "Name")
+        {
+            Metadata = new StringSearchMetadata { Value = "updated" }
+        });
+        table.Render(pb => pb.Add(a => a.SearchItems, newItems));
+        await cut.InvokeAsync(() => table.Instance.QueryAsync());
+        filter = Assert.Single(Assert.Single(queryOptions!.Searches).GetFilterConditions().Filters);
+        Assert.Equal(nameof(Foo.Name), filter.FieldKey);
+        Assert.Equal("updated", filter.FieldValue);
+
+        newItems.Clear();
+        table.Render(pb => pb.Add(a => a.SearchItems, newItems));
+        await cut.InvokeAsync(() => table.Instance.QueryAsync());
+        Assert.Empty(queryOptions!.Searches.SelectMany(i => i.GetFilterConditions().Filters));
+
+        table.Render(pb => pb.Add(a => a.SearchItems, null));
+        await cut.InvokeAsync(() => table.Instance.QueryAsync());
+        Assert.Empty(queryOptions!.Searches.SelectMany(i => i.GetFilterConditions().Filters));
+        Assert.Equal(nameof(Foo.Name), Assert.Single(cut.FindComponent<SearchForm>().Instance.Items).FieldName);
     }
 
     [Fact]
@@ -798,9 +946,9 @@ public class TableTest : BootstrapBlazorTestBase
                 {
                     var index = 0;
                     builder.OpenComponent<TableColumn<Foo, string>>(index++);
-                    builder.AddAttribute(index++, nameof(TableColumn<Foo, string>.Field), foo.Name);
-                    builder.AddAttribute(index++, nameof(TableColumn<Foo, string>.FieldExpression), foo.GenerateValueExpression());
-                    builder.AddAttribute(index++, nameof(TableColumn<Foo, string>.Filterable), true);
+                    builder.AddAttribute(index++, nameof(TableColumn<,>.Field), foo.Name);
+                    builder.AddAttribute(index++, nameof(TableColumn<,>.FieldExpression), foo.GenerateValueExpression());
+                    builder.AddAttribute(index++, nameof(TableColumn<,>.Filterable), true);
                     builder.CloseComponent();
                 }));
             });
@@ -3153,6 +3301,7 @@ public class TableTest : BootstrapBlazorTestBase
         });
         cut.Contains("test-empty");
         cut.Contains("colspan=\"1\"");
+        Assert.Single(cut.FindAll("tbody > tr.is-empty"));
 
         var table = cut.FindComponent<Table<Foo>>();
         table.Render(pb =>
@@ -8837,6 +8986,64 @@ public class TableTest : BootstrapBlazorTestBase
     }
 
     [Fact]
+    public void DynamicContext_ResetColumns_Ok()
+    {
+        var resetColumnsCount = 0;
+        Context.JSInterop.SetupVoid("updateTableState", invocation =>
+        {
+            var options = invocation.Arguments[1];
+            if (options?.GetType().GetProperty("ResetColumns")?.GetValue(options) is true)
+            {
+                resetColumnsCount++;
+            }
+            return true;
+        });
+
+        static DataTableDynamicContext CreateContext(bool addColumn)
+        {
+            var data = new DataTable();
+            data.Columns.Add("Name", typeof(string));
+            if (addColumn)
+            {
+                data.Columns.Add("Address", typeof(string));
+                data.Rows.Add("Test", "Home");
+            }
+            else
+            {
+                data.Rows.Add("Test");
+            }
+            return new DataTableDynamicContext(data);
+        }
+
+        var context = CreateContext(false);
+        var cut = Context.Render<BootstrapBlazorRoot>(pb =>
+        {
+            pb.AddChildContent<Table<DynamicObject>>(pb =>
+            {
+                pb.Add(a => a.RenderMode, TableRenderMode.Table);
+                pb.Add(a => a.AllowResizing, true);
+                pb.Add(a => a.DynamicContext, context);
+            });
+        });
+        var table = cut.FindComponent<Table<DynamicObject>>();
+        table.WaitForAssertion(() =>
+        {
+            Assert.Contains("Test", table.Markup);
+            Assert.True(resetColumnsCount > 0);
+        });
+        var initialResetColumnsCount = resetColumnsCount;
+
+        // 动态增加可见列后应再次重置列宽
+        context = CreateContext(true);
+        table.Render(pb => pb.Add(a => a.DynamicContext, context));
+        table.WaitForAssertion(() =>
+        {
+            Assert.NotNull(table.Find("th[data-bb-field='Address']"));
+            Assert.True(resetColumnsCount > initialResetColumnsCount);
+        });
+    }
+
+    [Fact]
     public void IsStrip_Ok()
     {
         var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
@@ -9034,8 +9241,10 @@ public class TableTest : BootstrapBlazorTestBase
         await cut.InvokeAsync(() => table.Instance.DragColumnCallback(1, 0));
     }
 
-    [Fact]
-    public async Task OnTableColumnClientStatusChanged_ResizeColumn_Ok()
+    [Theory]
+    [InlineData(nameof(Foo.Address))]
+    [InlineData("*")]
+    public async Task OnTableColumnClientStatusChanged_ResizeColumn_Ok(string columnName)
     {
         var state = new TableColumnClientStatus();
         state.TableWidth = 500;
@@ -9045,6 +9254,7 @@ public class TableTest : BootstrapBlazorTestBase
         Context.JSInterop.Setup<TableColumnClientStatus>("getColumnStates", "test").SetResult(state);
 
         var name = "";
+        var callbackCount = 0;
         TableColumnClientStatus? clientState = null;
         var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
         var cut = Context.Render<BootstrapBlazorRoot>(pb =>
@@ -9057,6 +9267,7 @@ public class TableTest : BootstrapBlazorTestBase
                 pb.Add(a => a.FitColumnWidthIncludeHeader, true);
                 pb.Add(a => a.OnTableColumnClientStatusChanged, (field, state) =>
                 {
+                    callbackCount++;
                     name = field;
                     clientState = state;
                     return Task.CompletedTask;
@@ -9082,9 +9293,15 @@ public class TableTest : BootstrapBlazorTestBase
         newState.TableWidth = 100;
         newState.Columns.Add(new TableColumnState() { Name = "Name", Width = 50 });
         newState.Columns.Add(new TableColumnState() { Name = "Address", Width = 50 });
-        await cut.InvokeAsync(() => table.Instance.ResizeColumnCallback(nameof(Foo.Address), newState));
-        Assert.Equal("Address", name);
+        await cut.InvokeAsync(() => table.Instance.ResizeColumnCallback(columnName, newState));
+        Assert.Equal(columnName, name);
+        Assert.Equal(1, callbackCount);
         Assert.NotNull(clientState);
+        Assert.Equal(100, clientState.TableWidth);
+        Assert.Equal(50, clientState.Columns.Single(c => c.Name == nameof(Foo.Name)).Width);
+        Assert.Equal(50, clientState.Columns.Single(c => c.Name == nameof(Foo.Address)).Width);
+        Assert.False(clientState.Columns.Single(c => c.Name == nameof(Foo.Name)).Visible);
+        Assert.True(clientState.Columns.Single(c => c.Name == nameof(Foo.Address)).Visible);
     }
 
     [Fact]
@@ -9266,8 +9483,10 @@ public class TableTest : BootstrapBlazorTestBase
     [InlineData(false)]
     public void ReloadColumnWidth_Ok(bool fixedHeader)
     {
-        var state = new TableColumnClientStatus();
-        state.TableWidth = 220;
+        var state = new TableColumnClientStatus
+        {
+            TableWidth = 220
+        };
         state.Columns.Add(new TableColumnState() { Name = nameof(Foo.Name), Visible = true, Width = 100, DisplayName = "Name-Display" });
         state.Columns.Add(new TableColumnState() { Name = nameof(Foo.Address), Visible = true, Width = 120, DisplayName = "Address-Display" });
 
@@ -9563,6 +9782,81 @@ public class TableTest : BootstrapBlazorTestBase
     }
 
     [Theory]
+    // 100(Name) + 80(Address) + 36(Checkbox) + 60(LineNo) + 24(Detail) + 130(ExtendButtons) + 6(Scroll)
+    [InlineData(100, null, 80, true, 436)]
+    [InlineData(100, 0, 80, true, 436)]
+    // 持久化表格宽度大于最小宽度时保持持久化宽度
+    [InlineData(1000, null, 80, true, 1000)]
+    // ColumnMinWidth 为负数时按 0 计算
+    [InlineData(50, null, -10, false, 100)]
+    // ColumnMinWidth 未设置时使用全局配置
+    [InlineData(50, null, null, false, null)]
+    public async Task TableStyle_ColumnWithoutWidth_MinWidth_Ok(int tableWidth, int? addressWidth, int? columnMinWidth, bool showExtraColumns, int? expected)
+    {
+        var state = new TableColumnClientStatus() { TableWidth = tableWidth };
+        state.Columns.Add(new TableColumnState() { Name = nameof(Foo.Name), Visible = true, Width = 100 });
+        state.Columns.Add(new TableColumnState() { Name = nameof(Foo.Address), Visible = true, Width = addressWidth });
+        state.Columns.Add(new TableColumnState() { Name = nameof(Foo.Count), Visible = false });
+
+        expected ??= 100 + Context.Services.GetRequiredService<IOptionsMonitor<BootstrapBlazorOptions>>().CurrentValue.TableSettings.ColumnMinWidth;
+
+        var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
+        var cut = Context.Render<BootstrapBlazorRoot>(pb =>
+        {
+            pb.AddChildContent<Table<Foo>>(pb =>
+            {
+                pb.Add(a => a.RenderMode, TableRenderMode.Table);
+                pb.Add(a => a.Items, Foo.GenerateFoo(localizer, 2));
+                pb.Add(a => a.ColumnMinWidth, columnMinWidth);
+                pb.Add(a => a.ScrollWidth, 6);
+                pb.Add(a => a.IsFixedHeader, showExtraColumns);
+                pb.Add(a => a.IsMultipleSelect, showExtraColumns);
+                pb.Add(a => a.CheckboxColumnWidth, 36);
+                pb.Add(a => a.ShowLineNo, showExtraColumns);
+                pb.Add(a => a.LineNoColumnWidth, 60);
+                pb.Add(a => a.DetailColumnWidth, 24);
+                pb.Add(a => a.ShowExtendButtons, showExtraColumns);
+                pb.Add(a => a.ExtendButtonColumnWidth, 130);
+                if (showExtraColumns)
+                {
+                    pb.Add(a => a.DetailRowTemplate, foo => builder => builder.AddContent(0, foo.Name));
+                }
+                pb.Add(a => a.OnLoadTableColumnClientStatus, () => Task.FromResult(state));
+                pb.Add(a => a.TableColumns, foo => builder =>
+                {
+                    builder.OpenComponent<TableColumn<Foo, string>>(0);
+                    builder.AddAttribute(1, "Field", "Name");
+                    builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, "Name", typeof(string)));
+                    builder.CloseComponent();
+
+                    builder.OpenComponent<TableColumn<Foo, string>>(0);
+                    builder.AddAttribute(1, "Field", "Address");
+                    builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, "Address", typeof(string)));
+                    builder.CloseComponent();
+
+                    builder.OpenComponent<TableColumn<Foo, int>>(0);
+                    builder.AddAttribute(1, "Field", 0);
+                    builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, "Count", typeof(int)));
+                    builder.CloseComponent();
+                });
+            });
+        });
+
+        await cut.WaitForAssertionAsync(() =>
+        {
+            if (showExtraColumns)
+            {
+                Assert.Equal($"width: {expected}px;", cut.Find(".table-fixed-header > table").GetAttribute("style"));
+                Assert.Equal($"width: {expected - 6}px;", cut.Find(".table-fixed-body > table").GetAttribute("style"));
+            }
+            else
+            {
+                Assert.Equal($"width: {expected}px;", cut.Find(".table-shim > table").GetAttribute("style"));
+            }
+        });
+    }
+
+    [Theory]
     [InlineData(null, true)]
     [InlineData(180, true)]
     [InlineData(null, false)]
@@ -9690,6 +9984,104 @@ public class TableTest : BootstrapBlazorTestBase
         Assert.Contains($"template-{items[0].Name}", cut.Markup);
         Assert.NotNull(columns);
         Assert.Single(columns);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ColumnModel_AutoInitializeChanged(bool autoInitialize)
+    {
+        Foo? columnModel = null;
+        var cut = Context.Render<Table<Foo>>(pb =>
+        {
+            pb.Add(a => a.Items, []);
+            pb.Add(a => a.SearchModel, new Foo());
+            pb.Add(a => a.IsAutoInitializeModelProperty, autoInitialize);
+            pb.Add(a => a.TableColumns, model => builder => columnModel = model);
+        });
+
+        var original = Assert.IsType<Foo>(columnModel);
+        cut.Render();
+        Assert.Same(original, columnModel);
+
+        cut.Render(pb => pb.Add(a => a.IsAutoInitializeModelProperty, !autoInitialize));
+        var updated = Assert.IsType<Foo>(columnModel);
+        Assert.NotSame(original, updated);
+        cut.Render();
+        Assert.Same(updated, columnModel);
+
+        cut.Render(pb => pb.Add(a => a.IsAutoInitializeModelProperty, autoInitialize));
+        Assert.NotSame(updated, columnModel);
+    }
+
+    [Fact]
+    public async Task ColumnModel_CallbackChanged()
+    {
+        Foo? columnModel = null;
+        var calls = 0;
+        Func<Foo> callback = () =>
+        {
+            calls++;
+            return new Foo();
+        };
+        var cut = Context.Render<Table<Foo>>(pb =>
+        {
+            pb.Add(a => a.Items, []);
+            pb.Add(a => a.SearchModel, new Foo());
+            pb.Add(a => a.EditMode, EditMode.InCell);
+            pb.Add(a => a.TableColumns, model => builder => columnModel = model);
+        });
+
+        var original = Assert.IsType<Foo>(columnModel);
+        cut.Render(pb => pb.Add(a => a.CreateItemCallback, callback));
+        var first = Assert.IsType<Foo>(columnModel);
+        Assert.NotSame(original, first);
+        Assert.Equal(1, calls);
+
+        cut.Render(pb => pb.Add(a => a.CreateItemCallback, callback));
+        cut.Render(pb => pb.Add(a => a.IsAutoInitializeModelProperty, true));
+        Assert.Same(first, columnModel);
+        Assert.Equal(1, calls);
+
+        await cut.InvokeAsync(() => cut.Instance.AddAsync());
+        Assert.NotSame(first, cut.Instance.EditModel);
+        Assert.Equal(2, calls);
+        cut.Render();
+        Assert.Same(first, columnModel);
+        Assert.Equal(2, calls);
+
+        var replacement = new Foo();
+        cut.Render(pb => pb.Add(a => a.CreateItemCallback, () => replacement));
+        Assert.Same(replacement, columnModel);
+
+        cut.Render(pb => pb.Add(a => a.CreateItemCallback, (Func<Foo>?)null));
+        var fallback = Assert.IsType<Foo>(columnModel);
+        Assert.NotSame(replacement, fallback);
+        cut.Render();
+        Assert.Same(fallback, columnModel);
+    }
+
+    [Fact]
+    public void ColumnModel_NullCallbackResult()
+    {
+        Foo? columnModel = null;
+        var calls = 0;
+        var cut = Context.Render<Table<Foo>>(pb =>
+        {
+            pb.Add(a => a.Items, []);
+            pb.Add(a => a.SearchModel, new Foo());
+            pb.Add(a => a.CreateItemCallback, () =>
+            {
+                calls++;
+                return null!;
+            });
+            pb.Add(a => a.TableColumns, model => builder => columnModel = model);
+        });
+
+        var fallback = Assert.IsType<Foo>(columnModel);
+        cut.Render();
+        Assert.Same(fallback, columnModel);
+        Assert.Equal(1, calls);
     }
 
     [Fact]
@@ -9827,6 +10219,143 @@ public class TableTest : BootstrapBlazorTestBase
             pb.Add(a => a.RenderMode, TableRenderMode.Table);
             pb.Add(a => a.Items, Foo.GenerateFoo(localizer));
         });
+    }
+
+    [Theory]
+    [InlineData(TableRenderMode.Table)]
+    [InlineData(TableRenderMode.CardView)]
+    public void Table_RowKey_Ok(TableRenderMode mode)
+    {
+        var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
+        var items = Foo.GenerateFoo(localizer, 3);
+        var cut = Context.Render<Table<Foo>>(pb =>
+        {
+            pb.Add(a => a.TableColumns, foo => builder =>
+            {
+                builder.OpenComponent<TableColumn<Foo, string>>(0);
+                builder.AddAttribute(1, "Field", "Name");
+                builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, "Name", typeof(string)));
+                builder.CloseComponent();
+            });
+            pb.Add(a => a.RenderMode, mode);
+            pb.Add(a => a.Items, items);
+            pb.Add(a => a.OnSetRowKeyCallback, item => item.Name);
+        });
+
+        Dictionary<string, DynamicElement> GetRows()
+        {
+            var rowComponents = cut.FindComponents<DynamicElement>()
+                .Where(component => mode == TableRenderMode.Table
+                    ? component.Instance.TagName == "tr"
+                    : component.Instance.AdditionalAttributes?["class"]?.ToString()?.Contains("table-row") == true)
+                .ToList();
+
+            // 找到当前所有行组件，并以行组件中唯一的单元格文本内容作为键，行组件实例作为值，构建一个字典返回
+            return rowComponents.ToDictionary(row => Assert.Single(row.FindAll(".table-cell")).TextContent.Trim(), row => row.Instance);
+        }
+
+        var rows = GetRows();
+        Assert.Equal(3, rows.Count);
+
+        var insertRow = Foo.Generate(localizer);
+        insertRow.Name = "InsertedRow";
+        var newItems = items.ToList();
+        newItems.Insert(1, insertRow);
+        cut.Render(pb => pb.Add(a => a.Items, newItems));
+
+        // 中间插入数据后，已有行组件不能被复用到其它数据行上
+        var newRows = GetRows();
+        Assert.Equal(4, newRows.Count);
+        Assert.Contains(newRows.Keys, key => key.Contains("InsertedRow"));
+        foreach (var (name, instance) in rows)
+        {
+            // 由于表格内部有 Key 所以第二行后面的数据都是新建的，不是复用的
+            var current = newRows.FirstOrDefault(row => ReferenceEquals(row.Value, instance));
+            if (current.Key != null)
+            {
+                Assert.Equal(name, current.Key);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(TableRenderMode.Table)]
+    [InlineData(TableRenderMode.CardView)]
+    public void Table_RowKeyCallback_Not(TableRenderMode mode)
+    {
+        var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
+        var items = Foo.GenerateFoo(localizer, 3);
+        var cut = Context.Render<Table<Foo>>(pb =>
+        {
+            pb.Add(a => a.TableColumns, foo => builder =>
+            {
+                builder.OpenComponent<TableColumn<Foo, string>>(0);
+                builder.AddAttribute(1, "Field", "Name");
+                builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, "Name", typeof(string)));
+                builder.CloseComponent();
+            });
+            pb.Add(a => a.RenderMode, mode);
+            pb.Add(a => a.Items, items);
+
+            // 由于 Key 使用 item 对象本身，所以每次渲染都会重新创建行组件，无法复用
+            pb.Add(a => a.OnSetRowKeyCallback, item => item);
+        });
+
+        Dictionary<string, DynamicElement> GetRows()
+        {
+            var rowComponents = cut.FindComponents<DynamicElement>()
+                .Where(component => mode == TableRenderMode.Table
+                    ? component.Instance.TagName == "tr"
+                    : component.Instance.AdditionalAttributes?["class"]?.ToString()?.Contains("table-row") == true)
+                .ToList();
+
+            return rowComponents.ToDictionary(row => Assert.Single(row.FindAll(".table-cell")).TextContent.Trim(), row => row.Instance);
+        }
+
+        var rows = GetRows();
+        Assert.Equal(3, rows.Count);
+
+        var originalName = items[0].Name!;
+        var originalInstance = rows.First(row => row.Key.Contains(originalName)).Value;
+        var replacedRow = Foo.Generate(localizer);
+        replacedRow.Name = originalName;
+        var newItems = items.ToList();
+        newItems[0] = replacedRow;
+        cut.Render(pb => pb.Add(a => a.Items, newItems));
+
+        var newRows = GetRows();
+        Assert.Equal(3, newRows.Count);
+        var replacedInstance = newRows.First(row => row.Key.Contains(originalName)).Value;
+        Assert.False(ReferenceEquals(originalInstance, replacedInstance));
+    }
+
+    [Theory]
+    [InlineData(TableRenderMode.Table)]
+    [InlineData(TableRenderMode.CardView)]
+    public void Table_RowKeyCallback_Null_Ok(TableRenderMode mode)
+    {
+        var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
+        var callCount = 0;
+        var cut = Context.Render<Table<Foo>>(pb =>
+        {
+            pb.Add(a => a.TableColumns, foo => builder =>
+            {
+                builder.OpenComponent<TableColumn<Foo, string>>(0);
+                builder.AddAttribute(1, "Field", "Name");
+                builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, "Name", typeof(string)));
+                builder.CloseComponent();
+            });
+            pb.Add(a => a.RenderMode, mode);
+            pb.Add(a => a.Items, Foo.GenerateFoo(localizer, 3));
+            pb.Add(a => a.OnSetRowKeyCallback, item =>
+            {
+                callCount++;
+                return null;
+            });
+        });
+
+        cut.Render();
+        Assert.True(callCount >= 3);
     }
 
     [Theory]

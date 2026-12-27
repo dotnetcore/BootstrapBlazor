@@ -1,7 +1,7 @@
 @namespace BootstrapBlazor.Components
 @typeparam TValue
 @inherits PopoverSelectBase<TValue>
-@attribute [BootstrapModuleAutoLoader("Select/SelectTree.razor.js")]
+@attribute [BootstrapModuleAutoLoader("Select/SelectTree.razor.js", JSObjectReference = true)]
 
 @if (IsShowLabel)
 {
@@ -15,16 +15,23 @@
         }
         else
         {
-            <input type="text" id="@InputId" readonly disabled="@Disabled" placeholder="@PlaceHolder" class="@InputClassName" value="@_selectedItem?.Text" />
+            <input type="text" id="@InputId" readonly disabled="@Disabled" placeholder="@PlaceHolder" class="@InputClassName" value="@SelectedItemText" />
         }
         <span class="@AppendClassName"><i class="@DropdownIcon"></i></span>
     </div>
-    <div class="dropdown-menu">
-        <TreeView TItem="TValue" Items="@Items" ShowIcon="ShowIcon" @ref="_tv"
-                  OnTreeItemClick="OnItemClick" ModelEqualityComparer="@ModelEqualityComparer"
-                  ShowSearch="ShowSearch" ShowResetSearchButton="ShowResetSearchButton" OnSearchAsync="OnSearchAsync"
-                  CanExpandWhenDisabled="CanExpandWhenDisabled"
-                  CustomKeyAttribute="@CustomKeyAttribute" OnExpandNodeAsync="@OnExpandNodeAsync" />
+    <div class="dropdown-menu" aria-busy="@DropdownMenuStateString">
+        @if (TreeItems is { } items)
+        {
+            <TreeView TItem="TValue" Items="@items" ShowIcon="ShowIcon" @ref="_tv"
+                      OnTreeItemClick="OnItemClick" ModelEqualityComparer="@ModelEqualityComparer"
+                      ShowSearch="ShowSearch" ShowResetSearchButton="ShowResetSearchButton" OnSearchAsync="OnSearchAsync"
+                      CanExpandWhenDisabled="CanExpandWhenDisabled"
+                      CustomKeyAttribute="@CustomKeyAttribute" OnExpandNodeAsync="@OnExpandNodeAsync" />
+        }
+        else
+        {
+            <div class="dropdown-menu-loading"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span></div>
+        }
     </div>
     @if (!IsPopover)
     {
