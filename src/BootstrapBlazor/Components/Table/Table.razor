@@ -87,8 +87,9 @@
 
 @code {
     RenderFragment RenderFixTableHeader =>
-        @<div class="@FixedHeaderClassString">
+        @<div class="table-fixed-header">
             <table class="@TableClassName" style="@GetTableStyleString(true)">
+                @RenderColGroup(true)
                 @RenderHeader(true)
             </table>
         </div>;
@@ -100,13 +101,10 @@
 
     RenderFragment<bool> RenderTable => hasHeader =>
         @<table class="@TableClassName" style="@GetTableStyleString(hasHeader)">
+            @RenderColGroup(false)
             @if (hasHeader)
             {
                 @RenderHeader(false)
-            }
-            else
-            {
-                @RenderSizingHeader(false)
             }
             <tbody>
                 @if (ScrollMode == ScrollMode.Virtual)
@@ -228,56 +226,50 @@
             }
         </table>;
 
-    RenderFragment<bool> RenderSizingHeader => hasScroll =>
-        @<thead class="table-sizing-header" aria-hidden="true">
-            @RenderSizingRow(hasScroll)
-        </thead>;
-
-    RenderFragment<bool> RenderSizingRow => hasScroll =>
-        @<tr class="table-sizing-row" data-bb-sizing-row="true" aria-hidden="true">
+    RenderFragment<bool> RenderColGroup => hasScroll =>
+        @<colgroup>
             @if (ShowDetails())
             {
-                <th style="@GetColumnWidthStyleString(DetailColumnWidth)"></th>
+                <col style="@GetColWidthString(DetailColumnWidth)" />
             }
             @if (IsMultipleSelect)
             {
-                <th style="@GetColumnWidthStyleString(MultiColumnWidth)"></th>
+                <col style="@GetColWidthString(MultiColumnWidth)" />
             }
             @if (ShowLineNo)
             {
-                <th style="@GetColumnWidthStyleString(LineNoColumnWidth)"></th>
+                <col style="@GetColWidthString(LineNoColumnWidth)" />
             }
             @if (ShowExtendButtons && IsExtendButtonsInRowHeader)
             {
-                <th style="@GetColumnWidthStyleString(ExtendButtonColumnWidth)"></th>
+                <col style="@GetColWidthString(ExtendButtonColumnWidth)" />
             }
             @foreach (var col in _tableColumnStates)
             {
                 if (col.Visible)
                 {
-                    <th data-bb-field="@col.Name" style="@GetColumnWidthStyleString(col.Width)"></th>
+                    <col style="@GetColWidthString(col.Width)" />
                 }
             }
             @if (ShowExtendButtons && !IsExtendButtonsInRowHeader)
             {
-                <th style="@GetColumnWidthStyleString(ExtendButtonColumnWidth)"></th>
+                <col style="@GetColWidthString(ExtendButtonColumnWidth)" />
             }
             @if (hasScroll)
             {
-                <th style="@GetColumnWidthStyleString(ActualScrollWidth)"></th>
+                <col style="@ScrollWidthString" />
             }
-        </tr>;
+        </colgroup>;
 
     RenderFragment<bool> RenderHeader => hasScroll =>
         @<thead class="@HeaderClass">
             @if (MultiHeaderTemplate != null)
             {
-                @RenderSizingRow(hasScroll)
                 @MultiHeaderTemplate
             }
             @if (GetShowHeader())
             {
-                <tr data-bb-header-row="true">
+                <tr>
                     @if (ShowDetails())
                     {
                         <th class="@DetailColumnClassString" style="@DetailColumnStyleString">
@@ -388,7 +380,9 @@
                     }
                     @if (hasScroll)
                     {
-                        <th class="fixed-scroll" style="@ScrollColumnStyleString"></th>
+                        <th class="fixed-scroll" style="@ScrollColumnStyleString">
+                            <div class="table-cell"><span>&nbsp;</span></div>
+                        </th>
                     }
                 </tr>
             }
@@ -441,7 +435,9 @@
                     }
                     @if (hasScroll)
                     {
-                        <th class="fixed-scroll" style="@ScrollColumnStyleString"></th>
+                        <th class="fixed-scroll" style="@ScrollColumnStyleString">
+                            <div class="table-cell"><span>&nbsp;</span></div>
+                        </th>
                     }
                 </tr>
             }
@@ -458,7 +454,7 @@
                          OnDoubleClick="() => DoubleClickRow(item)">
             @if (ShowDetails())
             {
-                <td class="@DetailColumnClassString" style="@DetailColumnFixedStyleString">
+                <td class="@DetailColumnClassString" style="@DetailColumnStyleString">
                     <div class="@GetDetailBarClassString(item)">
                         @if (ShowDetailRow == null || ShowDetailRow(item))
                         {
@@ -470,7 +466,7 @@
             }
             @if (IsMultipleSelect)
             {
-                <td class="@MultiColumnClassString" style="@MultiColumnFixedStyleString">
+                <td class="@MultiColumnClassString" style="@MultiColumnStyleString">
                     <div class="table-cell">
                         @if (GetShowRowCheckbox(item))
                         {
@@ -483,7 +479,7 @@
             }
             @if (ShowLineNo)
             {
-                <td class="@LineNoColumnClassString" style="@LineNoColumnFixedStyleString">
+                <td class="@LineNoColumnClassString" style="@LineNoColumnStyleString">
                     <div class="@LineCellClassString">@GetLineNo(item)</div>
                 </td>
             }
@@ -675,7 +671,7 @@
         </div>;
 
     RenderFragment<TItem> RenderRowExtendButtons => item =>
-        @<td class="@FixedExtendButtonsColumnClassString" style="@GetFixedExtendButtonsColumnStyleString()">
+        @<td class="@FixedExtendButtonsColumnClassString" style="@GetFixedExtendButtonsStyleString()">
             <div class="@ExtendButtonsCellClassString">
                 <div class="@ExtendButtonGroupClassString" @onclick:stopPropagation="true">
                     @{

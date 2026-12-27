@@ -25,7 +25,6 @@ export async function reset(id) {
     if (table === null) {
         return;
     }
-    let columnSizeInitialized = false;
 
     if (table.minWidthObserver) {
         table.minWidthObserver.disconnect();
@@ -56,10 +55,6 @@ export async function reset(id) {
             table.tables.push(table.thead.firstElementChild)
             table.tables.push(table.body.firstElementChild)
             table.scrollWidth = parseFloat(table.body.style.getPropertyValue('--bb-scroll-width'));
-            if (isVisible(table.el)) {
-                setColSize(table, table.options);
-                columnSizeInitialized = true;
-            }
             await fixHeader(table);
 
             EventHandler.on(table.body, 'scroll', () => {
@@ -120,7 +115,7 @@ export async function reset(id) {
         return;
     }
 
-    if (table.thead && !columnSizeInitialized) {
+    if (table.thead) {
         setColSize(table, table.options);
     }
 }
@@ -213,9 +208,6 @@ const check = table => {
         if (table.loopCheckHeightHandler > 0) {
             cancelAnimationFrame(table.loopCheckHeightHandler);
             delete table.loopCheckHeightHandler;
-        }
-        if (table.thead) {
-            setColSize(table, table.options);
         }
     }
 };
@@ -477,11 +469,11 @@ const setResizeListener = table => {
     let colWidth = 0
     let colMinWidth = 5
     let columnWidths = []
-    let tableColumnWidths = []
+    let tableWidths = []
     let colIndex = 0
     let originalX = 0
 
-    const columns = [...table.tables[0].querySelectorAll('[data-bb-header-row] .col-resizer')]
+    const columns = [...table.tables[0].querySelectorAll('.col-resizer')]
     columns.forEach(col => {
         table.columns.push(col)
         EventHandler.on(col, 'click', e => e.stopPropagation());
@@ -494,15 +486,15 @@ const setResizeListener = table => {
         setColumnResizingListen(table, col);
         drag(col,
             e => {
+                stopAutoColumnWidth(table);
                 colIndex = eff(col, true)
-                freezeAutoColumnWidths(table);
                 const tableEl = col.closest('table')
-                const currentCell = getColumnWidthCell(tableEl, colIndex)
-                const width = currentCell?.style.width
+                const currentCol = tableEl.querySelectorAll('colgroup col')[colIndex]
+                const width = currentCol.style.width
                 const th = getColumnHeader(col);
                 const isFixedLayout = getComputedStyle(tableEl).tableLayout === 'fixed';
                 if (isFixedLayout) {
-                    colWidth = width ? parseFloat(width) : getResizableColumnWidth(col);
+                    colWidth = width ? parseInt(width) : getResizableColumnWidth(col);
                     colMinWidth = Math.max(table.options.columnMinWidth || 0, 5);
                 }
                 else {
@@ -513,20 +505,46 @@ const setResizeListener = table => {
                         table.options.columnMinWidth || 0
                     ) | 0;
                 }
-                tableColumnWidths = table.tables.map(getColumnWidths);
-                columnWidths = tableColumnWidths[0];
+                const headerCells = [...th.parentElement.children];
+                columnWidths = [...table.tables[0].querySelectorAll('colgroup col')].map((col, index) => {
+                    const width = parseFloat(col.style.width);
+                    return !isNaN(width) ? width : getWidth(headerCells[index]);
+                });
+                tableWidths = table.tables.map(t => {
+                    const cols = [...t.querySelectorAll('colgroup col')];
+                    return cols.reduce((total, col, index) => {
+                        const width = parseFloat(col.style.width);
+                        return total + (!isNaN(width) ? width : columnWidths[index]);
+                    }, 0);
+                });
                 originalX = e.clientX ?? e.touches[0].clientX
             },
             e => {
                 const eventX = e.clientX ?? e.changedTouches[0].clientX
                 const marginX = eventX - originalX
-                const calcColWidth = Math.max(Math.round(colWidth + marginX), colMinWidth);
+                const calcColWidth = Math.max(colWidth + marginX, colMinWidth);
+                const actualDelta = calcColWidth - colWidth;
                 columnWidths[colIndex] = calcColWidth;
                 table.tables.forEach((t, index) => {
-                    setColumnWidth(t, colIndex, calcColWidth);
-                    tableColumnWidths[index][colIndex] = calcColWidth;
-                    const width = tableColumnWidths[index].reduce((total, columnWidth) => total + columnWidth, 0);
-                    t.style.setProperty('width', `${width}px`);
+                    const group = [...t.children].find(i => i.nodeName === 'COLGROUP')
+                    if (group) {
+                        const curCol = group.children.item(colIndex)
+                        if (curCol) {
+                            curCol.style.setProperty('width', `${calcColWidth}px`);
+                            const tableEl = curCol.closest('table')
+                            const width = tableWidths[index] + actualDelta;
+                            tableEl.style.setProperty('width', `${width}px`);
+                        }
+                    }
+                });
+
+                table.tables.forEach(t => {
+                    t.querySelectorAll('thead > tr').forEach(row => {
+                        const th = row.children.item(colIndex);
+                        if (th) {
+                            th.style.setProperty('width', `${calcColWidth}px`);
+                        }
+                    });
                 });
 
                 resetColumnWidthTips(table, col);
@@ -553,11 +571,10 @@ const setResizeListener = table => {
             () => {
                 eff(col, false)
 
-                const field = getColumnName(col);
-                const state = getColumnStateObject(table, field);
-                table.options.columnStates = state.cols;
+                const state = getColumnStateObject(table);
                 saveColumnStateToLocalstorage(table, state);
 
+                const field = getColumnName(col);
                 table.invoke.invokeMethodAsync(table.options.resizeColumnCallback, field, state);
             }
         )
@@ -632,34 +649,6 @@ const getColumnName = col => getColumnHeader(col).getAttribute('data-bb-field');
 
 const getResizableColumnWidth = col => getWidth(getColumnHeader(col)) | 0;
 
-const getHeaderCells = table => [...(table.querySelector('[data-bb-header-row]')?.cells ?? [])];
-
-const getSizingCells = table => [...(table.querySelector('[data-bb-sizing-row]')?.cells ?? [])];
-
-const getWidthCells = table => {
-    const sizingCells = getSizingCells(table);
-    return sizingCells.length > 0 ? sizingCells : getHeaderCells(table);
-}
-
-const getColumnWidthCell = (table, index) => getHeaderCells(table)[index] ?? getSizingCells(table)[index];
-
-const getColumnWidths = table => getWidthCells(table).map(cell => {
-    const width = parseFloat(cell.style.width);
-    return !isNaN(width) ? width : getWidth(cell);
-});
-
-const getRenderedColumnWidths = table => getWidthCells(table).map(cell => getWidth(cell));
-
-const setColumnWidth = (table, index, width) => {
-    const value = typeof width === 'number' ? `${width}px` : width;
-    const cells = [getHeaderCells(table)[index], getSizingCells(table)[index]];
-    [...new Set(cells)].forEach(cell => {
-        if (cell) {
-            cell.style.setProperty('width', value);
-        }
-    });
-}
-
 const indexOfCol = col => {
     const th = getColumnHeader(col);
     const row = th.parentElement;
@@ -667,9 +656,9 @@ const indexOfCol = col => {
 }
 
 const autoFitColumnWidth = async (table, col) => {
+    stopAutoColumnWidth(table);
     const field = getColumnName(col);
     const index = indexOfCol(col);
-    freezeAutoColumnWidths(table);
     let rows = null;
     let maxWidth = getColumnMaxCellWidth(table, index);
     
@@ -679,27 +668,25 @@ const autoFitColumnWidth = async (table, col) => {
     }
 
     if (maxWidth > 0) {
-        table.tables.forEach(tableEl => {
-            setColumnWidth(tableEl, index, maxWidth);
-            const th = getHeaderCells(tableEl)[index];
-            if (th) {
-                const span = th.querySelector('.table-text');
-                span?.style.removeProperty('width');
+        table.tables.forEach(table => {
+            const colEl = table.querySelectorAll('colgroup col')[index];
+            if (colEl) {
+                colEl.style.setProperty('width', `${maxWidth}px`);
             }
 
-            if (!table.thead || table.autoColumns.length === 0) {
-                const tableWidth = getTableWidth(tableEl);
-                tableEl.style.setProperty('width', `${tableWidth}px`);
+            const th = table.querySelectorAll('thead > tr > th')[index];
+            if (th) {
+                const span = th.querySelector('.table-text');
+                span.style.removeProperty('width');
             }
+
+            const tableWidth = getTableWidth(table);
+            table.style.setProperty('width', `${tableWidth}px`);
         });
-        if (table.thead && table.autoColumns.length > 0) {
-            syncFixedHeaderColumnWidths(table);
-        }
 
         resetColumnWidthTips(table, col);
 
-        const state = getColumnStateObject(table, field);
-        table.options.columnStates = state.cols;
+        const state = getColumnStateObject(table);
         saveColumnStateToLocalstorage(table, state);
 
         await table.invoke.invokeMethodAsync(table.options.resizeColumnCallback, field, state);
@@ -899,13 +886,13 @@ const disposeColumnDrag = columns => {
 const setDraggable = table => {
     let dragItem = null;
     let index = 0
-    table.dragColumns = getHeaderCells(table.tables[0]).filter(i => i.draggable)
+    table.dragColumns = [...table.tables[0].querySelectorAll('thead > tr > th')].filter(i => i.draggable)
     disposeDragColumns(table.dragColumns);
     table.dragColumns.forEach(col => {
         EventHandler.on(col, 'dragstart', e => {
             col.parentNode.classList.add('table-dragging')
             col.classList.add('table-drag')
-            table.dragColumns = getHeaderCells(table.tables[0]).filter(i => i.draggable)
+            table.dragColumns = [...table.tables[0].querySelectorAll('thead > tr > th')].filter(i => i.draggable)
             index = table.dragColumns.indexOf(col)
             dragItem = col
             e.dataTransfer.effectAllowed = 'move'
@@ -1063,19 +1050,18 @@ const getLocalStorageValue = key => {
     return result;
 }
 
-const getColumnStateObject = (table, resizedField) => {
+const getColumnStateObject = table => {
     const cols = table.options.columnStates;
     if (cols !== void 0) {
-        const columnStates = cols.map(col => {
-            return {
-                name: col.name,
-                width: col.name === resizedField ? getColumnWidth(table, col, table.columns) : col.width,
-                visible: col.visible
-            }
-        });
         return {
-            cols: columnStates,
-            table: columnStates.some(col => col.visible && col.width == null) ? 0 : getTableWidth(table.tables[0])
+            cols: cols.map(col => {
+                return {
+                    name: col.name,
+                    width: getColumnWidth(table, col, table.columns),
+                    visible: col.visible
+                }
+            }),
+            table: getTableWidth(table.tables[0])
         };
     }
 
@@ -1106,15 +1092,16 @@ const getColumnWidth = (table, col, columns) => {
 
 const getColumnStyleWidth = (table, col) => {
     const index = indexOfCol(col);
-    const cell = getColumnWidthCell(table.tables[0], index);
-    const width = parseFloat(cell?.style.width);
+    const colEl = table.tables[0].querySelectorAll('colgroup col')[index];
+    const width = parseFloat(colEl?.style.width);
     return !isNaN(width) && width > 0 ? width : getResizableColumnWidth(col);
 }
 
 const getTableWidth = table => {
     let tableWidth = 0;
-    for (const cell of getWidthCells(table)) {
-        const width = parseFloat(cell.style.width);
+    const colgroup = [...table.children].find(i => i.nodeName === 'COLGROUP');
+    for (const col of colgroup.children) {
+        const width = parseInt(col.style.width);
         if (isNaN(width)) {
             tableWidth = null;
             break;
@@ -1123,7 +1110,7 @@ const getTableWidth = table => {
             tableWidth += width;
         }
     }
-    return Math.round(tableWidth ?? getWidth(table));
+    return (tableWidth ?? getWidth(table)) | 0;
 }
 
 const getColumnWidthStateObject = table => {
@@ -1228,8 +1215,7 @@ const setColSize = (table, options) => {
     if (!table.tables || table.tables.length === 0) {
         return;
     }
-    const headerCollection = getHeaderCells(table.tables[0]);
-    const widthCells = getWidthCells(table.tables[0]);
+    const headerCollection = [...table.tables[0].querySelectorAll('thead > tr > th')];
     const columnMinWidth = table.options.columnMinWidth || 0;
     const autoColumns = [];
     options.columnStates.forEach(col => {
@@ -1237,65 +1223,22 @@ const setColSize = (table, options) => {
             return;
         }
         const th = headerCollection.find(i => i.getAttribute('data-bb-field') === col.name);
-        const widthCell = widthCells.find(i => i.getAttribute('data-bb-field') === col.name);
-        if (widthCell === void 0) {
+        if (th === void 0) {
             return;
         }
-        const colIndex = widthCells.indexOf(widthCell);
-        const headerWidth = th ? getCellWidth(th) + getHeaderIconsWidth(th) : 0;
-        const minWidth = Math.max(headerWidth, getColumnMaxCellWidth(table, colIndex), columnMinWidth) | 0;
+        const colIndex = headerCollection.indexOf(th);
+        const minWidth = Math.max(getCellWidth(th) + getHeaderIconsWidth(th), getColumnMaxCellWidth(table, colIndex), columnMinWidth) | 0;
         autoColumns.push({ colIndex, minWidth });
     });
     table.autoColumns = autoColumns;
-    table.options.columnStates = options.columnStates;
     applyColumnMinWidth(table);
 }
 
-const freezeAutoColumnWidths = table => {
+const stopAutoColumnWidth = table => {
     if (table.minWidthRaf) {
         cancelAnimationFrame(table.minWidthRaf);
         table.minWidthRaf = null;
     }
-    const sourceTable = table.thead ? table.tables[1] : table.tables[0];
-    const sourceCells = getWidthCells(sourceTable);
-    const measuredColumns = [];
-    table.options.columnStates.forEach(col => {
-        if (col.visible === false || col.width != null) {
-            return;
-        }
-        const colIndex = sourceCells.findIndex(cell => cell.getAttribute('data-bb-field') === col.name);
-        if (colIndex > -1) {
-            measuredColumns.push({
-                name: col.name,
-                colIndex,
-                width: getWidth(sourceCells[colIndex])
-            });
-        }
-    });
-    measuredColumns.sort((x, y) => x.colIndex - y.colIndex);
-
-    let measuredTotal = 0;
-    let roundedTotal = 0;
-    const frozenColumns = measuredColumns.map(column => {
-        measuredTotal += column.width;
-        const nextRoundedTotal = Math.round(measuredTotal);
-        const width = nextRoundedTotal - roundedTotal;
-        roundedTotal = nextRoundedTotal;
-        return { ...column, width };
-    });
-
-    const autoColumnWidths = new Map();
-    frozenColumns.forEach(column => {
-        autoColumnWidths.set(column.name, column.width);
-        table.tables.forEach(tableEl => setColumnWidth(tableEl, column.colIndex, column.width));
-    });
-
-    table.options.columnStates = table.options.columnStates.map(col => {
-        return {
-            ...col,
-            width: autoColumnWidths.get(col.name) ?? col.width
-        }
-    });
     table.autoColumns = [];
 }
 
@@ -1308,38 +1251,27 @@ const getHeaderIconsWidth = th => {
 }
 
 const applyColumnMinWidth = table => {
-    if (!table.thead || !table.body) {
+    if (!table.thead || !table.body || !table.autoColumns || table.autoColumns.length === 0) {
         return;
     }
-    if (table.autoColumns && table.autoColumns.length > 0) {
-        setAutoColWidths(table, true);
-        const compact = table.body.scrollWidth > table.body.clientWidth + 1;
-        if (!compact) {
-            setAutoColWidths(table, false);
-        }
+    setAutoColWidths(table, true);
+    const compact = table.body.scrollWidth > table.body.clientWidth + 1;
+    if (!compact) {
+        setAutoColWidths(table, false);
     }
-    syncFixedHeaderColumnWidths(table);
 }
 
 const setAutoColWidths = (table, apply) => {
-    const bodyTable = table.tables[1];
+    const colgroups = table.tables.map(t => t.querySelectorAll('colgroup col'));
     table.autoColumns.forEach(({ colIndex, minWidth }) => {
         const width = apply ? `${minWidth}px` : '';
-        setColumnWidth(bodyTable, colIndex, width);
+        colgroups.forEach(cols => {
+            const colEl = cols[colIndex];
+            if (colEl) {
+                colEl.style.width = width;
+            }
+        });
     });
-}
-
-const syncFixedHeaderColumnWidths = table => {
-    if (!table.thead || table.tables.length < 2) {
-        return;
-    }
-    const headerTable = table.tables[0];
-    const bodyTable = table.tables[1];
-    getRenderedColumnWidths(bodyTable).forEach((width, index) => {
-        setColumnWidth(headerTable, index, width);
-    });
-    headerTable.style.setProperty('width', `${getWidth(bodyTable) + (table.scrollWidth || 0)}px`);
-    table.thead.classList.remove('is-width-syncing');
 }
 
 const updateSortTooltip = table => {
