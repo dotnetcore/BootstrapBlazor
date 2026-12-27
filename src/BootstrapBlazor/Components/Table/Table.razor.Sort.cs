@@ -138,7 +138,7 @@ public partial class Table<TItem>
 
     private string? LineNoColumnClassString => CssBuilder.Default()
         .AddClass("fixed", FixedLineNoColumn)
-        .AddClass("fr", FixedLineNoColumn && IsLastLineNoColumn())
+        .AddClass("fr", IsLastLineNoColumn())
         .Build();
 
     private int LineNoColumnLeft()
@@ -211,7 +211,7 @@ public partial class Table<TItem>
     /// </summary>
     protected string? FixedExtendButtonsColumnClassString => CssBuilder.Default("table-column-button")
         .AddClass("fixed", FixedExtendButtonsColumn)
-        .AddClass("fixed-right", FixedExtendButtonsColumn && !IsExtendButtonsInRowHeader)
+        .AddClass("fixed-right", !IsExtendButtonsInRowHeader)
         .AddClass("fr", IsLastExtendButtonColumn())
         .AddClass("fl", IsFirstExtendButtonColumn())
         .Build();
@@ -222,7 +222,7 @@ public partial class Table<TItem>
     /// </summary>
     protected string? ExtendButtonsColumnClass => CssBuilder.Default()
         .AddClass("fixed", FixedExtendButtonsColumn)
-        .AddClass("fixed-right", FixedExtendButtonsColumn && !IsExtendButtonsInRowHeader)
+        .AddClass("fixed-right", !IsExtendButtonsInRowHeader)
         .AddClass("fr", IsLastExtendButtonColumn())
         .AddClass("fl", IsFirstExtendButtonColumn())
         .Build();
@@ -258,7 +258,7 @@ public partial class Table<TItem>
         return ret;
     });
 
-    private bool IsLastExtendButtonColumn() => FixedExtendButtonsColumn && IsExtendButtonsInRowHeader && !GetVisibleColumns().Any(i => i.Fixed && !IsFixRight(i));
+    private bool IsLastExtendButtonColumn() => IsExtendButtonsInRowHeader && !GetVisibleColumns().Any(i => i.Fixed);
 
     private ConcurrentDictionary<ITableColumn, bool> FirstFixedColumnCache { get; } = new(ReferenceEqualityComparer.Instance);
 
@@ -277,20 +277,20 @@ public partial class Table<TItem>
         return ret;
     });
 
-    private bool IsFirstExtendButtonColumn() => FixedExtendButtonsColumn && !IsExtendButtonsInRowHeader && !GetVisibleColumns().Any(i => i.Fixed && IsFixRight(i));
+    private bool IsFirstExtendButtonColumn() => !IsExtendButtonsInRowHeader && !GetVisibleColumns().Any(i => i.Fixed);
 
     private int GetExtendButtonsColumnLeftMargin()
     {
         var width = 0;
-        if (GetFixedDetailRowHeaderColumn)
+        if (ShowDetails())
         {
             width += DetailColumnWidth;
         }
-        if (GetFixedLineNoColumn)
+        if (ShowLineNo)
         {
             width += LineNoColumnWidth;
         }
-        if (GetFixedMultipleSelectColumn)
+        if (FixedMultipleColumn)
         {
             width += MultiColumnWidth;
         }
@@ -379,10 +379,6 @@ public partial class Table<TItem>
         {
             width += LineNoColumnWidth;
         }
-        if (ShowExtendButtons && FixedExtendButtonsColumn && IsExtendButtonsInRowHeader)
-        {
-            width += ExtendButtonColumnWidth;
-        }
         while (index > start)
         {
             var column = columns[start++];
@@ -403,7 +399,7 @@ public partial class Table<TItem>
             var column = columns[i];
             width += GetFixedColumnWidth(column);
         }
-        if (ShowExtendButtons && FixedExtendButtonsColumn && !IsExtendButtonsInRowHeader)
+        if (ShowExtendButtons && FixedExtendButtonsColumn)
         {
             width += ExtendButtonColumnWidth;
         }
