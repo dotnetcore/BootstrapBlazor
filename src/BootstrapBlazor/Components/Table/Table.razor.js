@@ -1319,3 +1319,15 @@ const scrollToTop = (table, behavior) => {
         });
     }
 }
+
+export function syncRowCheckboxes(id) {
+    const el = document.getElementById(id);
+    if (el) {
+        el.querySelectorAll('input[data-bb-sync]').forEach(input => {
+            const token = input.getAttribute('data-bb-sync');
+            if (token) {
+                input.checked = token.startsWith('1:');
+            }
+        });
+    }
+}

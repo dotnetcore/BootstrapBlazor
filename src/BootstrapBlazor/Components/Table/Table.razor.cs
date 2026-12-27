@@ -1256,6 +1256,12 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
 
         ResetSelectionRowRendering();
 
+        if (_needSyncRowCheckboxes)
+        {
+            _needSyncRowCheckboxes = false;
+            await InvokeVoidAsync("syncRowCheckboxes", Id);
+        }
+
         if (_invoke)
         {
             var resetColumnListPopover = _resetColumnListPopover;
@@ -2463,7 +2469,6 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     private readonly ConditionalWeakTable<TItem, TableRowEventCache> _rowEventCache = [];
     private NonRenderingEventReceiver? _rowEventReceiver;
     private EventCallback<TouchEventArgs>? _onRowTouchEndCallback;
-    private Func<CheckboxState, TItem, Task>? _onCheckCallback;
 
     private NonRenderingEventReceiver RowEventReceiver => _rowEventReceiver ??= new(() => ErrorLogger);
 
@@ -2541,13 +2546,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
             builder.AddAttribute(24, "class", "table-cell");
             if (GetShowRowCheckbox(item))
             {
-                builder.OpenComponent<Checkbox<TItem>>(25);
-                builder.AddAttribute(26, nameof(Checkbox<>.Value), item);
-                builder.AddAttribute(27, nameof(Checkbox<>.ShowLabel), false);
-                builder.AddAttribute(28, nameof(Checkbox<>.State), RowCheckState(item));
-                builder.AddAttribute(29, nameof(Checkbox<>.OnStateChanged), _onCheckCallback ??= OnCheck);
-                builder.AddEventStopPropagationAttribute(30, "onclick", true);
-                builder.CloseComponent();
+                RenderRowCheckboxCore(builder, item, ref cache);
             }
             builder.CloseElement();
             builder.CloseElement();
@@ -2574,6 +2573,31 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         RenderRowCellCore(builder, item);
         builder.CloseRegion();
 
+        builder.CloseElement();
+    }
+
+    private RenderFragment RenderRowCheckbox(TItem item) => builder =>
+    {
+        TableRowEventCache? cache = null;
+        RenderRowCheckboxCore(builder, item, ref cache);
+    };
+
+    private void RenderRowCheckboxCore(RenderTreeBuilder builder, TItem item, ref TableRowEventCache? cache)
+    {
+        cache ??= _rowEventCache.GetOrCreateValue(item);
+        cache.OnCheck ??= RowEventReceiver.CreateCallback<ChangeEventArgs>(e => OnRowCheckboxChanged(item, e));
+        var isChecked = RowCheckState(item) == CheckboxState.Checked;
+
+        builder.OpenElement(25, "div");
+        builder.AddAttribute(26, "class", "form-check");
+        builder.AddEventStopPropagationAttribute(27, "onclick", true);
+        builder.OpenElement(28, "input");
+        builder.AddAttribute(29, "class", "form-check-input");
+        builder.AddAttribute(30, "type", "checkbox");
+        builder.AddAttribute(31, "checked", isChecked);
+        builder.AddAttribute(32, "data-bb-sync", GetRowCheckboxSyncToken(cache, isChecked));
+        builder.AddAttribute(33, "onchange", cache.OnCheck.Value);
+        builder.CloseElement();
         builder.CloseElement();
     }
 
