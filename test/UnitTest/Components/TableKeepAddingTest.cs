@@ -128,8 +128,7 @@ public class TableKeepAddingTest : TableDialogTestBase
         Assert.Equal(true, closedResult);
 
         // 编辑弹窗不显示「保存并新增」按钮
-        var checkbox = cut.FindComponents<Checkbox<Foo>>()[1];
-        await cut.InvokeAsync(checkbox.Instance.OnToggleClick);
+        await cut.InvokeAsync(() => cut.Find("tbody .form-check-input").Change(true));
         await cut.InvokeAsync(() => table.Instance.EditAsync());
         Assert.False(cut.FindComponent<EditDialog<Foo>>().Instance.ShowKeepAddingButton);
         Assert.Empty(cut.FindAll(".bb-editor-footer .btn-danger"));

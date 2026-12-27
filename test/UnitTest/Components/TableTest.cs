@@ -17,6 +17,9 @@ namespace UnitTest.Components;
 
 public class TableTest : BootstrapBlazorTestBase
 {
+    private const string RowCheckboxSelector = "tbody .table-cell > .form-check > input[type=checkbox]";
+    private const string CheckedCheckboxSelector = "thead .form-check-input[checked], " + RowCheckboxSelector + "[checked]";
+
     [Fact]
     public void Items_Ok()
     {
@@ -3044,8 +3047,7 @@ public class TableTest : BootstrapBlazorTestBase
         Assert.True(clickWithoutRender);
 
         // 选中一行
-        var input = cut.FindComponents<Checkbox<Foo>>()[1];
-        await cut.InvokeAsync(input.Instance.OnToggleClick);
+        await cut.InvokeAsync(() => cut.Find(RowCheckboxSelector).Change(true));
 
         button = cut.FindComponents<Button>().First(b => b.Instance.Text == "test-async");
         await cut.InvokeAsync(() => button.Instance.OnClickWithoutRender!.Invoke());
@@ -3053,7 +3055,7 @@ public class TableTest : BootstrapBlazorTestBase
     }
 
     [Fact]
-    public void DisabledCallback_Ok()
+    public async Task DisabledCallback_Ok()
     {
         var foos = new List<Foo>()
         {
@@ -3104,8 +3106,7 @@ public class TableTest : BootstrapBlazorTestBase
         Assert.True(button.Instance.IsDisabled);
 
         // 选中一行
-        var input = cut.FindComponents<Checkbox<Foo>>()[1];
-        cut.InvokeAsync(input.Instance.OnToggleClick);
+        await cut.InvokeAsync(() => cut.Find(RowCheckboxSelector).Change(true));
         Assert.False(button.Instance.IsDisabled);
     }
 
@@ -4044,8 +4045,7 @@ public class TableTest : BootstrapBlazorTestBase
                 });
             });
         });
-        var input = cut.FindComponents<Checkbox<FooTree>>()[1];
-        await cut.InvokeAsync(input.Instance.OnToggleClick);
+        await cut.InvokeAsync(() => cut.Find(RowCheckboxSelector).Change(true));
 
         // 点击展开
         var node = cut.Find("tbody .is-tree");
@@ -4332,8 +4332,7 @@ public class TableTest : BootstrapBlazorTestBase
             });
         });
         cut.Contains("is-node");
-        var input = cut.FindComponents<Checkbox<FooNoKeyTree>>()[1];
-        await cut.InvokeAsync(input.Instance.OnToggleClick);
+        await cut.InvokeAsync(() => cut.Find(RowCheckboxSelector).Change(true));
 
         var table = cut.FindComponent<Table<FooNoKeyTree>>();
         await cut.InvokeAsync(() => table.Instance.QueryAsync());
@@ -5150,25 +5149,22 @@ public class TableTest : BootstrapBlazorTestBase
             });
         });
 
-        var inputs = cut.FindComponents<Checkbox<Foo>>();
-        var input = inputs[0];
-        await cut.InvokeAsync(input.Instance.OnToggleClick);
+        var header = cut.FindComponent<Checkbox<Foo>>();
+        await cut.InvokeAsync(header.Instance.OnToggleClick);
+        Assert.Equal(3, cut.FindAll(CheckedCheckboxSelector).Count);
 
-        var checkboxs = inputs.Count(i => i.Instance.State == CheckboxState.Checked);
-        Assert.Equal(3, checkboxs);
-
-        await cut.InvokeAsync(input.Instance.OnToggleClick);
-        checkboxs = inputs.Count(i => i.Instance.State == CheckboxState.Checked);
-        Assert.Equal(0, checkboxs);
+        await cut.InvokeAsync(header.Instance.OnToggleClick);
+        Assert.Empty(cut.FindAll(CheckedCheckboxSelector));
 
         var table = cut.FindComponent<Table<Foo>>();
         table.Render(pb => pb.Add(a => a.Items, Array.Empty<Foo>()));
-        input = cut.FindComponents<Checkbox<Foo>>()[0];
-        await cut.InvokeAsync(input.Instance.OnToggleClick);
+        await cut.InvokeAsync(cut.FindComponent<Checkbox<Foo>>().Instance.OnToggleClick);
     }
 
-    [Fact]
-    public async Task RowCheckbox_Ok()
+    [Theory]
+    [InlineData(TableRenderMode.Table, RowCheckboxSelector)]
+    [InlineData(TableRenderMode.CardView, ".table-row > .table-cell > .form-check > input[type=checkbox]")]
+    public async Task RowCheckbox_Ok(TableRenderMode mode, string selector)
     {
         var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
         var items = Foo.GenerateFoo(localizer, 2);
@@ -5176,7 +5172,7 @@ public class TableTest : BootstrapBlazorTestBase
         {
             pb.AddChildContent<Table<Foo>>(pb =>
             {
-                pb.Add(a => a.RenderMode, TableRenderMode.Table);
+                pb.Add(a => a.RenderMode, mode);
                 pb.Add(a => a.IsMultipleSelect, true);
                 pb.Add(a => a.Items, items);
                 pb.Add(a => a.TableColumns, foo => builder =>
@@ -5189,16 +5185,14 @@ public class TableTest : BootstrapBlazorTestBase
             });
         });
 
-        var inputs = cut.FindComponents<Checkbox<Foo>>();
-        var input = inputs[1];
-        await cut.InvokeAsync(input.Instance.OnToggleClick);
+        var table = cut.FindComponent<Table<Foo>>();
+        await cut.InvokeAsync(() => cut.Find(selector).Change(true));
+        Assert.Same(items[0], Assert.Single(table.Instance.SelectedRows));
+        Assert.Single(cut.FindAll(selector + "[checked]"));
 
-        var checkboxs = inputs.Count(i => i.Instance.State == CheckboxState.Checked);
-        Assert.Equal(1, checkboxs);
-
-        await cut.InvokeAsync(input.Instance.OnToggleClick);
-        checkboxs = inputs.Count(i => i.Instance.State == CheckboxState.Checked);
-        Assert.Equal(0, checkboxs);
+        await cut.InvokeAsync(() => cut.Find(selector).Change(false));
+        Assert.Empty(table.Instance.SelectedRows);
+        Assert.Empty(cut.FindAll(selector + "[checked]"));
     }
 
     [Fact]
@@ -5231,66 +5225,49 @@ public class TableTest : BootstrapBlazorTestBase
             });
         });
 
-        var inputs = cut.FindComponents<Checkbox<Foo>>();
-        var input = inputs[1];
-        await cut.InvokeAsync(input.Instance.OnToggleClick);
-
-        var checkboxs = inputs.Count(i => i.Instance.State == CheckboxState.Checked);
-        Assert.Equal(1, checkboxs);
+        await cut.InvokeAsync(() => cut.Find(RowCheckboxSelector).Change(true));
+        Assert.Single(cut.FindAll(CheckedCheckboxSelector));
 
         //点击下页按钮翻页
         var nextBtn = cut.Find(".fa-angle-right");
         await cut.InvokeAsync(() => nextBtn.Click());
 
         //选中行数为空
-        inputs = cut.FindComponents<Checkbox<Foo>>();
-        checkboxs = inputs.Count(i => i.Instance.State == CheckboxState.Checked);
-        Assert.Equal(0, checkboxs);
+        Assert.Empty(cut.FindAll(CheckedCheckboxSelector));
 
         //点击下页按钮翻页
         await cut.InvokeAsync(() => nextBtn.Click());
 
         //点击表头CheckBox
-        input = cut.FindComponents<Checkbox<Foo>>()[0];
-        await cut.InvokeAsync(input.Instance.OnToggleClick);
+        await cut.InvokeAsync(cut.FindComponent<Checkbox<Foo>>().Instance.OnToggleClick);
 
         //加上表头的复选框选中，结果有3项
-        inputs = cut.FindComponents<Checkbox<Foo>>();
-        checkboxs = inputs.Count(i => i.Instance.State == CheckboxState.Checked);
-        Assert.Equal(3, checkboxs);
+        Assert.Equal(3, cut.FindAll(CheckedCheckboxSelector).Count);
 
         //点击向前按钮翻页
         var prevBtn = cut.Find("i.fa-angle-left");
         await cut.InvokeAsync(() => prevBtn.Click());
 
         //恢复选中行数为0
-        inputs = cut.FindComponents<Checkbox<Foo>>();
-        checkboxs = inputs.Count(i => i.Instance.State == CheckboxState.Checked);
-        Assert.Equal(0, checkboxs);
+        Assert.Empty(cut.FindAll(CheckedCheckboxSelector));
 
         //点击向前按钮翻页
         await cut.InvokeAsync(() => prevBtn.Click());
 
         //恢复选中行数为1
-        inputs = cut.FindComponents<Checkbox<Foo>>();
-        checkboxs = inputs.Count(i => i.Instance.State == CheckboxState.Checked);
-        Assert.Equal(1, checkboxs);
+        Assert.Single(cut.FindAll(CheckedCheckboxSelector));
 
         //点击向后翻页按钮
         await cut.InvokeAsync(() => nextBtn.Click());
 
         //恢复选中行数为0
-        inputs = cut.FindComponents<Checkbox<Foo>>();
-        checkboxs = inputs.Count(i => i.Instance.State == CheckboxState.Checked);
-        Assert.Equal(0, checkboxs);
+        Assert.Empty(cut.FindAll(CheckedCheckboxSelector));
 
         //点击向后翻页按钮
         await cut.InvokeAsync(() => nextBtn.Click());
 
         //恢复选中行数为2，加上表头的复选框选中，结果有3项
-        inputs = cut.FindComponents<Checkbox<Foo>>();
-        checkboxs = inputs.Count(i => i.Instance.State == CheckboxState.Checked);
-        Assert.Equal(3, checkboxs);
+        Assert.Equal(3, cut.FindAll(CheckedCheckboxSelector).Count);
     }
 
     [Fact]
@@ -6093,8 +6070,7 @@ public class TableTest : BootstrapBlazorTestBase
                 });
             });
         });
-        var input = cut.FindComponents<Checkbox<Foo>>()[1];
-        await cut.InvokeAsync(input.Instance.OnToggleClick);
+        await cut.InvokeAsync(() => cut.Find(RowCheckboxSelector).Change(true));
 
         var button = cut.FindComponent<TableToolbarPopConfirmButton<Foo>>();
         await cut.InvokeAsync(() => button.Instance.OnConfirm!.Invoke());
@@ -6143,8 +6119,7 @@ public class TableTest : BootstrapBlazorTestBase
                 });
             });
         });
-        var input = cut.FindComponents<Checkbox<Foo>>()[1];
-        await cut.InvokeAsync(input.Instance.OnToggleClick);
+        await cut.InvokeAsync(() => cut.Find(RowCheckboxSelector).Change(true));
 
         var button = cut.FindComponent<TableToolbarPopConfirmButton<Foo>>();
         await cut.InvokeAsync(() => button.Instance.OnConfirm!.Invoke());
@@ -6631,8 +6606,7 @@ public class TableTest : BootstrapBlazorTestBase
         });
 
         // 选中行
-        var input = cut.FindComponents<Checkbox<Foo>>()[1];
-        await cut.InvokeAsync(input.Instance.OnToggleClick);
+        await cut.InvokeAsync(() => cut.Find(RowCheckboxSelector).Change(true));
 
         var button = cut.FindComponents<Button>().First(i => i.Instance.Icon == "fa-solid fa-arrows-rotate");
         await cut.InvokeAsync(() => button.Instance.OnClickWithoutRender!.Invoke());
@@ -6772,8 +6746,7 @@ public class TableTest : BootstrapBlazorTestBase
         });
 
         // 选中行
-        var input = cut.FindComponents<Checkbox<DynamicObject>>()[1];
-        await cut.InvokeAsync(input.Instance.OnToggleClick);
+        await cut.InvokeAsync(() => cut.Find(RowCheckboxSelector).Change(true));
         Assert.True(compared);
     }
 
@@ -6795,8 +6768,7 @@ public class TableTest : BootstrapBlazorTestBase
         });
 
         // 选中行
-        var input = cut.FindComponents<Checkbox<DynamicObject>>()[1];
-        await cut.InvokeAsync(input.Instance.OnToggleClick);
+        await cut.InvokeAsync(() => cut.Find(RowCheckboxSelector).Change(true));
 
         // 点击编辑按钮
         var editButton = cut.FindComponents<TableToolbarButton<DynamicObject>>()[1];
@@ -6831,8 +6803,7 @@ public class TableTest : BootstrapBlazorTestBase
         });
 
         // 选中行
-        var input = cut.FindComponents<Checkbox<DynamicObject>>()[1];
-        await cut.InvokeAsync(input.Instance.OnToggleClick);
+        await cut.InvokeAsync(() => cut.Find(RowCheckboxSelector).Change(true));
 
         // 点击编辑按钮
         var editButton = cut.FindComponents<TableToolbarButton<DynamicObject>>()[1];
@@ -6957,8 +6928,7 @@ public class TableTest : BootstrapBlazorTestBase
         var table = cut.FindComponent<Table<DynamicObject>>();
 
         // 选中第一行数据
-        var input = cut.FindComponents<Checkbox<DynamicObject>>()[1];
-        await cut.InvokeAsync(input.Instance.OnToggleClick);
+        await cut.InvokeAsync(() => cut.Find(RowCheckboxSelector).Change(true));
         var selectedRow = table.Instance.SelectedRows.FirstOrDefault();
         Assert.NotNull(selectedRow);
 
@@ -6983,8 +6953,7 @@ public class TableTest : BootstrapBlazorTestBase
             });
         });
 
-        var input = cut.FindComponents<Checkbox<DynamicObject>>()[1];
-        await cut.InvokeAsync(input.Instance.OnToggleClick);
+        await cut.InvokeAsync(() => cut.Find(RowCheckboxSelector).Change(true));
 
         var table = cut.FindComponent<MockDynamicTable>();
         var saved = await table.Instance.SaveModelTest();
@@ -7542,8 +7511,7 @@ public class TableTest : BootstrapBlazorTestBase
         await cut.InvokeAsync(() => table.Instance.EditAsync());
 
         // 选一个
-        var input = cut.FindComponents<Checkbox<Foo>>()[1];
-        await cut.InvokeAsync(input.Instance.OnToggleClick);
+        await cut.InvokeAsync(() => cut.Find(RowCheckboxSelector).Change(true));
         await cut.InvokeAsync(() => table.Instance.EditAsync());
         var modal = cut.FindComponent<Modal>();
         await cut.InvokeAsync(() => modal.Instance.CloseCallback());
@@ -7556,8 +7524,8 @@ public class TableTest : BootstrapBlazorTestBase
         await cut.InvokeAsync(() => modal.Instance.CloseCallback());
 
         // 选两个
-        input = cut.FindComponents<Checkbox<Foo>>()[0];
-        await cut.InvokeAsync(input.Instance.OnToggleClick);
+        var header = cut.FindComponent<Checkbox<Foo>>();
+        await cut.InvokeAsync(header.Instance.OnToggleClick);
         await cut.InvokeAsync(() => table.Instance.EditAsync());
         await cut.InvokeAsync(() => modal.Instance.CloseCallback());
     }
@@ -7632,8 +7600,7 @@ public class TableTest : BootstrapBlazorTestBase
         await cut.InvokeAsync(() => deleteButton.Instance.OnBeforeClick());
 
         // 选一个
-        var input = cut.FindComponents<Checkbox<Foo>>()[1];
-        await cut.InvokeAsync(input.Instance.OnToggleClick);
+        await cut.InvokeAsync(() => cut.Find(RowCheckboxSelector).Change(true));
         await cut.InvokeAsync(() => deleteButton.Instance.OnBeforeClick());
 
         table.Render(pb =>
@@ -7644,7 +7611,7 @@ public class TableTest : BootstrapBlazorTestBase
     }
 
     [Fact]
-    public void OnConfirm_Ok()
+    public async Task OnConfirm_Ok()
     {
         var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
         var cut = Context.Render<BootstrapBlazorRoot>(pb =>
@@ -7671,15 +7638,14 @@ public class TableTest : BootstrapBlazorTestBase
         var table = cut.FindComponent<Table<Foo>>();
         var deleteButton = table.FindComponent<TableToolbarPopConfirmButton<Foo>>();
         // 选一个
-        var input = cut.FindComponents<Checkbox<Foo>>()[1];
-        cut.InvokeAsync(input.Instance.OnToggleClick);
-        cut.InvokeAsync(() => deleteButton.Instance.OnConfirm!.Invoke());
+        await cut.InvokeAsync(() => cut.Find(RowCheckboxSelector).Change(true));
+        await cut.InvokeAsync(() => deleteButton.Instance.OnConfirm!.Invoke());
 
         table.Render(pb =>
         {
             pb.Add(a => a.PageItemsSource, [1, 2, 4, 8]);
         });
-        cut.InvokeAsync(() => deleteButton.Instance.OnConfirm!.Invoke());
+        await cut.InvokeAsync(() => deleteButton.Instance.OnConfirm!.Invoke());
     }
 
     [Fact]
@@ -7791,8 +7757,7 @@ public class TableTest : BootstrapBlazorTestBase
         });
         var table = cut.FindComponent<Table<Foo>>();
         // 选一个
-        var input = cut.FindComponents<Checkbox<Foo>>()[1];
-        await cut.InvokeAsync(input.Instance.OnToggleClick);
+        await cut.InvokeAsync(() => cut.Find(RowCheckboxSelector).Change(true));
         await cut.InvokeAsync(() => table.Instance.EditAsync());
     }
 
@@ -8997,8 +8962,7 @@ public class TableTest : BootstrapBlazorTestBase
             });
         });
 
-        var check = cut.FindComponents<Checkbox<DynamicObject>>().FirstOrDefault(i => i.Instance.State == CheckboxState.Checked);
-        Assert.NotNull(check);
+        Assert.Single(cut.FindAll(RowCheckboxSelector + "[checked]"));
 
         context = CreateDynamicContext(localizer);
         var table = cut.FindComponent<Table<DynamicObject>>();
@@ -9111,18 +9075,17 @@ public class TableTest : BootstrapBlazorTestBase
             });
         });
 
-        // rows 只有一行显示 Checkbox 组件
         var table = cut.FindComponent<Table<Foo>>();
-        Assert.Equal(3, table.FindComponents<Checkbox<Foo>>().Count);
+        Assert.Equal(2, table.FindAll(RowCheckboxSelector).Count);
 
         table.Render(pb =>
         {
             pb.Add(a => a.ShowRowCheckboxCallback, foo => foo.Complete);
         });
-        Assert.Equal(2, table.FindComponents<Checkbox<Foo>>().Count);
+        Assert.Single(table.FindAll(RowCheckboxSelector));
 
         // click header 第二行不可选择
-        var header = table.FindComponents<Checkbox<Foo>>()[0];
+        var header = table.FindComponent<Checkbox<Foo>>();
         table.InvokeAsync(header.Instance.OnToggleClick);
         Assert.Single(table.Instance.SelectedRows);
     }
@@ -10251,33 +10214,8 @@ public class TableTest : BootstrapBlazorTestBase
     {
         var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
         var items = Foo.GenerateFoo(localizer, 3);
-        var cut = Context.Render<Table<Foo>>(pb =>
-        {
-            pb.Add(a => a.TableColumns, foo => builder =>
-            {
-                builder.OpenComponent<TableColumn<Foo, string>>(0);
-                builder.AddAttribute(1, "Field", "Name");
-                builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, "Name", typeof(string)));
-                builder.CloseComponent();
-            });
-            pb.Add(a => a.RenderMode, mode);
-            pb.Add(a => a.Items, items);
-            pb.Add(a => a.OnSetRowKeyCallback, item => item.Name);
-        });
-
-        Dictionary<string, DynamicElement> GetRows()
-        {
-            var rowComponents = cut.FindComponents<DynamicElement>()
-                .Where(component => mode == TableRenderMode.Table
-                    ? component.Instance.TagName == "tr"
-                    : component.Instance.AdditionalAttributes?["class"]?.ToString()?.Contains("table-row") == true)
-                .ToList();
-
-            // 找到当前所有行组件，并以行组件中唯一的单元格文本内容作为键，行组件实例作为值，构建一个字典返回
-            return rowComponents.ToDictionary(row => Assert.Single(row.FindAll(".table-cell")).TextContent.Trim(), row => row.Instance);
-        }
-
-        var rows = GetRows();
+        var cut = RenderTableWithRowKey(mode, items, item => item.Name);
+        var rows = GetRowLabels(cut);
         Assert.Equal(3, rows.Count);
 
         var insertRow = Foo.Generate(localizer);
@@ -10286,18 +10224,12 @@ public class TableTest : BootstrapBlazorTestBase
         newItems.Insert(1, insertRow);
         cut.Render(pb => pb.Add(a => a.Items, newItems));
 
-        // 中间插入数据后，已有行组件不能被复用到其它数据行上
-        var newRows = GetRows();
+        var newRows = GetRowLabels(cut);
         Assert.Equal(4, newRows.Count);
-        Assert.Contains(newRows.Keys, key => key.Contains("InsertedRow"));
+        Assert.Contains("InsertedRow", newRows.Keys);
         foreach (var (name, instance) in rows)
         {
-            // 由于表格内部有 Key 所以第二行后面的数据都是新建的，不是复用的
-            var current = newRows.FirstOrDefault(row => ReferenceEquals(row.Value, instance));
-            if (current.Key != null)
-            {
-                Assert.Equal(name, current.Key);
-            }
+            Assert.Same(instance, newRows[name]);
         }
     }
 
@@ -10308,49 +10240,45 @@ public class TableTest : BootstrapBlazorTestBase
     {
         var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
         var items = Foo.GenerateFoo(localizer, 3);
-        var cut = Context.Render<Table<Foo>>(pb =>
-        {
-            pb.Add(a => a.TableColumns, foo => builder =>
-            {
-                builder.OpenComponent<TableColumn<Foo, string>>(0);
-                builder.AddAttribute(1, "Field", "Name");
-                builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, "Name", typeof(string)));
-                builder.CloseComponent();
-            });
-            pb.Add(a => a.RenderMode, mode);
-            pb.Add(a => a.Items, items);
-
-            // 由于 Key 使用 item 对象本身，所以每次渲染都会重新创建行组件，无法复用
-            pb.Add(a => a.OnSetRowKeyCallback, item => item);
-        });
-
-        Dictionary<string, DynamicElement> GetRows()
-        {
-            var rowComponents = cut.FindComponents<DynamicElement>()
-                .Where(component => mode == TableRenderMode.Table
-                    ? component.Instance.TagName == "tr"
-                    : component.Instance.AdditionalAttributes?["class"]?.ToString()?.Contains("table-row") == true)
-                .ToList();
-
-            return rowComponents.ToDictionary(row => Assert.Single(row.FindAll(".table-cell")).TextContent.Trim(), row => row.Instance);
-        }
-
-        var rows = GetRows();
+        var cut = RenderTableWithRowKey(mode, items, item => item);
+        var rows = GetRowLabels(cut);
         Assert.Equal(3, rows.Count);
 
         var originalName = items[0].Name!;
-        var originalInstance = rows.First(row => row.Key.Contains(originalName)).Value;
         var replacedRow = Foo.Generate(localizer);
         replacedRow.Name = originalName;
         var newItems = items.ToList();
         newItems[0] = replacedRow;
         cut.Render(pb => pb.Add(a => a.Items, newItems));
 
-        var newRows = GetRows();
+        var newRows = GetRowLabels(cut);
         Assert.Equal(3, newRows.Count);
-        var replacedInstance = newRows.First(row => row.Key.Contains(originalName)).Value;
-        Assert.False(ReferenceEquals(originalInstance, replacedInstance));
+        Assert.NotSame(rows[originalName], newRows[originalName]);
     }
+
+    private IRenderedComponent<Table<Foo>> RenderTableWithRowKey(TableRenderMode mode, List<Foo> items, Func<Foo, object?> getRowKey) =>
+        Context.Render<Table<Foo>>(pb =>
+        {
+            pb.Add(a => a.TableColumns, foo => builder =>
+            {
+                builder.OpenComponent<TableColumn<Foo, string>>(0);
+                builder.AddAttribute(1, "Field", "Name");
+                builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, "Name", typeof(string)));
+                builder.AddAttribute(3, "Template", new RenderFragment<TableColumnContext<Foo, string?>>(cell => builder =>
+                {
+                    builder.OpenComponent<BootstrapLabel>(0);
+                    builder.AddAttribute(1, nameof(BootstrapLabel.Value), cell.Value);
+                    builder.CloseComponent();
+                }));
+                builder.CloseComponent();
+            });
+            pb.Add(a => a.RenderMode, mode);
+            pb.Add(a => a.Items, items);
+            pb.Add(a => a.OnSetRowKeyCallback, getRowKey);
+        });
+
+    private static Dictionary<string, BootstrapLabel> GetRowLabels(IRenderedComponent<Table<Foo>> table) =>
+        table.FindComponents<BootstrapLabel>().ToDictionary(label => label.Instance.Value!, label => label.Instance);
 
     [Theory]
     [InlineData(TableRenderMode.Table)]
