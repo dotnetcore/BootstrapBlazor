@@ -3,8 +3,6 @@
 // See the LICENSE file in the project root for more information.
 // Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
-using System.Globalization;
-
 namespace BootstrapBlazor.Components;
 
 public partial class Table<TItem>
@@ -99,35 +97,19 @@ public partial class Table<TItem>
 
     private bool GetShowRowCheckbox(TItem item) => ShowRowCheckboxCallback == null || ShowRowCheckboxCallback(item);
 
-    private int _rowCheckboxSyncVersion;
-    private bool _needSyncRowCheckboxes;
-
-    private async Task OnRowCheckboxChanged(TItem item, ChangeEventArgs e)
+    private async Task OnRowCheckboxChangedAsync(TItem item, ChangeEventArgs e)
     {
         var targetState = e.Value is true || (e.Value is string s && bool.TryParse(s, out var b) && b)
             ? CheckboxState.Checked
             : CheckboxState.UnChecked;
         await OnCheck(targetState, item);
 
-        var actualState = RowCheckState(item);
-        if (actualState != targetState)
+        if (RowCheckState(item) != targetState)
         {
-            var cache = _rowEventCache.GetOrCreateValue(item);
-            cache.CheckboxSyncVersion = ++_rowCheckboxSyncVersion;
-            _needSyncRowCheckboxes = true;
             RenderSelectionRows([item]);
             StateHasChanged();
         }
-        else if (_rowEventCache.TryGetValue(item, out var cache) && cache.CheckboxSyncVersion != 0)
-        {
-            cache.CheckboxSyncVersion = 0;
-        }
     }
-
-    private static string? GetRowCheckboxSyncToken(TableRowEventCache? cache, bool isChecked) =>
-        cache is { CheckboxSyncVersion: > 0 }
-            ? string.Create(CultureInfo.InvariantCulture, $"{(isChecked ? '1' : '0')}:{cache.CheckboxSyncVersion}")
-            : null;
 
     /// <summary>
     /// <para lang="zh">点击表头选择复选框时触发此方法</para>

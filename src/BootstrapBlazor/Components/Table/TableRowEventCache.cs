@@ -15,5 +15,4 @@ internal sealed class TableRowEventCache
     internal EventCallback<TouchEventArgs>? OnTouchStart;
     internal EventCallback<MouseEventArgs>? OnExpandDetail;
     internal EventCallback<ChangeEventArgs>? OnCheck;
-    internal int CheckboxSyncVersion;
 }

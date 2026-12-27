@@ -1256,12 +1256,6 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
 
         ResetSelectionRowRendering();
 
-        if (_needSyncRowCheckboxes)
-        {
-            _needSyncRowCheckboxes = false;
-            await InvokeVoidAsync("syncRowCheckboxes", Id);
-        }
-
         if (_invoke)
         {
             var resetColumnListPopover = _resetColumnListPopover;
@@ -2546,7 +2540,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
             builder.AddAttribute(24, "class", "table-cell");
             if (GetShowRowCheckbox(item))
             {
-                RenderRowCheckboxCore(builder, item, ref cache);
+                RenderRowCheckboxCore(builder, item, ref cache, stopClickOnWrapper: true);
             }
             builder.CloseElement();
             builder.CloseElement();
@@ -2582,21 +2576,27 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         RenderRowCheckboxCore(builder, item, ref cache);
     };
 
-    private void RenderRowCheckboxCore(RenderTreeBuilder builder, TItem item, ref TableRowEventCache? cache)
+    private void RenderRowCheckboxCore(RenderTreeBuilder builder, TItem item, ref TableRowEventCache? cache, bool stopClickOnWrapper = false)
     {
         cache ??= _rowEventCache.GetOrCreateValue(item);
-        cache.OnCheck ??= RowEventReceiver.CreateCallback<ChangeEventArgs>(e => OnRowCheckboxChanged(item, e));
-        var isChecked = RowCheckState(item) == CheckboxState.Checked;
+        cache.OnCheck ??= RowEventReceiver.CreateCallback<ChangeEventArgs>(e => OnRowCheckboxChangedAsync(item, e));
 
         builder.OpenElement(25, "div");
         builder.AddAttribute(26, "class", "form-check");
-        builder.AddEventStopPropagationAttribute(27, "onclick", true);
+        if (stopClickOnWrapper)
+        {
+            builder.AddEventStopPropagationAttribute(27, "onclick", true);
+        }
         builder.OpenElement(28, "input");
         builder.AddAttribute(29, "class", "form-check-input");
         builder.AddAttribute(30, "type", "checkbox");
-        builder.AddAttribute(31, "checked", isChecked);
-        builder.AddAttribute(32, "data-bb-sync", GetRowCheckboxSyncToken(cache, isChecked));
+        if (!stopClickOnWrapper)
+        {
+            builder.AddEventStopPropagationAttribute(31, "onclick", true);
+        }
+        builder.AddAttribute(32, "checked", RowCheckState(item) == CheckboxState.Checked);
         builder.AddAttribute(33, "onchange", cache.OnCheck.Value);
+        builder.SetUpdatesAttributeName("checked");
         builder.CloseElement();
         builder.CloseElement();
     }
