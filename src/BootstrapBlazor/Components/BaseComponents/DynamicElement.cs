@@ -127,13 +127,26 @@ public class DynamicElement : BootstrapComponentBase
     [Parameter]
     public object? Key { get; set; }
 
+    private EventCallback<MouseEventArgs>? _onClickCallback;
+    private EventCallback<MouseEventArgs>? _onDoubleClickCallback;
+    private EventCallback<MouseEventArgs>? _onContextMenuCallback;
+    private EventCallback<TouchEventArgs>? _onTouchStartCallback;
+    private EventCallback<TouchEventArgs>? _onTouchEndCallback;
+
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
     /// <param name="builder"></param>
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
-        if (GenerateElement || IsTriggerClick() || IsTriggerDoubleClick())
+        var triggerClick = IsTriggerClick();
+        var triggerDoubleClick = IsTriggerDoubleClick();
+        var triggerContextMenu = IsTriggerContextMenu();
+        var triggerTouchStart = IsTriggerTouchStart();
+        var triggerTouchEnd = IsTriggerTouchEnd();
+        var generateElement = GenerateElement || triggerClick || triggerDoubleClick || triggerContextMenu || triggerTouchStart || triggerTouchEnd;
+
+        if (generateElement)
         {
             builder.OpenElement(0, TagName);
 
@@ -147,39 +160,56 @@ public class DynamicElement : BootstrapComponentBase
             }
         }
 
-        if (IsTriggerClick())
+        if (triggerClick)
         {
-            builder.AddAttribute(2, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, OnTriggerClick));
-            builder.AddEventPreventDefaultAttribute(3, "onclick", PreventDefault);
-            builder.AddEventStopPropagationAttribute(4, "onclick", StopPropagation);
+            _onClickCallback ??= EventCallback.Factory.Create<MouseEventArgs>(this, OnTriggerClick);
+            builder.AddAttribute(2, "onclick", _onClickCallback.Value);
+            if (PreventDefault)
+            {
+                builder.AddEventPreventDefaultAttribute(3, "onclick", true);
+            }
+            if (StopPropagation)
+            {
+                builder.AddEventStopPropagationAttribute(4, "onclick", true);
+            }
         }
 
-        if (IsTriggerDoubleClick())
+        if (triggerDoubleClick)
         {
-            builder.AddAttribute(5, "ondblclick", EventCallback.Factory.Create<MouseEventArgs>(this, OnTriggerDoubleClick));
-            builder.AddEventPreventDefaultAttribute(6, "ondblclick", PreventDefault);
-            builder.AddEventStopPropagationAttribute(7, "ondblclick", StopPropagation);
+            _onDoubleClickCallback ??= EventCallback.Factory.Create<MouseEventArgs>(this, OnTriggerDoubleClick);
+            builder.AddAttribute(5, "ondblclick", _onDoubleClickCallback.Value);
+            if (PreventDefault)
+            {
+                builder.AddEventPreventDefaultAttribute(6, "ondblclick", true);
+            }
+            if (StopPropagation)
+            {
+                builder.AddEventStopPropagationAttribute(7, "ondblclick", true);
+            }
         }
 
-        if (IsTriggerContextMenu())
+        if (triggerContextMenu)
         {
-            builder.AddAttribute(8, "oncontextmenu", EventCallback.Factory.Create<MouseEventArgs>(this, OnTriggerContextMenu));
+            _onContextMenuCallback ??= EventCallback.Factory.Create<MouseEventArgs>(this, OnTriggerContextMenu);
+            builder.AddAttribute(8, "oncontextmenu", _onContextMenuCallback.Value);
             builder.AddEventPreventDefaultAttribute(9, "oncontextmenu", true);
         }
 
-        if (IsTriggerTouchStart())
+        if (triggerTouchStart)
         {
-            builder.AddAttribute(11, "ontouchstart", EventCallback.Factory.Create<TouchEventArgs>(this, OnTriggerTouchStart));
+            _onTouchStartCallback ??= EventCallback.Factory.Create<TouchEventArgs>(this, OnTriggerTouchStart);
+            builder.AddAttribute(10, "ontouchstart", _onTouchStartCallback.Value);
         }
 
-        if (IsTriggerTouchEnd())
+        if (triggerTouchEnd)
         {
-            builder.AddAttribute(12, "ontouchend", EventCallback.Factory.Create<TouchEventArgs>(this, OnTriggerTouchEnd));
+            _onTouchEndCallback ??= EventCallback.Factory.Create<TouchEventArgs>(this, OnTriggerTouchEnd);
+            builder.AddAttribute(11, "ontouchend", _onTouchEndCallback.Value);
         }
 
-        builder.AddContent(10, ChildContent);
+        builder.AddContent(12, ChildContent);
 
-        if (GenerateElement || IsTriggerClick() || IsTriggerDoubleClick())
+        if (generateElement)
         {
             builder.CloseElement();
         }
