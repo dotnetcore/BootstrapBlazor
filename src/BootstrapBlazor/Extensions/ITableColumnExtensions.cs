@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information.
 // Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
+using Microsoft.AspNetCore.Components.Rendering;
 using System.Globalization;
 
 namespace BootstrapBlazor.Components;
@@ -43,9 +44,10 @@ public static class IEditItemExtensions
             return column.SearchFormItemMetadata;
         }
 
-        ISearchFormItemMetadata? metaData = null;
         var fieldType = column.PropertyType;
         var type = Nullable.GetUnderlyingType(fieldType) ?? fieldType;
+
+        ISearchFormItemMetadata? metaData;
         if (Utility.IsCheckboxList(type, column.ComponentType))
         {
             metaData = new CheckboxListSearchMetadata()
@@ -80,12 +82,12 @@ public static class IEditItemExtensions
         {
             metaData = new SelectSearchMetadata()
             {
-                Items = new List<SelectedItem>()
-                {
+                Items =
+                [
                     new SelectedItem() { Value = "", Text = options.BooleanAllText },
                     new SelectedItem() { Value = "True", Text = options.BooleanTrueText },
                     new SelectedItem() { Value = "False", Text = options.BooleanFalseText }
-                }
+                ]
             };
         }
         else if (fieldType.IsDateTime())
@@ -272,24 +274,26 @@ public static class IEditItemExtensions
     /// <typeparam name="TItem"></typeparam>
     /// <param name="col"></param>
     /// <param name="item"></param>
-    public static RenderFragment RenderValue<TItem>(this ITableColumn col, TItem item) => builder =>
+    public static RenderFragment RenderValue<TItem>(this ITableColumn col, TItem item) => builder => col.RenderValue(builder, item);
+
+    internal static void RenderValue<TItem>(this ITableColumn col, RenderTreeBuilder builder, TItem item)
     {
         var val = col.GetItemValue(item);
         if (col.IsLookup() && val != null)
         {
-            builder.AddContent(10, col.RenderLookupContent(val.ToString(), item));
+            col.RenderLookupContent(builder, val.ToString(), item);
         }
         else if (val is bool v1)
         {
-            builder.AddContent(20, v1.RenderSwitch());
+            v1.RenderSwitch(builder);
         }
         else if (col.Formatter != null)
         {
             // <para lang="zh">格式化回调委托</para>
             // <para lang="en">Format callback delegate</para>
-            builder.OpenComponent<TableFormatContent>(40);
-            builder.AddAttribute(45, nameof(TableFormatContent.Formatter), col.Formatter);
-            builder.AddAttribute(46, nameof(TableFormatContent.Item),
+            builder.OpenComponent<TableFormatContent>(80);
+            builder.AddAttribute(81, nameof(TableFormatContent.Formatter), col.Formatter);
+            builder.AddAttribute(82, nameof(TableFormatContent.Item),
                 new TableColumnContext<TItem, object?>(item, val));
             builder.CloseComponent();
         }
@@ -315,65 +319,67 @@ public static class IEditItemExtensions
                 content = val?.ToString();
             }
 
-            builder.AddContent(30, col.RenderLookupContent(content, item));
+            col.RenderLookupContent(builder, content, item);
         }
-    };
+    }
 
-    private static RenderFragment RenderSwitch(this bool value) => builder =>
+    private static void RenderSwitch(this bool value, RenderTreeBuilder builder)
     {
         // <para lang="zh">自动化处理 bool 值</para>
         // <para lang="en">Automated processing of bool values</para>
-        builder.OpenComponent(0, typeof(Switch));
-        builder.AddAttribute(1, "Value", value);
-        builder.AddAttribute(2, "IsDisabled", true);
+        builder.OpenComponent(70, typeof(Switch));
+        builder.AddAttribute(71, "Value", value);
+        builder.AddAttribute(72, "IsDisabled", true);
         builder.CloseComponent();
-    };
+    }
 
-    internal static RenderFragment RenderColor<TItem>(this ITableColumn col, TItem item) => builder =>
+    internal static void RenderColor<TItem>(this ITableColumn col, RenderTreeBuilder builder, TItem item)
     {
         var val = col.GetItemValue(item);
         var v = val?.ToString() ?? "#000";
         var style = $"background-color: {v};";
-        builder.OpenElement(0, "div");
-        builder.AddAttribute(1, "class", "is-color");
-        builder.AddAttribute(2, "style", style);
+        builder.OpenElement(60, "div");
+        builder.AddAttribute(61, "class", "is-color");
+        builder.AddAttribute(62, "style", style);
         builder.CloseElement();
-    };
+    }
 
-    private static RenderFragment RenderLookupContent<TItem>(this ITableColumn col, string? text, TItem item) => pb =>
+    private static void RenderLookupContent<TItem>(this ITableColumn col, RenderTreeBuilder builder, string? text, TItem item)
     {
         if (col.GetShowTips())
         {
-            pb.AddContent(10, col.RenderTooltip(text, item));
+            col.RenderTooltip(builder, text, item);
         }
         else
         {
-            pb.AddContent(20, col.RenderContent(text));
+            col.RenderContent(builder, text);
         }
-    };
+    }
 
-    private static RenderFragment RenderTooltip<TItem>(this ITableColumn col, string? text, TItem item) => pb =>
+    private static void RenderTooltip<TItem>(this ITableColumn col, RenderTreeBuilder builder, string? text, TItem item)
     {
-        pb.OpenComponent<Tooltip>(0);
-        pb.SetKey(item);
+        builder.OpenComponent<Tooltip>(90);
+        builder.SetKey(item);
         if (col.GetTooltipTextCallback != null)
         {
-            pb.AddAttribute(10, nameof(Tooltip.GetTitleCallback), new Func<Task<string?>>(() => col.GetTooltipTextCallback(item)));
+            builder.AddAttribute(91, nameof(Tooltip.GetTitleCallback), new Func<Task<string?>>(() => col.GetTooltipTextCallback(item)));
         }
         else
         {
-            pb.AddAttribute(11, nameof(Tooltip.Title), text);
+            builder.AddAttribute(92, nameof(Tooltip.Title), text);
         }
         if (col.IsMarkupString)
         {
-            pb.AddAttribute(12, nameof(Tooltip.IsHtml), true);
+            builder.AddAttribute(93, nameof(Tooltip.IsHtml), true);
         }
-        pb.AddAttribute(13, "class", "text-truncate d-block");
-        pb.AddAttribute(14, nameof(Tooltip.ChildContent), col.RenderContent(text));
-        pb.CloseComponent();
-    };
+        builder.AddAttribute(94, "class", "text-truncate d-block");
+        builder.AddAttribute(95, nameof(Tooltip.ChildContent), col.RenderContent(text));
+        builder.CloseComponent();
+    }
 
-    private static RenderFragment RenderContent(this ITableColumn col, string? text) => pb =>
+    private static RenderFragment RenderContent(this ITableColumn col, string? text) => pb => col.RenderContent(pb, text);
+
+    private static void RenderContent(this ITableColumn col, RenderTreeBuilder pb, string? text)
     {
         if (col.IsLookup())
         {
@@ -394,7 +400,7 @@ public static class IEditItemExtensions
         {
             pb.AddContent(120, text);
         }
-    };
+    }
 
     internal static object? GetItemValue<TItem>(this ITableColumn col, TItem item)
     {

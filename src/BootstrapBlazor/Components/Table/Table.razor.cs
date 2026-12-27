@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information.
 // Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
+using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.Web.Virtualization;
 using System.Reflection;
@@ -1792,25 +1793,27 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     /// </summary>
     /// <param name="col"></param>
     /// <param name="item"></param>
-    protected RenderFragment GetValue(ITableColumn col, TItem item) => builder =>
+    protected RenderFragment GetValue(ITableColumn col, TItem item) => builder => RenderCellValue(builder, col, item);
+
+    private static void RenderCellValue(RenderTreeBuilder builder, ITableColumn col, TItem item)
     {
         if (col.Template != null)
         {
-            builder.AddContent(0, col.Template(item));
+            builder.AddContent(50, col.Template(item));
         }
         else if (col.ComponentType == typeof(ColorPicker))
         {
             // 自动化处理 ColorPicker 组件
-            builder.AddContent(10, col.RenderColor(item));
+            col.RenderColor(builder, item);
         }
         else
         {
-            builder.AddContent(20, col.RenderValue(item));
+            col.RenderValue(builder, item);
         }
-    };
+    }
     #endregion
 
-    private RenderFragment RenderContentRow(TItem item) => builder =>
+    private void RenderContentRow(RenderTreeBuilder builder, TItem item)
     {
         var index = 0;
         var colIndex = 0;
@@ -1847,10 +1850,100 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
                 IsFirstColOfTree = isTreeCol
             };
 
-            // Invoke directly so all cell keys share the same region.
-            RenderContentCell(context)(builder);
+            // Render directly into the same region so all keyed cells share one region without extra Region frames.
+            RenderContentCell(builder, context);
         }
-    };
+    }
+
+    private void RenderContentCell(RenderTreeBuilder builder, TableContentCellContext<TItem> context)
+    {
+        builder.OpenElement(15, "td");
+        builder.SetKey(GetColumnKey(context.Col));
+        builder.AddAttribute(16, "colspan", GetColSpan(context.Colspan));
+        builder.AddAttribute(17, "class", GetFixedCellClassString(context.Col, context.CellClass));
+        builder.AddAttribute(18, "style", GetFixedCellStyleString(context.Col));
+
+        if (context.IsFirstColOfTree)
+        {
+            builder.OpenComponent<DynamicElement>(20);
+            builder.AddAttribute(21, nameof(DynamicElement.TagName), "div");
+            builder.AddAttribute(22, nameof(DynamicElement.TriggerClick), context.HasTreeChildren);
+            builder.AddAttribute(23, nameof(DynamicElement.OnClick), context.HasTreeChildren ? ToggleTreeRow(context.Item) : null);
+            builder.AddAttribute(24, nameof(DynamicElement.StopPropagation), true);
+            builder.AddAttribute(25, "class", GetCellClassString(context.Col, context.HasTreeChildren, context.IsInCell));
+            builder.AddAttribute(26, "style", GetCellStyleString(context.Col));
+            builder.AddAttribute(27, nameof(DynamicElement.ChildContent), (RenderFragment)(b => RenderContentCellBody(b, context)));
+            builder.CloseComponent();
+        }
+        else
+        {
+            builder.OpenElement(30, "div");
+            builder.AddAttribute(31, "class", GetCellClassString(context.Col, false, context.IsInCell));
+            builder.AddAttribute(32, "style", GetCellStyleString(context.Col));
+            RenderContentCellBody(builder, context);
+            builder.CloseElement();
+        }
+
+        builder.CloseElement();
+    }
+
+    private void RenderContentCellBody(RenderTreeBuilder builder, TableContentCellContext<TItem> context)
+    {
+        if (context.IsFirstColOfTree)
+        {
+            builder.OpenElement(0, "div");
+            builder.AddAttribute(1, "class", "is-node");
+            builder.AddAttribute(2, "style", GetTreeStyleString(context.Degree));
+            if (context.HasTreeChildren)
+            {
+                builder.OpenElement(3, "i");
+                builder.AddAttribute(4, "class", GetTreeClassString(context.IsExpand));
+                builder.CloseElement();
+            }
+            builder.CloseElement();
+        }
+
+        if (IsExcel)
+        {
+            builder.AddContent(10, RenderExcelCell(context.Col, context.Item, ItemChangedType.Update));
+        }
+        else if (context.IsInCell)
+        {
+            builder.AddContent(20, RenderCell(context.Col, EditModel, AddInCell ? ItemChangedType.Add : ItemChangedType.Update));
+        }
+        else if (OnDoubleClickCellCallback != null)
+        {
+            builder.OpenComponent<DynamicElement>(30);
+            builder.AddAttribute(31, nameof(DynamicElement.TagName), "div");
+            builder.AddAttribute(32, nameof(DynamicElement.TriggerDoubleClick), true);
+            builder.AddAttribute(33, nameof(DynamicElement.GenerateElement), false);
+            builder.AddAttribute(34, nameof(DynamicElement.OnDoubleClick), TriggerDoubleClickCell(context.Col, context.Item));
+            builder.AddAttribute(35, nameof(DynamicElement.StopPropagation), true);
+            builder.AddAttribute(36, "class", GetDoubleClickCellClassString(true));
+            builder.AddAttribute(37, nameof(DynamicElement.ChildContent), (RenderFragment)(b => RenderContentCellValue(b, context)));
+            builder.CloseComponent();
+        }
+        else
+        {
+            RenderContentCellValue(builder, context);
+        }
+    }
+
+    private static void RenderContentCellValue(RenderTreeBuilder builder, TableContentCellContext<TItem> context)
+    {
+        if (context.ValueTemplate != null)
+        {
+            builder.AddContent(40, context.ValueTemplate);
+        }
+        else if (context.Value != null)
+        {
+            builder.AddContent(41, context.Value);
+        }
+        else
+        {
+            RenderCellValue(builder, context.Col, context.Item);
+        }
+    }
 
     private static TableCellArgs GetCellArgs(TItem item, ITableColumn col, ref int colIndex)
     {
@@ -2375,26 +2468,28 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         }
         else
         {
-            builder.AddContent(1, RenderRowContent(item));
+            RenderRowContentCore(builder, item);
         }
     };
 
-    private RenderFragment RenderRowContent(TItem item) => builder =>
+    private RenderFragment RenderRowContent(TItem item) => builder => RenderRowContentCore(builder, item);
+
+    private void RenderRowContentCore(RenderTreeBuilder builder, TItem item)
     {
         if (RowContentTemplate != null)
         {
             var columns = GetVisibleColumns();
-            builder.AddContent(0, RowContentTemplate(new(item, columns, ActiveRenderMode)));
+            builder.AddContent(10, RowContentTemplate(new(item, columns, ActiveRenderMode)));
         }
         else
         {
-            builder.AddContent(1, RenderContentRow(item));
+            RenderContentRow(builder, item);
         }
         if (ShowExtendButtons && !IsExtendButtonsInRowHeader)
         {
-            builder.AddContent(2, RenderRowExtendButtons(item));
+            builder.AddContent(20, RenderRowExtendButtons(item));
         }
-    };
+    }
 
     private object? GetKeyByITem(TItem item) => OnSetRowKeyCallback is not null
         ? OnSetRowKeyCallback(item)
