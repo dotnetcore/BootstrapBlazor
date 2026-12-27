@@ -2460,60 +2460,41 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         return Task.CompletedTask;
     }
 
-    private sealed class RowEventCache
-    {
-        public EventCallback<MouseEventArgs>? OnClick;
-        public EventCallback<MouseEventArgs>? OnDoubleClick;
-        public EventCallback<MouseEventArgs>? OnContextMenu;
-        public EventCallback<TouchEventArgs>? OnTouchStart;
-        public EventCallback<MouseEventArgs>? OnExpandDetail;
-    }
-
-    private readonly ConditionalWeakTable<TItem, RowEventCache> _rowEventCache = [];
+    private readonly ConditionalWeakTable<TItem, TableRowEventCache> _rowEventCache = [];
+    private NonRenderingEventReceiver? _rowEventReceiver;
     private EventCallback<TouchEventArgs>? _onRowTouchEndCallback;
     private Func<CheckboxState, TItem, Task>? _onCheckCallback;
 
-    private async Task InvokeRowEventWithoutRenderAsync(Func<Task> callback)
-    {
-        IsNotRender = true;
-        try
-        {
-            await callback();
-        }
-        finally
-        {
-            IsNotRender = true;
-        }
-    }
+    private NonRenderingEventReceiver RowEventReceiver => _rowEventReceiver ??= new(() => ErrorLogger);
 
-    private RowEventCache? AddRowEventAttributes(RenderTreeBuilder builder, TItem item)
+    private TableRowEventCache? AddRowEventAttributes(RenderTreeBuilder builder, TItem item)
     {
-        RowEventCache? cache = null;
+        TableRowEventCache? cache = null;
         if (ClickToSelect || OnClickRowCallback != null)
         {
             cache ??= _rowEventCache.GetOrCreateValue(item);
-            cache.OnClick ??= EventCallback.Factory.Create<MouseEventArgs>(this, () => InvokeRowEventWithoutRenderAsync(() => ClickRow(item)));
+            cache.OnClick ??= RowEventReceiver.CreateCallback<MouseEventArgs>(_ => ClickRow(item));
             builder.AddAttribute(3, "onclick", cache.OnClick.Value);
         }
 
         if (DoubleClickToEdit || OnDoubleClickRowCallback != null)
         {
             cache ??= _rowEventCache.GetOrCreateValue(item);
-            cache.OnDoubleClick ??= EventCallback.Factory.Create<MouseEventArgs>(this, () => InvokeRowEventWithoutRenderAsync(() => DoubleClickRow(item)));
+            cache.OnDoubleClick ??= RowEventReceiver.CreateCallback<MouseEventArgs>(_ => DoubleClickRow(item));
             builder.AddAttribute(4, "ondblclick", cache.OnDoubleClick.Value);
         }
 
         if (CanTriggerContextMenu)
         {
             cache ??= _rowEventCache.GetOrCreateValue(item);
-            cache.OnContextMenu ??= EventCallback.Factory.Create<MouseEventArgs>(this, e => InvokeRowEventWithoutRenderAsync(() => OnContextMenu(e, item)));
+            cache.OnContextMenu ??= RowEventReceiver.CreateCallback<MouseEventArgs>(e => OnContextMenu(e, item));
             builder.AddAttribute(5, "oncontextmenu", cache.OnContextMenu.Value);
             builder.AddEventPreventDefaultAttribute(6, "oncontextmenu", true);
 
-            cache.OnTouchStart ??= EventCallback.Factory.Create<TouchEventArgs>(this, e => InvokeRowEventWithoutRenderAsync(() => OnTouchStart(e, item)));
+            cache.OnTouchStart ??= RowEventReceiver.CreateCallback<TouchEventArgs>(e => OnTouchStart(e, item));
             builder.AddAttribute(7, "ontouchstart", cache.OnTouchStart.Value);
 
-            _onRowTouchEndCallback ??= EventCallback.Factory.Create<TouchEventArgs>(this, e => InvokeRowEventWithoutRenderAsync(() => OnTouchEnd(e)));
+            _onRowTouchEndCallback ??= RowEventReceiver.CreateCallback<TouchEventArgs>(OnTouchEnd);
             builder.AddAttribute(8, "ontouchend", _onRowTouchEndCallback.Value);
         }
 
