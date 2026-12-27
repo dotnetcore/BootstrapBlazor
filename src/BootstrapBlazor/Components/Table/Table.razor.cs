@@ -2469,7 +2469,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         public EventCallback<MouseEventArgs>? OnExpandDetail;
     }
 
-    private readonly ConditionalWeakTable<TItem, RowEventCache> _rowEventCache = new();
+    private readonly ConditionalWeakTable<TItem, RowEventCache> _rowEventCache = [];
     private EventCallback<TouchEventArgs>? _onRowTouchEndCallback;
     private Func<CheckboxState, TItem, Task>? _onCheckCallback;
 
@@ -2561,10 +2561,10 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
             if (GetShowRowCheckbox(item))
             {
                 builder.OpenComponent<Checkbox<TItem>>(25);
-                builder.AddAttribute(26, nameof(Checkbox<TItem>.Value), item);
-                builder.AddAttribute(27, nameof(Checkbox<TItem>.ShowLabel), false);
-                builder.AddAttribute(28, nameof(Checkbox<TItem>.State), RowCheckState(item));
-                builder.AddAttribute(29, nameof(Checkbox<TItem>.OnStateChanged), _onCheckCallback ??= OnCheck);
+                builder.AddAttribute(26, nameof(Checkbox<>.Value), item);
+                builder.AddAttribute(27, nameof(Checkbox<>.ShowLabel), false);
+                builder.AddAttribute(28, nameof(Checkbox<>.State), RowCheckState(item));
+                builder.AddAttribute(29, nameof(Checkbox<>.OnStateChanged), _onCheckCallback ??= OnCheck);
                 builder.AddEventStopPropagationAttribute(30, "onclick", true);
                 builder.CloseComponent();
             }
