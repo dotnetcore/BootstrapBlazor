@@ -43,9 +43,10 @@ public static class IEditItemExtensions
             return column.SearchFormItemMetadata;
         }
 
-        ISearchFormItemMetadata? metaData = null;
         var fieldType = column.PropertyType;
         var type = Nullable.GetUnderlyingType(fieldType) ?? fieldType;
+
+        ISearchFormItemMetadata? metaData;
         if (Utility.IsCheckboxList(type, column.ComponentType))
         {
             metaData = new CheckboxListSearchMetadata()
@@ -80,12 +81,12 @@ public static class IEditItemExtensions
         {
             metaData = new SelectSearchMetadata()
             {
-                Items = new List<SelectedItem>()
-                {
+                Items =
+                [
                     new SelectedItem() { Value = "", Text = options.BooleanAllText },
                     new SelectedItem() { Value = "True", Text = options.BooleanTrueText },
                     new SelectedItem() { Value = "False", Text = options.BooleanFalseText }
-                }
+                ]
             };
         }
         else if (fieldType.IsDateTime())
