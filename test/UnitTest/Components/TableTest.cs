@@ -4813,6 +4813,31 @@ public class TableTest : BootstrapBlazorTestBase
 
 
     [Fact]
+    public async Task ClickToSelect_OnlyRendersPreviousAndCurrentRowsAsync()
+    {
+        var items = Foo.GenerateFoo(Context.Services.GetRequiredService<IStringLocalizer<Foo>>(), 3);
+        var rendered = new HashSet<Foo>();
+        var table = Context.Render<Table<Foo>>(pb =>
+        {
+            pb.Add(a => a.RenderMode, TableRenderMode.Table);
+            pb.Add(a => a.ClickToSelect, true);
+            pb.Add(a => a.Items, items);
+            pb.Add(a => a.SelectedRows, [items[0]]);
+            pb.Add(a => a.SetRowClassFormatter, row =>
+            {
+                rendered.Add(row);
+                return string.Empty;
+            });
+        });
+
+        rendered.Clear();
+        await table.InvokeAsync(() => table.FindAll("tbody tr")[1].Click());
+        Assert.Same(items[1], Assert.Single(table.Instance.SelectedRows));
+        Assert.Equal([false, true, false], table.FindAll("tbody tr").Select(row => row.ClassList.Contains("active")));
+        Assert.True(rendered.SetEquals([items[0], items[1]]));
+    }
+
+    [Fact]
     public async Task CanceledRowClick_DoesNotSuppressDetailRendering()
     {
         var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
@@ -5195,6 +5220,30 @@ public class TableTest : BootstrapBlazorTestBase
         Assert.Empty(cut.FindAll(selector + "[checked]"));
     }
 
+    [Theory]
+    [InlineData(EditMode.InCell, "tbody tr.is-edit")]
+    [InlineData(EditMode.EditForm, "tbody tr.is-editform")]
+    public async Task RowCheckbox_SelectingAnotherRowExitsEditModeAsync(EditMode mode, string editSelector)
+    {
+        var items = Foo.GenerateFoo(Context.Services.GetRequiredService<IStringLocalizer<Foo>>(), 2);
+        var table = Context.Render<Table<Foo>>(pb =>
+        {
+            pb.Add(a => a.RenderMode, TableRenderMode.Table);
+            pb.Add(a => a.IsMultipleSelect, true);
+            pb.Add(a => a.Items, items);
+            pb.Add(a => a.SelectedRows, [items[0]]);
+            pb.Add(a => a.EditMode, mode);
+        });
+
+        await table.InvokeAsync(table.Instance.EditAsync);
+        Assert.NotEmpty(table.FindAll(editSelector));
+
+        await table.InvokeAsync(() => table.FindAll(RowCheckboxSelector)[1].Change(true));
+        Assert.Empty(table.FindAll(editSelector));
+        Assert.Equal(items, table.Instance.SelectedRows);
+        Assert.Equal(2, table.FindAll(RowCheckboxSelector + "[checked]").Count);
+    }
+
     [Fact]
     public async Task RowCheckbox_StringAndRejected_Ok()
     {
@@ -5243,6 +5292,7 @@ public class TableTest : BootstrapBlazorTestBase
                 pb.Add(a => a.RenderMode, TableRenderMode.Table);
                 pb.Add(a => a.IsMultipleSelect, true);
                 pb.Add(a => a.Items, items);
+                pb.Add(a => a.SelectedRows, [items[1]]);
                 pb.Add(a => a.SelectedRowsChanged, rows => rows.Clear());
                 pb.Add(a => a.TableColumns, foo => builder =>
                 {
@@ -5256,6 +5306,7 @@ public class TableTest : BootstrapBlazorTestBase
 
         var rejectedTable = rejectedCut.FindComponent<Table<Foo>>();
         var renderCount = rejectedTable.RenderCount;
+        Assert.True(rejectedCut.FindAll(RowCheckboxSelector)[1].HasAttribute("checked"));
         await rejectedCut.InvokeAsync(() => rejectedCut.Find(RowCheckboxSelector).Change(true));
         Assert.Empty(rejectedTable.Instance.SelectedRows);
         Assert.Empty(rejectedCut.FindAll(RowCheckboxSelector + "[checked]"));
