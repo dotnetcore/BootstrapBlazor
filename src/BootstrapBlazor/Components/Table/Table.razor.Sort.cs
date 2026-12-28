@@ -126,20 +126,17 @@ public partial class Table<TItem>
         .AddClass("text-wrap", HeaderTextWrap || col.HeaderTextWrap)
         .Build();
 
-    private string? MultiColumnClassString => CssBuilder.Default()
-        .AddClass("fixed", FixedMultipleColumn)
-        .AddClass("fr", IsLastMultiColumn())
-        .Build();
+    private string? MultiColumnClassString => FixedMultipleColumn
+        ? (IsLastMultiColumn() ? "fixed fr" : "fixed")
+        : (IsLastMultiColumn() ? "fr" : null);
 
-    private string? DetailColumnClassString => CssBuilder.Default()
-        .AddClass("fixed", FixedDetailRowHeaderColumn)
-        .AddClass("fr", IsLastDetailColumn())
-        .Build();
+    private string? DetailColumnClassString => FixedDetailRowHeaderColumn
+        ? (IsLastDetailColumn() ? "fixed fr" : "fixed")
+        : (IsLastDetailColumn() ? "fr" : null);
 
-    private string? LineNoColumnClassString => CssBuilder.Default()
-        .AddClass("fixed", FixedLineNoColumn)
-        .AddClass("fr", IsLastLineNoColumn())
-        .Build();
+    private string? LineNoColumnClassString => FixedLineNoColumn
+        ? (IsLastLineNoColumn() ? "fixed fr" : "fixed")
+        : (IsLastLineNoColumn() ? "fr" : null);
 
     private int LineNoColumnLeft()
     {

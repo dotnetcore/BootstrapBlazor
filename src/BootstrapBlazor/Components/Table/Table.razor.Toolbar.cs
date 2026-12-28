@@ -1361,6 +1361,7 @@ public partial class Table<TItem>
 
             FirstFixedColumnCache.Clear();
             LastFixedColumnCache.Clear();
+            _columnRenderStyles = null;
 
             var queryOption = BuildQueryPageOptions();
             QueryDynamicItems(queryOption, DynamicContext);

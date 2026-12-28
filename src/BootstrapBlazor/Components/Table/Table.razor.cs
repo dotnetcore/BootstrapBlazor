@@ -164,22 +164,32 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     /// </summary>
     /// <param name="item"></param>
     /// <param name="css"></param>
-    protected string? GetRowClassString(TItem item, string? css = null) => CssBuilder.Default(css)
-        .AddClass(SetRowClassFormatter?.Invoke(item))
-        .AddClass("active", CheckActive(item))
-        .AddClass("is-master", ShowDetails())
-        .AddClass("is-click", ClickToSelect)
-        .AddClass("is-dblclick", DoubleClickToEdit)
-        .AddClass("is-edit", EditInCell)
-        .Build();
+    protected string? GetRowClassString(TItem item, string? css = null)
+    {
+        if (css == null && SetRowClassFormatter == null && !ShowDetails() && !ClickToSelect && !DoubleClickToEdit && !EditInCell)
+        {
+            return CheckActive(item) ? "active" : null;
+        }
+
+        return CssBuilder.Default(css)
+            .AddClass(SetRowClassFormatter?.Invoke(item))
+            .AddClass("active", CheckActive(item))
+            .AddClass("is-master", ShowDetails())
+            .AddClass("is-click", ClickToSelect)
+            .AddClass("is-dblclick", DoubleClickToEdit)
+            .AddClass("is-edit", EditInCell)
+            .Build();
+    }
 
     /// <summary>
     /// <para lang="zh">获得 Body 内行内联样式</para>
     /// <para lang="en">Get Body Row Inline Style</para>
     /// </summary>
-    protected string? GetRowStyleString(TItem item) => CssBuilder.Default()
-        .AddClass(SetRowStyleFormatter?.Invoke(item))
-        .Build();
+    protected string? GetRowStyleString(TItem item) => SetRowStyleFormatter == null
+        ? null
+        : CssBuilder.Default()
+            .AddClass(SetRowStyleFormatter(item))
+            .Build();
 
     /// <summary>
     /// <para lang="zh">明细行首小图标单元格样式</para>
@@ -1121,6 +1131,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
 
         ResetSelectionRowRendering();
         _selectedRowLookup = null;
+        _columnRenderStyles = null;
 
         if (ScrollMode == ScrollMode.Virtual && IsTree)
         {
@@ -1524,6 +1535,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         _visibleColumnsCache.Clear();
         FirstFixedColumnCache.Clear();
         LastFixedColumnCache.Clear();
+        _columnRenderStyles = null;
 
         if (_tableColumnStates.Count == 0)
         {
@@ -1647,6 +1659,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     private async Task OnTableRenderAsync(bool firstRender)
     {
         _selectedRowLookup = null;
+        _columnRenderStyles = null;
         if (firstRender)
         {
             await InvokeVoidAsync("init", Id, Interop, new
@@ -1816,13 +1829,46 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     }
     #endregion
 
+    private readonly record struct TableColumnRenderStyle(
+        string? ColumnKey,
+        string? FixedCellClass,
+        string? FixedCellStyle,
+        string? CellClass,
+        string? CellStyle);
+
+    private TableColumnRenderStyle[]? _columnRenderStyles;
+
+    private TableColumnRenderStyle[] GetColumnRenderStyles(List<ITableColumn> columns)
+    {
+        var styles = _columnRenderStyles;
+        if (styles != null && styles.Length == columns.Count)
+        {
+            return styles;
+        }
+
+        styles = new TableColumnRenderStyle[columns.Count];
+        for (var i = 0; i < columns.Count; i++)
+        {
+            var col = columns[i];
+            styles[i] = new TableColumnRenderStyle(
+                GetColumnKey(col),
+                GetFixedCellClassString(col),
+                GetFixedCellStyleString(col),
+                GetCellClassString(col, false, false),
+                GetCellStyleString(col));
+        }
+        _columnRenderStyles = styles;
+        return styles;
+    }
+
     private void RenderContentRow(RenderTreeBuilder builder, TItem item)
     {
-        var index = 0;
+        var columns = GetVisibleColumns();
+        var styles = GetColumnRenderStyles(columns);
         var colIndex = 0;
         var isInCell = InCellMode && SelectedRows.FirstOrDefault() == item;
 
-        foreach (var col in GetVisibleColumns())
+        for (var i = 0; i < columns.Count; i++)
         {
             if (colIndex > 1)
             {
@@ -1831,21 +1877,38 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
                 continue;
             }
 
+            var col = columns[i];
+
             // 获得单元格参数
-            var cellArgs = GetCellArgs(item, col, ref colIndex);
+            var colspan = 0;
+            string? cellClass = null;
+            string? value = null;
+            RenderFragment? valueTemplate = null;
+            if (col.OnCellRender != null)
+            {
+                var cellArgs = GetCellArgs(item, col, ref colIndex);
+                colspan = cellArgs.Colspan;
+                cellClass = cellArgs.Class;
+                value = cellArgs.Value;
+                valueTemplate = cellArgs.ValueTemplate;
+            }
+            else
+            {
+                colIndex = 0;
+            }
 
             // 获得树节点信息
-            var (isTreeCol, degree, isExpand, hasChildren) = GetTreeInfo(item, index++);
+            var (isTreeCol, degree, isExpand, hasChildren) = GetTreeInfo(item, i);
             var hasTreeChildren = isTreeCol && hasChildren;
 
             var context = new TableContentCellContext<TItem>()
             {
                 Item = item,
                 Col = col,
-                Colspan = cellArgs.Colspan,
-                CellClass = cellArgs.Class,
-                Value = cellArgs.Value,
-                ValueTemplate = cellArgs.ValueTemplate,
+                Colspan = colspan,
+                CellClass = cellClass,
+                Value = value,
+                ValueTemplate = valueTemplate,
                 HasTreeChildren = hasTreeChildren,
                 IsInCell = isInCell,
                 Degree = degree,
@@ -1854,17 +1917,19 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
             };
 
             // Render directly into the same region so all keyed cells share one region without extra Region frames.
-            RenderContentCell(builder, context);
+            RenderContentCell(builder, context, styles[i]);
         }
     }
 
-    private void RenderContentCell(RenderTreeBuilder builder, TableContentCellContext<TItem> context)
+    private void RenderContentCell(RenderTreeBuilder builder, in TableContentCellContext<TItem> context, in TableColumnRenderStyle style)
     {
         builder.OpenElement(15, "td");
-        builder.SetKey(GetColumnKey(context.Col));
+        builder.SetKey(style.ColumnKey);
         builder.AddAttribute(16, "colspan", GetColSpan(context.Colspan));
-        builder.AddAttribute(17, "class", GetFixedCellClassString(context.Col, context.CellClass));
-        builder.AddAttribute(18, "style", GetFixedCellStyleString(context.Col));
+        builder.AddAttribute(17, "class", context.CellClass == null
+            ? style.FixedCellClass
+            : GetFixedCellClassString(context.Col, context.CellClass));
+        builder.AddAttribute(18, "style", style.FixedCellStyle);
 
         if (context.IsFirstColOfTree)
         {
@@ -1873,16 +1938,21 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
             builder.AddAttribute(22, nameof(DynamicElement.TriggerClick), context.HasTreeChildren);
             builder.AddAttribute(23, nameof(DynamicElement.OnClick), context.HasTreeChildren ? ToggleTreeRow(context.Item) : null);
             builder.AddAttribute(24, nameof(DynamicElement.StopPropagation), true);
-            builder.AddAttribute(25, "class", GetCellClassString(context.Col, context.HasTreeChildren, context.IsInCell));
-            builder.AddAttribute(26, "style", GetCellStyleString(context.Col));
-            builder.AddAttribute(27, nameof(DynamicElement.ChildContent), (RenderFragment)(b => RenderContentCellBody(b, context)));
+            builder.AddAttribute(25, "class", context.HasTreeChildren || context.IsInCell
+                ? GetCellClassString(context.Col, context.HasTreeChildren, context.IsInCell)
+                : style.CellClass);
+            builder.AddAttribute(26, "style", style.CellStyle);
+            var cellContext = context;
+            builder.AddAttribute(27, nameof(DynamicElement.ChildContent), (RenderFragment)(b => RenderContentCellBody(b, cellContext)));
             builder.CloseComponent();
         }
         else
         {
             builder.OpenElement(30, "div");
-            builder.AddAttribute(31, "class", GetCellClassString(context.Col, false, context.IsInCell));
-            builder.AddAttribute(32, "style", GetCellStyleString(context.Col));
+            builder.AddAttribute(31, "class", context.IsInCell
+                ? GetCellClassString(context.Col, false, true)
+                : style.CellClass);
+            builder.AddAttribute(32, "style", style.CellStyle);
             RenderContentCellBody(builder, context);
             builder.CloseElement();
         }
@@ -1890,7 +1960,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         builder.CloseElement();
     }
 
-    private void RenderContentCellBody(RenderTreeBuilder builder, TableContentCellContext<TItem> context)
+    private void RenderContentCellBody(RenderTreeBuilder builder, in TableContentCellContext<TItem> context)
     {
         if (context.IsFirstColOfTree)
         {
@@ -1923,7 +1993,8 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
             builder.AddAttribute(34, nameof(DynamicElement.OnDoubleClick), TriggerDoubleClickCell(context.Col, context.Item));
             builder.AddAttribute(35, nameof(DynamicElement.StopPropagation), true);
             builder.AddAttribute(36, "class", GetDoubleClickCellClassString(true));
-            builder.AddAttribute(37, nameof(DynamicElement.ChildContent), (RenderFragment)(b => RenderContentCellValue(b, context)));
+            var cellContext = context;
+            builder.AddAttribute(37, nameof(DynamicElement.ChildContent), (RenderFragment)(b => RenderContentCellValue(b, cellContext)));
             builder.CloseComponent();
         }
         else
@@ -1932,7 +2003,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         }
     }
 
-    private static void RenderContentCellValue(RenderTreeBuilder builder, TableContentCellContext<TItem> context)
+    private static void RenderContentCellValue(RenderTreeBuilder builder, in TableContentCellContext<TItem> context)
     {
         if (context.ValueTemplate != null)
         {
