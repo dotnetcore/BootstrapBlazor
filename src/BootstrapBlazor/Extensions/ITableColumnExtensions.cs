@@ -323,12 +323,12 @@ public static class IEditItemExtensions
         }
     }
 
+    private const string CheckedSwitchMarkup = "<div class=\"switch is-checked disabled\"><span class=\"switch-core border-success bg-success\"></span></div>";
+    private const string UncheckedSwitchMarkup = "<div class=\"switch disabled\"><span class=\"switch-core\"></span></div>";
+
     private static void RenderSwitch(this bool value, RenderTreeBuilder builder)
     {
-        builder.OpenComponent(70, typeof(Switch));
-        builder.AddAttribute(71, "Value", value);
-        builder.AddAttribute(72, "IsDisabled", true);
-        builder.CloseComponent();
+        builder.AddMarkupContent(70, value ? CheckedSwitchMarkup : UncheckedSwitchMarkup);
     }
 
     internal static void RenderColor<TItem>(this ITableColumn col, RenderTreeBuilder builder, TItem item)
