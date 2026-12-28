@@ -5314,6 +5314,42 @@ public class TableTest : BootstrapBlazorTestBase
     }
 
     [Fact]
+    public void BoolColumn_StaticSwitch_Ok()
+    {
+        var items = new List<Foo>
+        {
+            new() { Id = 1, Name = "Row1", Complete = true },
+            new() { Id = 2, Name = "Row2", Complete = false }
+        };
+        var cut = Context.Render<BootstrapBlazorRoot>(pb =>
+        {
+            pb.AddChildContent<Table<Foo>>(pb =>
+            {
+                pb.Add(a => a.RenderMode, TableRenderMode.Table);
+                pb.Add(a => a.Items, items);
+                pb.Add(a => a.TableColumns, foo => builder =>
+                {
+                    builder.OpenComponent<TableColumn<Foo, bool>>(0);
+                    builder.AddAttribute(1, "Field", foo.Complete);
+                    builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, nameof(Foo.Complete), typeof(bool)));
+                    builder.CloseComponent();
+                });
+            });
+        });
+
+        Assert.Empty(cut.FindComponents<Switch>());
+
+        var switches = cut.FindAll("tbody .switch");
+        Assert.Equal(2, switches.Count);
+
+        // Complete = true
+        switches[0].MarkupMatches("<div class=\"switch is-checked disabled\"><span class=\"switch-core border-success bg-success\"></span></div>");
+
+        // Complete = false
+        switches[1].MarkupMatches("<div class=\"switch disabled\"><span class=\"switch-core\"></span></div>");
+    }
+
+    [Fact]
     public async Task KeepSelectedRows_Ok()
     {
         var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
