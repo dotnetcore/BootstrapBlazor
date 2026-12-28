@@ -40,6 +40,7 @@
                 <div class="@WrapperClassName" style="@GetScrollStyleString(!IsFixedHeader)">
                     @{
                         _selectedRowLookup = new(this, SelectedRows);
+                        _columnRenderStyles = null;
                     }
                     @if (ActiveRenderMode == TableRenderMode.Table)
                     {

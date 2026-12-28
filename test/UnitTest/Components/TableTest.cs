@@ -2208,6 +2208,38 @@ public class TableTest : BootstrapBlazorTestBase
         cut.Contains("--bb-scroll-width: 7px; --bb-scroll-hover-width: 7px;");
     }
 
+    [Theory]
+    [InlineData(false, false, false, false, "fr", "fr", "fr")]
+    [InlineData(true, false, false, false, "fixed fr", "fr", "fr")]
+    [InlineData(true, true, false, false, "fixed", "fixed fr", "fr")]
+    [InlineData(true, true, true, false, "fixed", "fixed", "fixed fr")]
+    [InlineData(true, true, true, true, "fixed", "fixed", "fixed")]
+    [InlineData(false, false, false, true, null, null, null)]
+    public void FixedColumns_HeaderAndBodyShareBoundaryClasses(bool detail, bool multiple, bool lineNo, bool data,
+        string? detailClass, string? multipleClass, string? lineNoClass)
+    {
+        var table = Context.Render<Table<Foo>>(pb =>
+        {
+            pb.Add(a => a.RenderMode, TableRenderMode.Table);
+            pb.Add(a => a.Items, [new Foo()]);
+            pb.Add(a => a.DetailRowTemplate, row => builder => builder.AddContent(0, row.Name));
+            pb.Add(a => a.IsMultipleSelect, true);
+            pb.Add(a => a.ShowLineNo, true);
+            pb.Add(a => a.FixedDetailRowHeaderColumn, detail);
+            pb.Add(a => a.FixedMultipleColumn, multiple);
+            pb.Add(a => a.FixedLineNoColumn, lineNo);
+            pb.Add(a => a.OnColumnCreating, columns =>
+            {
+                columns.Add(new InternalTableColumn(nameof(Foo.Name), typeof(string)) { Fixed = data });
+                return Task.CompletedTask;
+            });
+        });
+
+        string?[] expected = [detailClass, multipleClass, lineNoClass];
+        Assert.Equal(expected, table.FindAll("thead th").Take(3).Select(cell => cell.GetAttribute("class")));
+        Assert.Equal(expected, table.FindAll("tbody tr.is-master > td").Take(3).Select(cell => cell.GetAttribute("class")));
+    }
+
     [Fact]
     public void FixedColumn_Ok()
     {
@@ -2577,6 +2609,93 @@ public class TableTest : BootstrapBlazorTestBase
             });
         });
         cut.Contains("<col style=\"width: 130px;\" />");
+    }
+
+    [Fact]
+    public void RowAndCellStyles_RefreshWhenParametersChangeWithSameColumns()
+    {
+        var selected = new Foo { Id = 1, Name = "Alice" };
+        var table = Context.Render<Table<Foo>>(pb =>
+        {
+            pb.Add(a => a.RenderMode, TableRenderMode.Table);
+            pb.Add(a => a.Items, [selected, new Foo { Id = 2, Name = "Bob" }]);
+            pb.Add(a => a.SelectedRows, [selected]);
+            pb.Add(a => a.OnColumnCreating, columns =>
+            {
+                columns.Add(new InternalTableColumn(nameof(Foo.Name), typeof(string)) { TextEllipsis = true, Width = 150 });
+                return Task.CompletedTask;
+            });
+        });
+
+        Assert.Equal(["active", null], table.FindAll("tbody tr").Select(row => row.GetAttribute("class")));
+        Assert.Empty(table.FindAll("tbody tr[style]"));
+        Assert.Equal(2, table.FindAll("tbody .is-ellips[style='width: 150px;']").Count);
+
+        table.Render(pb =>
+        {
+            pb.Add(a => a.AllowResizing, true);
+            pb.Add(a => a.SetRowClassFormatter, row => row == selected ? "highlight" : null);
+            pb.Add(a => a.SetRowStyleFormatter, row => row == selected ? "height: 40px;" : string.Empty);
+        });
+
+        Assert.Equal("Alice", table.Find("tbody tr.highlight.active[style='height: 40px;']").TextContent);
+        Assert.Equal("Bob", table.Find("tbody tr:not([class]):not([style])").TextContent);
+        Assert.Equal(2, table.FindAll("tbody .is-ellips.is-resizable:not([style])").Count);
+    }
+
+    [Fact]
+    public async Task OnCellRender_MergedCellsKeepRowValuesAndColumnStylesAsync()
+    {
+        var first = new Foo { Id = 1, Name = "Alice", Address = "Home", Count = 10 };
+        var second = new Foo { Id = 2, Name = "Bob", Address = "Office", Count = 20 };
+        var clicks = new List<(string Column, Foo Row, object? Value)>();
+        var table = Context.Render<Table<Foo>>(pb =>
+        {
+            pb.Add(a => a.RenderMode, TableRenderMode.Table);
+            pb.Add(a => a.Items, [first, second]);
+            pb.Add(a => a.OnDoubleClickCellCallback, (column, row, value) =>
+            {
+                clicks.Add((column, row, value));
+                return Task.CompletedTask;
+            });
+            pb.Add(a => a.OnColumnCreating, columns =>
+            {
+                columns.Add(new InternalTableColumn(nameof(Foo.Name), typeof(string))
+                {
+                    Fixed = true,
+                    OnCellRender = args =>
+                    {
+                        if (args.Row == first)
+                        {
+                            args.Colspan = 2;
+                            args.Class = "merged";
+                            args.Value = "fallback";
+                            args.ValueTemplate = builder => builder.AddContent(0, "Alice / Home");
+                        }
+                    }
+                });
+                columns.Add(new InternalTableColumn(nameof(Foo.Address), typeof(string))
+                {
+                    OnCellRender = args =>
+                    {
+                        Assert.Same(second, args.Row);
+                        args.Value = "Work";
+                    }
+                });
+                columns.Add(new InternalTableColumn(nameof(Foo.Count), typeof(int)) { CssClass = "quantity" });
+                return Task.CompletedTask;
+            });
+        });
+
+        var merged = table.Find("tbody td.merged.fixed.fr[colspan='2'] .is-dbcell");
+        Assert.Equal("Alice / Home", merged.TextContent);
+        Assert.Equal(["Alice / Home", "10"], table.FindAll("tbody tr:first-child > td").Select(cell => cell.TextContent));
+        Assert.Equal(["Bob", "Work", "20"], table.FindAll("tbody tr:last-child > td").Select(cell => cell.TextContent));
+        Assert.NotNull(table.Find("tbody tr:last-child > td.fixed.fr:not(.merged):not([colspan])"));
+        Assert.Equal(["10", "20"], table.FindAll("tbody .quantity").Select(cell => cell.TextContent));
+
+        await table.InvokeAsync(() => merged.DoubleClick());
+        Assert.Equal((nameof(Foo.Name), first, (object?)first.Name), Assert.Single(clicks));
     }
 
     [Fact]
@@ -4420,6 +4539,39 @@ public class TableTest : BootstrapBlazorTestBase
             }));
             return ret;
         }
+    }
+
+    [Fact]
+    public async Task InCell_TreeLeafKeepsColumnStylesWithoutInheritingParentClassesAsync()
+    {
+        var parent = new Foo { Id = 1, Name = "Parent" };
+        var leaf = new Foo { Id = 2, Name = "Leaf" };
+        var table = Context.Render<Table<Foo>>(pb =>
+        {
+            pb.Add(a => a.RenderMode, TableRenderMode.Table);
+            pb.Add(a => a.Items, [parent, leaf]);
+            pb.Add(a => a.IsTree, true);
+            pb.Add(a => a.TreeNodeConverter, _ => Task.FromResult<IEnumerable<TableTreeNode<Foo>>>(
+                [new(parent) { HasChildren = true, IsExpand = true, Items = [new(leaf)] }]));
+            pb.Add(a => a.EditMode, EditMode.InCell);
+            pb.Add(a => a.SelectedRows, [leaf]);
+            pb.Add(a => a.OnColumnCreating, columns =>
+            {
+                columns.Add(new InternalTableColumn(nameof(Foo.Name), typeof(string)) { CssClass = "name" });
+                columns.Add(new InternalTableColumn(nameof(Foo.Address), typeof(string)) { CssClass = "address" });
+                return Task.CompletedTask;
+            });
+        });
+
+        Assert.Equal("Parent", table.Find("tbody .name.is-tree").TextContent);
+        Assert.Equal("Leaf", table.Find("tbody .name:not(.is-tree)").TextContent);
+        Assert.Empty(table.FindAll("tbody .is-incell"));
+
+        await table.InvokeAsync(table.Instance.EditAsync);
+
+        Assert.Equal("Leaf", table.Find("tbody .name.is-incell:not(.is-tree) input").GetAttribute("value"));
+        Assert.NotNull(table.Find("tbody .address.is-incell input"));
+        Assert.Equal("Parent", table.Find("tbody .name.is-tree:not(.is-incell)").TextContent);
     }
 
     [Fact]
