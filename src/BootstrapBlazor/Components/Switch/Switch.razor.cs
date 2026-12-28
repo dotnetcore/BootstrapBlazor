@@ -37,28 +37,16 @@ public partial class Switch
         return ret;
     }
 
-    /// <summary>
-    /// <para lang="zh">获得 显示文字</para>
-    /// <para lang="en">Get Text</para>
-    /// </summary>
     private string? Text => Value ? OnText : OffText;
 
-    /// <summary>
-    /// <para lang="zh">获得 组件最小宽度</para>
-    /// <para lang="en">Get Component Minimum Width</para>
-    /// </summary>
     private string? SwitchStyleName => CssBuilder.Default()
-        .AddClass($"min-width: {Width}px;", Width > 0)
+        .AddClass($"--bb-switch-min-width: {Width}px;", Width > 0)
         .AddStyleFromAttributes(AdditionalAttributes)
         .Build();
 
-    /// <summary>
-    /// <para lang="zh">获得 Style 集合</para>
-    /// <para lang="en">Get Style Name</para>
-    /// </summary>
-    protected override string? StyleName => CssBuilder.Default()
-        .AddClass($"width: {Width}px;", Width > 0)
-        .AddClass($"height: {Height}px;", Height >= 20)
+    private string? StyleName => CssBuilder.Default()
+        .AddClass($"--bb-switch-core-width: {Width}px;", Width > 0)
+        .AddClass($"--bb-switch-core-height: {Height}px;", Height.HasValue)
         .Build();
 
     /// <summary>
@@ -76,18 +64,11 @@ public partial class Switch
     public Color OffColor { get; set; }
 
     /// <summary>
-    /// <para lang="zh">获得/设置 组件宽度 默认 40</para>
-    /// <para lang="en">Gets or sets Component Width. Default 40</para>
-    /// </summary>
-    [Parameter]
-    public override int Width { get; set; } = 40;
-
-    /// <summary>
     /// <para lang="zh">获得/设置 控件高度默认 20px</para>
     /// <para lang="en">Gets or sets Component Height. Default 20px</para>
     /// </summary>
     [Parameter]
-    public int Height { get; set; } = 20;
+    public int? Height { get; set; }
 
     /// <summary>
     /// <para lang="zh">获得/设置 组件 On 时内置显示文本</para>

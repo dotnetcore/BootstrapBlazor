@@ -37,6 +37,10 @@ public partial class Toggle
     [NotNull]
     private IStringLocalizer<Toggle>? Localizer { get; set; }
 
+    private string? StyleName => CssBuilder.Default()
+        .AddClass($"--bb-toggle-width: {Width}px;", Width.HasValue)
+        .Build();
+
     /// <summary>
     /// <inheritdoc/>
     /// </summary>

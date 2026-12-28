@@ -18,9 +18,13 @@
     --bb-switch-inner-off-text-left: #{$bb-switch-inner-off-text-left};
     --bb-switch-inner-off-text-color: #{$bb-switch-inner-off-text-color};
     --bb-switch-label-margin-left: #{$bb-switch-label-margin-left};
+    --bb-switch-core-width: 40px;
+    --bb-switch-core-height: 20px;
+    --bb-switch-min-width: var(--bb-switch-core-width);
     display: inline-flex;
     align-items: center;
     width: 100%;
+    min-width: var(--bb-switch-min-width);
     padding: var(--bb-switch-padding);
     position: relative;
 
@@ -40,6 +44,8 @@
         cursor: pointer;
         transition: border-color .3s, background-color .3s;
         vertical-align: middle;
+        width: var(--bb-switch-core-width);
+        height: var(--bb-switch-core-height);
 
         &:after {
             content: "";
