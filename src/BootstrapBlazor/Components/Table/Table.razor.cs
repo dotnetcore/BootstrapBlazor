@@ -1120,6 +1120,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         base.OnParametersSet();
 
         ResetSelectionRowRendering();
+        _selectedRowLookup = null;
 
         if (ScrollMode == ScrollMode.Virtual && IsTree)
         {
@@ -1645,6 +1646,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
 
     private async Task OnTableRenderAsync(bool firstRender)
     {
+        _selectedRowLookup = null;
         if (firstRender)
         {
             await InvokeVoidAsync("init", Id, Interop, new

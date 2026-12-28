@@ -477,6 +477,7 @@ public partial class Table<TItem>
 
     private async Task OnSelectedRowsChanged()
     {
+        _selectedRowLookup = null;
         if (SelectedRowsChanged.HasDelegate)
         {
             await SelectedRowsChanged.InvokeAsync(SelectedRows);
@@ -492,7 +493,7 @@ public partial class Table<TItem>
     /// <para lang="en">Check if current row is selected</para>
     /// </summary>
     /// <param name="val"></param>
-    protected virtual bool CheckActive(TItem val) => SelectedRows.Any(row => Equals(val, row));
+    protected virtual bool CheckActive(TItem val) => IsSelectedRow(val, itemFirst: true);
 
     /// <summary>
     /// <para lang="zh">刷新按钮回调方法</para>
@@ -759,7 +760,8 @@ public partial class Table<TItem>
     {
         if (SelectedRows.Count > 0)
         {
-            var selectedRows = items.Where(i => SelectedRows.Any(row => Equals(i, row))).ToList();
+            var lookup = new TableSelectedRowLookup<TItem>(this, SelectedRows);
+            var selectedRows = items.Where(item => lookup.Contains(item, itemFirst: true)).ToList();
 
             // 数据源可能重建行实例（如动态类型数据未启用缓存）导致引用比较失真
             // 使用 Equals 比较逻辑判断选中行集合是否真实发生变化，仅真实变化时触发回调防止与重新渲染形成死循环
@@ -767,6 +769,7 @@ public partial class Table<TItem>
                 && (selectedRows.Count != SelectedRows.Count
                     || selectedRows.Where((row, index) => !Equals(row, SelectedRows[index])).Any());
             SelectedRows = selectedRows;
+            _selectedRowLookup = null;
             if (changed)
             {
                 _ = SelectedRowsChanged.InvokeAsync(selectedRows);
