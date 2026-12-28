@@ -325,8 +325,6 @@ public static class IEditItemExtensions
 
     private static void RenderSwitch(this bool value, RenderTreeBuilder builder)
     {
-        // <para lang="zh">自动化处理 bool 值</para>
-        // <para lang="en">Automated processing of bool values</para>
         builder.OpenComponent(70, typeof(Switch));
         builder.AddAttribute(71, "Value", value);
         builder.AddAttribute(72, "IsDisabled", true);
