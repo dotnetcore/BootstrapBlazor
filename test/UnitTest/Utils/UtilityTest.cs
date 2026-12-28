@@ -11,6 +11,9 @@ using System.ComponentModel.DataAnnotations;
 using System.Data;
 using System.Globalization;
 using System.Reflection;
+using System.Reflection.Emit;
+using System.Runtime.CompilerServices;
+using System.Runtime.Loader;
 using UnitTest.Components;
 
 namespace UnitTest.Utils;
@@ -23,14 +26,17 @@ public class UtilityTest : BootstrapBlazorTestBase
         var foo = new Foo() { Id = 1 };
         var v = Utility.GetKeyValue<Foo, int>(foo);
         Assert.Equal(1, v);
+        Assert.Equal(1, Utility.GetKeyValue<Foo, object>(foo));
     }
 
     [Fact]
     public void GetKeyValue_CustomKeyAttribute()
     {
-        var foo = new Cat() { Id = 1 };
-        var v = Utility.GetKeyValue<Cat, int>(foo, typeof(CatKeyAttribute));
-        Assert.Equal(1, v);
+        var foo = new Cat { Id = 1, Name = "First" };
+        Assert.Equal(1, Utility.GetKeyValue<Cat, int>(foo, typeof(CatKeyAttribute)));
+        Assert.Equal(1, Utility.GetKeyValue<Cat, object>(foo, typeof(CatKeyAttribute)));
+        Assert.Equal("First", Utility.GetKeyValue<Cat, object>(foo, typeof(DescriptionAttribute)));
+        Assert.Equal(2, Utility.GetKeyValue<Cat, object>(new Cat { Id = 2 }, typeof(CatKeyAttribute)));
     }
 
     [Fact]
@@ -59,6 +65,12 @@ public class UtilityTest : BootstrapBlazorTestBase
         var v3 = Utility.GetPropertyValue(foo, nameof(Foo.Name));
         Assert.NotNull(v3);
         Assert.Contains("张三", v3!.ToString());
+
+        IDictionary<string, object?> dynamicModel = new System.Dynamic.ExpandoObject();
+        dynamicModel["Name"] = "First";
+        Assert.Equal("First", Utility.GetPropertyValue(dynamicModel, "Name"));
+        dynamicModel["Name"] = "Second";
+        Assert.Equal("Second", Utility.GetPropertyValue(dynamicModel, "Name"));
     }
 
     [Fact]
@@ -79,11 +91,121 @@ public class UtilityTest : BootstrapBlazorTestBase
         Assert.Null(Utility.GetPropertyValue(first, "name"));
         Assert.Null(Utility.GetPropertyValue(first, "Missing"));
         Assert.Null(Utility.GetPropertyValue(first, null!));
+        Assert.Throws<InvalidOperationException>(() => Utility.GetPropertyValue<object, string>(first, null!));
+        Assert.Throws<InvalidOperationException>(() => Utility.SetPropertyValue(first, null!, "Changed"));
+        Assert.Equal("First", Utility.GetPropertyValue(first, "Name"));
 
         var otherType = DynamicObjectHelper.CreateDynamicType("GetPropertyValueTest");
         var other = Activator.CreateInstance(otherType)!;
         otherType.GetProperty("Name")!.SetValue(other, "Other");
         Assert.Equal("Other", Utility.GetPropertyValue(other, "Name"));
+
+        var module = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("ThrowingGetter"), AssemblyBuilderAccess.RunAndCollect).DefineDynamicModule("Mod");
+        var streamType = module.DefineType("DynamicStream", TypeAttributes.Public, typeof(MemoryStream)).CreateType()!;
+        var stream = (MemoryStream)Activator.CreateInstance(streamType)!;
+        stream.Dispose();
+        var exception = Assert.Throws<TargetInvocationException>(() => Utility.GetPropertyValue(stream, nameof(Stream.Length)));
+        Assert.IsType<ObjectDisposedException>(exception.InnerException);
+    }
+
+    /// <summary>
+    /// <para lang="zh">验证动态值类型和特殊属性保留反射读取行为。</para>
+    /// <para lang="en">Verifies reflection behavior for emitted value types and special properties.</para>
+    /// <para><version>v11.2.5</version></para>
+    /// </summary>
+    [Fact]
+    public void GetPropertyValue_DynamicReflectionFallback()
+    {
+        var assembly = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("SpecialProperties"), AssemblyBuilderAccess.RunAndCollect);
+        var module = assembly.DefineDynamicModule("Mod");
+        var structBuilder = module.DefineType("Point", TypeAttributes.Public | TypeAttributes.Sealed, typeof(ValueType));
+        DefineProperty(structBuilder, "X", typeof(int));
+        var point = Activator.CreateInstance(structBuilder.CreateType()!)!;
+        point.GetType().GetProperty("X")!.SetValue(point, 42);
+        Assert.Equal(42, Utility.GetPropertyValue(point, "X"));
+
+        var builder = module.DefineType("SpecialModel", TypeAttributes.Public, typeof(List<int>));
+        var setter = builder.DefineMethod("set_WriteOnly", MethodAttributes.Public, null, [typeof(int)]);
+        setter.GetILGenerator().Emit(OpCodes.Ret);
+        builder.DefineProperty("WriteOnly", PropertyAttributes.None, typeof(int), null).SetSetMethod(setter);
+
+        var field = builder.DefineField("Number", typeof(int), FieldAttributes.Public);
+        var getter = DefineGetter("Reference", typeof(int).MakeByRefType());
+        getter.Emit(OpCodes.Ldarg_0);
+        getter.Emit(OpCodes.Ldflda, field);
+        getter.Emit(OpCodes.Ret);
+        DefineDefaultGetter("Span", typeof(Span<int>));
+        DefineDefaultGetter("Pointer", typeof(int).MakePointerType());
+
+        var type = builder.CreateType()!;
+        var model = Activator.CreateInstance(type)!;
+        type.GetField("Number")!.SetValue(model, 7);
+        Assert.Equal(7, Utility.GetPropertyValue(model, "Reference"));
+        Assert.IsType<Pointer>(Utility.GetPropertyValue(model, "Pointer"));
+        Assert.Throws<NotSupportedException>(() => Utility.GetPropertyValue(model, "Span"));
+        Assert.Throws<ArgumentException>(() => Utility.GetPropertyValue(model, "WriteOnly"));
+        Assert.Throws<TargetParameterCountException>(() => Utility.GetPropertyValue(model, "Item"));
+
+        ILGenerator DefineGetter(string name, Type resultType)
+        {
+            var method = builder.DefineMethod("get_" + name, MethodAttributes.Public, resultType, null);
+            builder.DefineProperty(name, PropertyAttributes.None, resultType, null).SetGetMethod(method);
+            return method.GetILGenerator();
+        }
+
+        void DefineDefaultGetter(string name, Type resultType)
+        {
+            var il = DefineGetter(name, resultType);
+            il.Emit(OpCodes.Ldloc, il.DeclareLocal(resultType));
+            il.Emit(OpCodes.Ret);
+        }
+    }
+
+    /// <summary>
+    /// <para lang="zh">验证动态程序集中的动态对象不会进入共享内存缓存。</para>
+    /// <para lang="en">Verifies that emitted dynamic objects bypass the shared memory cache.</para>
+    /// <para><version>v11.2.5</version></para>
+    /// </summary>
+    [Theory]
+    [InlineData(AssemblyBuilderAccess.Run)]
+    [InlineData(AssemblyBuilderAccess.RunAndCollect)]
+    public void GetPropertyValue_EmittedDynamicProvider(AssemblyBuilderAccess access)
+    {
+        var assembly = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("DynamicProvider"), access);
+        var builder = assembly.DefineDynamicModule("Mod").DefineType("Provider", TypeAttributes.Public, typeof(System.Dynamic.DynamicObject));
+        DefineProperty(builder, "Name", typeof(string));
+        var type = builder.CreateType()!;
+        var model = Activator.CreateInstance(type)!;
+        type.GetProperty("Name")!.SetValue(model, "Alice");
+
+        var count = Cache.Count;
+        Assert.Equal("Alice", Utility.GetPropertyValue<object, string>(model, "Name"));
+        Assert.Equal(count, Cache.Count);
+    }
+
+    /// <summary>
+    /// <para lang="zh">验证未初始化缓存服务时仍可读取动态成员。</para>
+    /// <para lang="en">Verifies dynamic member access before the cache service is initialized.</para>
+    /// <para><version>v11.2.5</version></para>
+    /// </summary>
+    [Fact]
+    public void GetPropertyValue_WithoutCacheManager()
+    {
+        // Load a fresh copy instead of resetting the shared CacheManager instance.
+        var context = new AssemblyLoadContext(nameof(GetPropertyValue_WithoutCacheManager), isCollectible: true);
+        try
+        {
+            var assembly = context.LoadFromAssemblyPath(typeof(Utility).Assembly.Location);
+            var utility = assembly.GetType(typeof(Utility).FullName!, throwOnError: true)!;
+            var getValue = utility.GetMethod(nameof(Utility.GetPropertyValue), [typeof(object), typeof(string)])!;
+            IDictionary<string, object?> model = new System.Dynamic.ExpandoObject();
+            model["Name"] = "Uncached";
+            Assert.Equal("Uncached", getValue.Invoke(null, [model, "Name"]));
+        }
+        finally
+        {
+            context.Unload();
+        }
     }
 
     [Fact]
@@ -824,6 +946,163 @@ public class UtilityTest : BootstrapBlazorTestBase
     {
         var result = "192.168.1.192".MaskIpString();
         Assert.Equal("192.168.1.###", result);
+    }
+
+    /// <summary>
+    /// <para lang="zh">验证动态属性和主键缓存不会阻止可回收类型卸载。</para>
+    /// <para lang="en">Verifies that property and key caches allow collectible types to unload.</para>
+    /// <para><version>v11.2.5</version></para>
+    /// </summary>
+    [Fact]
+    public void DynamicTypeCache_Collectible_Ok()
+    {
+        var attrAsm = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("CollectibleAttr_" + Guid.NewGuid().ToString("N")), AssemblyBuilderAccess.RunAndCollect);
+        var attrBuilder = attrAsm.DefineDynamicModule("Mod").DefineType("DynamicAttr", TypeAttributes.Public, typeof(Attribute));
+        DefineProperty(attrBuilder, nameof(DynamicHolder.Item), typeof(object), typeof(KeyAttribute));
+        var attrType = attrBuilder.CreateType()!;
+        var (dynamicTypeRef, dynamicAsmRef, missingNameRef, dynamicAttrRef) = ExerciseDynamicTypeCaches(attrType);
+        for (var i = 0; i < 15 && (dynamicTypeRef.IsAlive || dynamicAsmRef.IsAlive || missingNameRef.IsAlive || dynamicAttrRef.IsAlive); i++)
+        {
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, true, true);
+            GC.WaitForPendingFinalizers();
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, true, true);
+        }
+
+        Assert.False(dynamicTypeRef.IsAlive);
+        Assert.False(dynamicAsmRef.IsAlive);
+        Assert.False(missingNameRef.IsAlive);
+        Assert.False(dynamicAttrRef.IsAlive);
+        GC.KeepAlive(attrType);
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static (WeakReference TypeRef, WeakReference AsmRef, WeakReference MissingNameRef, WeakReference AttrRef) ExerciseDynamicTypeCaches(Type attrType)
+        {
+            var asmBuilder = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("CollectibleUtilityTest_" + Guid.NewGuid().ToString("N")), AssemblyBuilderAccess.RunAndCollect);
+            var modBuilder = asmBuilder.DefineDynamicModule("Mod");
+            var typeBuilder = modBuilder.DefineType("CollectibleModel", TypeAttributes.Public, typeof(DynamicObject));
+
+            DefineProperty(typeBuilder, "Name", typeof(string), typeof(KeyAttribute));
+            DefineProperty(typeBuilder, "Age", typeof(int), typeof(CollectibleKeyAttribute));
+            DefineProperty(typeBuilder, nameof(DynamicHolder.Item), typeof(object));
+            DefineStaticProperty(typeBuilder, "Tag", typeof(string));
+
+            var dynamicType = typeBuilder.CreateType()!;
+            var instance = Activator.CreateInstance(dynamicType)!;
+            dynamicType.GetProperty("Name")!.SetValue(instance, "Alice");
+            dynamicType.GetProperty("Age")!.SetValue(instance, 42);
+
+            // DynamicPropertyAccessor: instance property (miss + hit), static property fallback, missing & null field
+            Assert.Equal("Alice", Utility.GetPropertyValue(instance, "Name"));
+            Assert.Equal("Alice", Utility.GetPropertyValue(instance, "Name"));
+            Assert.Equal("static-tag", Utility.GetPropertyValue(instance, "Tag"));
+            Assert.Null(Utility.GetPropertyValue(instance, "Missing"));
+            Assert.Null(Utility.GetPropertyValue(instance, null!));
+
+            // Read and write the emitted properties through their interface and concrete model type.
+            var dynObj = (IDynamicObject)instance;
+            Assert.Equal("Alice", Utility.GetPropertyValue<IDynamicObject, object?>(dynObj, "Name"));
+            Utility.SetPropertyValue<IDynamicObject, object?>(dynObj, "Name", "Bob");
+            Assert.Equal("Bob", Utility.GetPropertyValue<IDynamicObject, object?>(dynObj, "Name"));
+
+            var holder = new DynamicHolder { Item = instance };
+            var getMi = typeof(Utility).GetMethods()
+                .Single(m => m.Name == nameof(Utility.GetPropertyValue) && m.IsGenericMethodDefinition)
+                .MakeGenericMethod(typeof(object), dynamicType);
+            Assert.Same(instance, getMi.Invoke(null, [holder, nameof(DynamicHolder.Item)]));
+            Assert.Same(instance, getMi.Invoke(null, [holder, nameof(DynamicHolder.Item)]));
+
+            var setMi = typeof(Utility).GetMethods()
+                .Single(m => m.Name == nameof(Utility.SetPropertyValue) && m.IsGenericMethodDefinition)
+                .MakeGenericMethod(typeof(object), dynamicType);
+            setMi.Invoke(null, [holder, nameof(DynamicHolder.Item), null]);
+            setMi.Invoke(null, [holder, nameof(DynamicHolder.Item), instance]);
+            Assert.Same(instance, holder.Item);
+
+            var typedGetter = getMi.GetGenericMethodDefinition().MakeGenericMethod(dynamicType, typeof(string));
+            var typedSetter = setMi.GetGenericMethodDefinition().MakeGenericMethod(dynamicType, typeof(string));
+            var second = Activator.CreateInstance(dynamicType)!;
+            typedSetter.Invoke(null, [second, "Name", "Carol"]);
+            Assert.Equal("Carol", typedGetter.Invoke(null, [second, "Name"]));
+            Assert.Equal("Bob", typedGetter.Invoke(null, [instance, "Name"]));
+
+            // The runtime type can also be the collectible result type.
+            setMi.Invoke(null, [instance, nameof(DynamicHolder.Item), second]);
+            Assert.Same(second, getMi.Invoke(null, [instance, nameof(DynamicHolder.Item)]));
+
+            IDictionary<string, object?> expando = new System.Dynamic.ExpandoObject();
+            expando["Item"] = instance;
+            Assert.Same(instance, getMi.Invoke(null, [expando, "Item"]));
+
+            // KeyValueInvokerCache: default KeyAttribute + static custom attribute on collectible TModel
+            var keyMi = typeof(Utility).GetMethod(nameof(Utility.GetKeyValue))!.MakeGenericMethod(dynamicType, typeof(object));
+            Assert.Equal("Bob", keyMi.Invoke(null, [instance, null]));
+            Assert.Equal("Bob", keyMi.Invoke(null, [instance, typeof(KeyAttribute)]));
+            Assert.Equal(42, keyMi.Invoke(null, [instance, typeof(CollectibleKeyAttribute)]));
+            Assert.Equal(42, keyMi.Invoke(null, [instance, typeof(CollectibleKeyAttribute)]));
+
+            // The collectible holder and attribute outlive the independently collectible model.
+            Assert.Null(keyMi.Invoke(null, [instance, attrType]));
+            var dynamicHolder = Activator.CreateInstance(attrType)!;
+            setMi.Invoke(null, [dynamicHolder, nameof(DynamicHolder.Item), instance]);
+            Assert.Same(instance, getMi.Invoke(null, [dynamicHolder, nameof(DynamicHolder.Item)]));
+            var missingName = Guid.NewGuid().ToString();
+            Assert.Null(Utility.GetPropertyValue(dynamicHolder, missingName));
+
+            var shortLivedAttr = modBuilder.DefineType("ShortLivedAttr", TypeAttributes.Public, typeof(Attribute)).CreateType()!;
+            Assert.Null(Utility.GetKeyValue<Cat, object?>(new Cat { Id = 1 }, shortLivedAttr));
+            return (new WeakReference(dynamicType), new WeakReference(dynamicType.Assembly), new WeakReference(missingName), new WeakReference(shortLivedAttr));
+        }
+
+        static void DefineStaticProperty(TypeBuilder tb, string name, Type propType)
+        {
+            var getter = tb.DefineMethod("get_" + name, MethodAttributes.Public | MethodAttributes.Static, propType, null);
+            var getIl = getter.GetILGenerator();
+            getIl.Emit(OpCodes.Ldstr, "static-tag");
+            getIl.Emit(OpCodes.Ret);
+
+            var prop = tb.DefineProperty(name, PropertyAttributes.None, propType, null);
+            prop.SetGetMethod(getter);
+        }
+    }
+
+    private static void DefineProperty(TypeBuilder tb, string name, Type propType, Type? attrType = null)
+    {
+        var field = tb.DefineField("_" + name, propType, FieldAttributes.Private);
+        var getter = tb.DefineMethod("get_" + name, MethodAttributes.Public, propType, null);
+        var getIl = getter.GetILGenerator();
+        getIl.Emit(OpCodes.Ldarg_0);
+        getIl.Emit(OpCodes.Ldfld, field);
+        getIl.Emit(OpCodes.Ret);
+
+        var setter = tb.DefineMethod("set_" + name, MethodAttributes.Public, null, [propType]);
+        var setIl = setter.GetILGenerator();
+        setIl.Emit(OpCodes.Ldarg_0);
+        setIl.Emit(OpCodes.Ldarg_1);
+        setIl.Emit(OpCodes.Stfld, field);
+        setIl.Emit(OpCodes.Ret);
+
+        var prop = tb.DefineProperty(name, PropertyAttributes.None, propType, null);
+        prop.SetGetMethod(getter);
+        prop.SetSetMethod(setter);
+        if (attrType != null)
+        {
+            prop.SetCustomAttribute(new CustomAttributeBuilder(attrType.GetConstructor(Type.EmptyTypes)!, []));
+        }
+    }
+
+    private sealed class DynamicHolder
+    {
+        public object? Item { get; set; }
+    }
+
+    /// <summary>
+    /// <para lang="zh">标记可回收模型的自定义主键。</para>
+    /// <para lang="en">Marks a custom key on a collectible model.</para>
+    /// <para><version>v11.2.5</version></para>
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Property)]
+    public sealed class CollectibleKeyAttribute : Attribute
+    {
     }
 
     [AutoGenerateClass(Align = Alignment.Center)]
