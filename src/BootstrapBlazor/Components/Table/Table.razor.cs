@@ -1865,36 +1865,33 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     {
         var columns = GetVisibleColumns();
         var styles = GetColumnRenderStyles(columns);
-        var colIndex = 0;
+        var colspan = 0;
         var isInCell = InCellMode && SelectedRows.FirstOrDefault() == item;
 
         for (var i = 0; i < columns.Count; i++)
         {
-            if (colIndex > 1)
+            if (colspan > 1)
             {
                 // 合并单元格情况
-                colIndex--;
+                colspan--;
                 continue;
             }
 
             var col = columns[i];
 
             // 获得单元格参数
-            var colspan = 0;
+            colspan = 0;
             string? cellClass = null;
             string? value = null;
             RenderFragment? valueTemplate = null;
-            if (col.OnCellRender != null)
+            if (col.OnCellRender is { } onCellRender)
             {
-                var cellArgs = GetCellArgs(item, col, ref colIndex);
+                var cellArgs = new TableCellArgs { Row = item, ColumnName = col.GetFieldName() };
+                onCellRender(cellArgs);
                 colspan = cellArgs.Colspan;
                 cellClass = cellArgs.Class;
                 value = cellArgs.Value;
                 valueTemplate = cellArgs.ValueTemplate;
-            }
-            else
-            {
-                colIndex = 0;
             }
 
             // 获得树节点信息
@@ -2017,14 +2014,6 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         {
             RenderCellValue(builder, context.Col, context.Item);
         }
-    }
-
-    private static TableCellArgs GetCellArgs(TItem item, ITableColumn col, ref int colIndex)
-    {
-        var cell = new TableCellArgs { Row = item, ColumnName = col.GetFieldName() };
-        col.OnCellRender?.Invoke(cell);
-        colIndex = cell.Colspan;
-        return cell;
     }
 
     private (bool isFirstColOfTree, int degree, bool isExpand, bool hasChildren) GetTreeInfo(TItem item, int index)
