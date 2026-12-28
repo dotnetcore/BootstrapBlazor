@@ -20,7 +20,7 @@ namespace BootstrapBlazor.Components;
 public static class Utility
 {
     // Keep the property index only as long as the emitted type is alive.
-    private static readonly ConditionalWeakTable<Type, Dictionary<string, PropertyInfo>> _dynamicProperties = [];
+    private static readonly ConditionalWeakTable<Type, DynamicPropertyAccessor> _dynamicProperties = [];
 
     /// <summary>
     /// <para lang="zh">获取资源文件中 <see cref="DisplayAttribute"/>/<see cref="DisplayNameAttribute"/> 标签名称方法</para>
@@ -203,23 +203,17 @@ public static class Utility
     public static object? GetPropertyValue(object model, string fieldName)
     {
         var type = model.GetType();
-        if (!type.Assembly.IsDynamic)
+        if (!_dynamicProperties.TryGetValue(type, out var accessor))
         {
-            return GetPropertyValue<object, object?>(model, fieldName);
+            if (!type.Assembly.IsDynamic)
+            {
+                return GetPropertyValue<object, object?>(model, fieldName);
+            }
+
+            accessor = _dynamicProperties.GetValue(type, static t => new DynamicPropertyAccessor(t));
         }
 
-        var properties = _dynamicProperties.GetValue(type, static t =>
-        {
-            var index = new Dictionary<string, PropertyInfo>(StringComparer.Ordinal);
-            foreach (var property in t.GetRuntimeProperties())
-            {
-                index.TryAdd(property.Name, property);
-            }
-            return index;
-        });
-        return fieldName != null && properties.TryGetValue(fieldName, out var propertyInfo)
-            ? propertyInfo.GetValue(model)
-            : null;
+        return fieldName != null ? accessor.GetValue(model, fieldName) : null;
     }
 
     /// <summary>

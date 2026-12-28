@@ -560,18 +560,19 @@ internal class CacheManager : ICacheManager
             throw new ArgumentNullException(nameof(model));
         }
 
-        var type = model.GetType();
-        Func<TModel, TResult> invoker;
-        if (type.Assembly.IsDynamic)
+        return model is System.Dynamic.IDynamicMetaObjectProvider
+            ? GetDynamicGetter(model, fieldName)
+            : PropertyValueInvokerCache<TModel, TResult>.GetGetter(model, fieldName);
+
+        static Func<TModel, TResult> GetDynamicGetter(TModel model, string name)
         {
-            invoker = LambdaExtensions.GetPropertyValueLambda<TModel, TResult>(model, fieldName).Compile();
+            // Dynamic member names are not bounded by the CLR type's properties. Keep sliding expiration.
+            var type = model!.GetType();
+            var invokerType = typeof(Func<TModel, TResult>);
+            return type.IsCollectible || invokerType.IsCollectible || type.Assembly.IsDynamic || Instance == null
+                ? LambdaExtensions.GetPropertyValueLambda<TModel, TResult>(model, name).Compile()
+                : Instance.GetOrCreate((invokerType, type, name), _ => LambdaExtensions.GetPropertyValueLambda<TModel, TResult>(model, name).Compile());
         }
-        else
-        {
-            var cacheKey = $"{CacheKeyPrefix}-Lambda-Get-{type.GetUniqueTypeName()}-{typeof(TModel)}-{fieldName}-{typeof(TResult)}";
-            invoker = Instance.GetOrCreate(cacheKey, entry => LambdaExtensions.GetPropertyValueLambda<TModel, TResult>(model, fieldName).Compile());
-        }
-        return invoker;
     }
 
     public static void SetPropertyValue<TModel, TValue>(TModel model, string fieldName, TValue value)
@@ -594,18 +595,7 @@ internal class CacheManager : ICacheManager
             throw new ArgumentNullException(nameof(model));
         }
 
-        var type = model.GetType();
-        Action<TModel, TValue> invoker;
-        if (type.Assembly.IsDynamic)
-        {
-            invoker = LambdaExtensions.SetPropertyValueLambda<TModel, TValue>(model, fieldName).Compile();
-        }
-        else
-        {
-            var cacheKey = $"{CacheKeyPrefix}-Lambda-Set-{type.GetUniqueTypeName()}-{typeof(TModel)}-{fieldName}-{typeof(TValue)}";
-            invoker = Instance.GetOrCreate(cacheKey, entry => LambdaExtensions.SetPropertyValueLambda<TModel, TValue>(model, fieldName).Compile());
-        }
-        return invoker;
+        return PropertyValueInvokerCache<TModel, TValue>.GetSetter(model, fieldName);
     }
 
     /// <summary>
@@ -621,9 +611,7 @@ internal class CacheManager : ICacheManager
         var ret = default(TValue);
         if (model != null)
         {
-            var type = model.GetType();
-            var cacheKey = $"{CacheKeyPrefix}-Lambda-{nameof(GetKeyValue)}-{type.GetUniqueTypeName()}-{typeof(TModel)}-{customAttribute?.GetUniqueTypeName()}";
-            var invoker = Instance.GetOrCreate(cacheKey, entry => LambdaExtensions.GetKeyValue<TModel, TValue>(customAttribute).Compile());
+            var invoker = KeyValueInvokerCache<TModel, TValue>.GetInvoker(customAttribute);
             ret = invoker(model);
         }
         return ret;
