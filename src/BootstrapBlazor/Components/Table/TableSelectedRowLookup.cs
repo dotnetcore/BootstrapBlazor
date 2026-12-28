@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for more information.
 // Maintainer: Argo Zhang(argo@live.ca) Website: https://www.blazor.zone
 
-using System.ComponentModel.DataAnnotations;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 
@@ -20,7 +19,7 @@ internal sealed class TableSelectedRowLookup<TItem> where TItem : class
     private readonly HashSet<object>? _keys;
     private readonly HashSet<TItem?>? _references;
 
-    internal TableSelectedRowLookup(Table<TItem> table, List<TItem> items)
+    public TableSelectedRowLookup(Table<TItem> table, List<TItem> items)
     {
         _table = table;
         _items = items;
@@ -50,7 +49,7 @@ internal sealed class TableSelectedRowLookup<TItem> where TItem : class
         _getKey = getKey;
     }
 
-    internal bool Contains(TItem item, bool itemFirst = false)
+    public bool Contains(TItem item, bool itemFirst = false)
     {
         if (_getKey != null)
         {
@@ -67,7 +66,7 @@ internal sealed class TableSelectedRowLookup<TItem> where TItem : class
         return ContainsByModelEquality(_table, _items, item, itemFirst);
     }
 
-    internal static bool ContainsByModelEquality(Table<TItem> table, List<TItem> items, TItem? item, bool itemFirst)
+    public static bool ContainsByModelEquality(Table<TItem> table, List<TItem> items, TItem? item, bool itemFirst)
     {
         foreach (var row in items)
         {
