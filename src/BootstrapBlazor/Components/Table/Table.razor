@@ -38,6 +38,9 @@
                 }
 
                 <div class="@WrapperClassName" style="@GetScrollStyleString(!IsFixedHeader)">
+                    @{
+                        _selectedRowLookup = new(this, SelectedRows);
+                    }
                     @if (ActiveRenderMode == TableRenderMode.Table)
                     {
                         if (IsFixedHeader)
@@ -72,6 +75,11 @@
                         {
                             @RenderCardViewFooter
                         }
+                    }
+                    @if (OnBeforeRenderRow != null)
+                    {
+                        // Row templates run after the callbacks, which may have changed the selection.
+                        _selectedRowLookup = new(this, SelectedRows);
                     }
                 </div>
             </RenderTemplate>

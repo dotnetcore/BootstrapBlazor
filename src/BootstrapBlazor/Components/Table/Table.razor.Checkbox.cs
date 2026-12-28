@@ -35,26 +35,29 @@ public partial class Table<TItem>
     [Parameter]
     public bool IsKeepSelectedRowAfterAdd { get; set; }
 
+    private TableSelectedRowLookup<TItem>? _selectedRowLookup;
+
+    private bool IsSelectedRow(TItem item, bool itemFirst = false) =>
+        _selectedRowLookup?.Contains(item, itemFirst) ?? TableSelectedRowLookup<TItem>.ContainsByModelEquality(this, SelectedRows, item, itemFirst);
+
     /// <summary>
     /// <para lang="zh">获得 表头行是否选中状态</para>
     /// <para lang="en">Get Header Row Check State</para>
     /// </summary>
     protected CheckboxState HeaderCheckState()
     {
-        var ret = CheckboxState.UnChecked;
-        var filterRows = ShowRowCheckboxCallback == null ? Rows : Rows.Where(ShowRowCheckboxCallback);
-        if (filterRows.Any())
+        if (SelectedRows.Count == 0)
         {
-            if (!filterRows.Except(SelectedRows).Any())
-            {
-                ret = CheckboxState.Checked;
-            }
-            else if (filterRows.Any(row => SelectedRows.Any(i => Equals(i, row))))
-            {
-                ret = CheckboxState.Indeterminate;
-            }
+            return CheckboxState.UnChecked;
         }
-        return ret;
+
+        // Full selection uses default equality; partial selection uses model equality.
+        var rows = ShowRowCheckboxCallback == null ? Rows : Rows.Where(ShowRowCheckboxCallback);
+        if (rows.Any() && !rows.Except(SelectedRows).Any())
+        {
+            return CheckboxState.Checked;
+        }
+        return rows.Any(row => IsSelectedRow(row)) ? CheckboxState.Indeterminate : CheckboxState.UnChecked;
     }
 
     /// <summary>
@@ -62,7 +65,7 @@ public partial class Table<TItem>
     /// <para lang="en">Get whether current row is selected</para>
     /// </summary>
     /// <param name="item"></param>
-    protected CheckboxState RowCheckState(TItem item) => SelectedRows.Any(i => Equals(i, item)) ? CheckboxState.Checked : CheckboxState.UnChecked;
+    protected CheckboxState RowCheckState(TItem item) => IsSelectedRow(item) ? CheckboxState.Checked : CheckboxState.UnChecked;
 
     /// <summary>
     /// <para lang="zh">获得/设置 是否为多选模式，默认值为 false</para>
@@ -119,11 +122,15 @@ public partial class Table<TItem>
     /// <param name="val"></param>
     protected virtual async Task OnHeaderCheck(CheckboxState state, TItem val)
     {
-        var items = Rows.Intersect(SelectedRows);
-        SelectedRows.RemoveAll(i => items.Any(item => Equals(item, i)));
+        var rows = Rows;
+        if (SelectedRows.Count > 0 && rows.Count > 0)
+        {
+            var lookup = new TableSelectedRowLookup<TItem>(this, rows.Intersect(SelectedRows).ToList());
+            SelectedRows.RemoveAll(item => lookup.Contains(item));
+        }
         if (state == CheckboxState.Checked)
         {
-            SelectedRows.AddRange(ShowRowCheckboxCallback == null ? Rows : Rows.Where(ShowRowCheckboxCallback));
+            SelectedRows.AddRange(ShowRowCheckboxCallback == null ? rows : rows.Where(ShowRowCheckboxCallback));
         }
         await OnSelectedRowsChanged();
     }
