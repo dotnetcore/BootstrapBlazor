@@ -10,8 +10,8 @@ namespace BootstrapBlazor.Components;
 
 internal sealed class TableSelectedRowLookup<TItem> where TItem : class
 {
-    private static readonly ConditionalWeakTable<Type, Func<TItem, object?>> KeyGetters = new();
-    private static readonly ConditionalWeakTable<Type, ReferenceEqualityInfo> ReferenceEqualityCache = new();
+    private static readonly ConditionalWeakTable<Type, Func<TItem, object?>> KeyGetters = [];
+    private static readonly ConditionalWeakTable<Type, ReferenceEqualityInfo> ReferenceEqualityCache = [];
 
     private readonly Table<TItem> _table;
     private readonly List<TItem> _items;
@@ -34,11 +34,11 @@ internal sealed class TableSelectedRowLookup<TItem> where TItem : class
         {
             if (row != null && getKey(row) is { } key)
             {
-                (_keys ??= new(items.Count)).Add(key);
+                (_keys ??= [with(items.Count)]).Add(key);
             }
             else if (UsesReferenceEquality(row))
             {
-                (_references ??= new(ReferenceEqualityComparer.Instance)).Add(row);
+                (_references ??= [with(ReferenceEqualityComparer.Instance)]).Add(row);
             }
             else
             {
@@ -78,9 +78,20 @@ internal sealed class TableSelectedRowLookup<TItem> where TItem : class
         return false;
     }
 
-    private static bool UsesReferenceEquality(TItem? row) => row == null || ReferenceEqualityCache.GetValue(row.GetType(), static type => new(
-        !typeof(IEqualityComparer<TItem>).IsAssignableFrom(type)
-        && type.GetMethod(nameof(object.Equals), 0, BindingFlags.Public | BindingFlags.Instance, null, [typeof(object)], null)?.DeclaringType == typeof(object))).IsSupported;
+    private static bool UsesReferenceEquality(TItem? row) =>
+        row == null || ReferenceEqualityCache.GetValue(row.GetType(), CreateReferenceEqualityInfo).IsSupported;
+
+    private static ReferenceEqualityInfo CreateReferenceEqualityInfo(Type type)
+    {
+        if (typeof(IEqualityComparer<TItem>).IsAssignableFrom(type))
+        {
+            return new(false);
+        }
+
+        // Every runtime row type inherits or overrides object.Equals(object).
+        var equals = type.GetMethod(nameof(object.Equals), 0, BindingFlags.Public | BindingFlags.Instance, null, [typeof(object)], null)!;
+        return new(equals.DeclaringType == typeof(object));
+    }
 
     private sealed record ReferenceEqualityInfo(bool IsSupported);
 }
