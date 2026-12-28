@@ -1,6 +1,7 @@
-﻿@use "../../wwwroot/scss/variables" as *;
+@use "../../wwwroot/scss/variables" as *;
 
 .btn-toggle {
+    --bb-toggle-width: #{$bb-toggle-width};
     --bb-toggle-min-width: #{$bb-toggle-min-width};
     --bb-toggle-bg-color: #{$bb-toggle-bg-color};
     --bb-toggle-color: #{$bb-toggle-color};
@@ -16,6 +17,7 @@
     border-radius: var(--bs-border-radius);
     min-width: var(--bb-toggle-min-width);
     min-height: var(--bb-height);
+    width: var(--bb-toggle-width);
 }
 
     .btn-toggle .toggle-group {

@@ -12,19 +12,11 @@ namespace BootstrapBlazor.Components;
 public class ToggleBase<TValue> : ValidateBase<TValue>
 {
     /// <summary>
-    /// <para lang="zh">获得 样式集合</para>
-    /// <para lang="en">Gets the style collection</para>
-    /// </summary>
-    protected virtual string? StyleName => CssBuilder.Default()
-        .AddClass($"width: {Width}px;", Width > 0)
-        .Build();
-
-    /// <summary>
     /// <para lang="zh">获得/设置 组件宽度</para>
     /// <para lang="en">Gets or sets the component width</para>
     /// </summary>
     [Parameter]
-    public virtual int Width { get; set; } = 120;
+    public virtual int? Width { get; set; }
 
     /// <summary>
     /// <para lang="zh">获得/设置 组件 On 时显示的文本</para>
