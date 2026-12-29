@@ -619,10 +619,22 @@ public partial class Table<TItem>
     /// </summary>
     public List<ITableColumn> GetVisibleColumns() => _visibleColumnsCache;
 
-    private bool GetColumnsListState(TableColumnState item)
+    private string? GetOnlyVisibleColumnName()
     {
-        var items = _tableColumnStates.Where(i => i.Visible).Select(a => a.Name).ToHashSet();
-        return items.Contains(item.Name) && items.Count == 1;
+        string? name = null;
+        foreach (var column in _tableColumnStates)
+        {
+            if (column.Visible)
+            {
+                // 同名列一起切换可见性。
+                name ??= column.Name;
+                if (column.Name != name)
+                {
+                    return null;
+                }
+            }
+        }
+        return name;
     }
 
     private bool ShowAddForm { get; set; }

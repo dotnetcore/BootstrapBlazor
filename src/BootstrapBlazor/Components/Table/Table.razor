@@ -255,13 +255,12 @@
                         var fieldName = col.GetFieldName();
                         var displayName = col.GetDisplayName();
                         var sortable = col.GetSortable();
-                        <DynamicElement @key="GetColumnKey(col)" TagName="th" class="@GetHeaderClassString(col)"
-                                        style="@GetHeaderStyleString(col, ActualScrollWidth)"
-                                        data-bb-field="@fieldName"
-                                        TriggerClick="sortable" OnClick="@(sortable ? OnClickHeader(col) : null)"
-                                        TriggerContextMenu="@CanTriggerHeaderContextMenu"
-                                        OnContextMenu="@(CanTriggerHeaderContextMenu ? (MouseEventArgs e) => OnContextHeaderMenu(e, col) : null)"
-                                        draggable="@GetDraggableString(col)">
+                        <th @key="GetColumnKey(col)" class="@GetHeaderClassString(col)"
+                            style="@GetHeaderStyleString(col, ActualScrollWidth)"
+                            data-bb-field="@fieldName" draggable="@GetDraggableString(col)"
+                            @onclick="@(sortable ? GetHeaderClick(col) : default)"
+                            @oncontextmenu="@(CanTriggerHeaderContextMenu ? GetHeaderContextMenu(col) : default)"
+                            @oncontextmenu:preventDefault="CanTriggerHeaderContextMenu">
                             <div class="@GetHeaderWrapperClassString(col)">
                                 @if (col.GetShowCopyColumn())
                                 {
@@ -281,18 +280,14 @@
                                 {
                                     @col.HeaderTemplate(col)
                                 }
-                                else if (col.ShowHeaderTooltip)
+                                else if (col.ShowHeaderTooltip || sortable)
                                 {
-                                    <Tooltip class="@GetHeaderCellClassString(col)"
-                                             Title="@GetHeaderTooltipText(col.HeaderTextTooltip, displayName)" Trigger="hover">
+                                    var tooltipTitle = col.ShowHeaderTooltip ? col.HeaderTextTooltip ?? displayName : GetSortTooltip(col);
+                                    <span class="bb-tooltip @GetHeaderCellClassString(col)" tabindex="0" data-bb-header-tooltip
+                                          data-bs-toggle="tooltip" data-bs-original-title="@tooltipTitle"
+                                          data-bs-placement="top" data-bs-trigger="hover">
                                         <span>@displayName</span>
-                                    </Tooltip>
-                                }
-                                else if (col.GetSortable())
-                                {
-                                    <Tooltip class="@GetHeaderCellClassString(col)" Title="@GetSortTooltip(col)" Trigger="hover">
-                                        <span>@displayName</span>
-                                    </Tooltip>
+                                    </span>
                                 }
                                 else
                                 {
@@ -306,7 +301,7 @@
                                                        @onclick:stopPropagation>
                                     </TableColumnFilter>
                                 }
-                                @if (col.GetSortable())
+                                @if (sortable)
                                 {
                                     <i class="@GetIconClassString(fieldName)"></i>
                                 }
@@ -328,7 +323,7 @@
                             {
                                 <span class="col-resizer"></span>
                             }
-                        </DynamicElement>
+                        </th>
                     }
                     @if (ShowExtendButtons && !IsExtendButtonsInRowHeader)
                     {
@@ -733,15 +728,6 @@
                      GotoNavigatorLabelText="@GotoNavigatorLabelText"
                      ShowPageInfo="ShowPageInfo" PageInfoTemplate="InternalPageInfoTemplate"></Pagination>;
 
-    RenderFragment<TableColumnState> RenderColumnListItem => item =>
-        @<div class="dropdown-item">
-            <Checkbox ShowAfterLabel="true" DisplayText="@item.DisplayName"
-                      IsDisabled="@GetColumnsListState(item)"
-                      Value="@item.Visible"
-                      OnValueChanged="visible => OnToggleColumnVisible(item, visible)">
-            </Checkbox>
-        </div>;
-
     RenderFragment<TItem> RenderRowContentWithValidateForm => item =>
         @<ValidateForm @ref="_inCellValidateForm" Model="EditModel" IsFormless="true" ShowLabel="false">
             @RenderRowContent(item)
@@ -849,12 +835,12 @@
                                 </div>
                                 <Divider />
                                 <div class="column-list-items">
-                                    @RenderColumnList()
+                                    @RenderColumnList
                                 </div>
                             }
                             else
                             {
-                                @RenderColumnList()
+                                @RenderColumnList
                             }
                         </div>
                     </div>
@@ -954,7 +940,7 @@
         @<DynamicElement @key="key"
                          class="@GetRowClassString(item, "table-row")" style="@GetRowStyleString(item)"
                          TriggerContextMenu="@CanTriggerContextMenu"
-                         OnContextMenu="@(CanTriggerContextMenu ? (MouseEventArgs e) => OnContextMenu(e, item) : null)"
+                         OnContextMenu="@(CanTriggerContextMenu ? (MouseEventArgs e) => OnContextMenuAsync(e, item) : null)"
                          TriggerTouchStart="@CanTriggerContextMenu"
                          OnTouchStart="@(CanTriggerContextMenu ? (TouchEventArgs e) => OnTouchStart(e, item) : null)"
                          TriggerTouchEnd="@CanTriggerContextMenu"
