@@ -10,7 +10,6 @@ namespace BootstrapBlazor.Components;
 
 internal sealed class TableSelectedRowLookup<TItem> where TItem : class
 {
-    private static readonly ConditionalWeakTable<Type, Func<TItem, object?>> KeyGetters = [];
     private static readonly ConditionalWeakTable<Type, ReferenceEqualityInfo> ReferenceEqualityCache = [];
 
     private readonly Table<TItem> _table;
@@ -28,8 +27,7 @@ internal sealed class TableSelectedRowLookup<TItem> where TItem : class
             return;
         }
 
-        var getKey = KeyGetters.GetValue(table.CustomKeyAttribute ?? typeof(KeyAttribute),
-            static attr => LambdaExtensions.GetKeyValue<TItem, object>(attr).Compile());
+        var getKey = KeyValueInvokerCache<TItem, object?>.GetInvoker(table.CustomKeyAttribute);
         foreach (var row in items)
         {
             if (row != null && getKey(row) is { } key)

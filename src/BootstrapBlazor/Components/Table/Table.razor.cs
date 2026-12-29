@@ -2901,6 +2901,11 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     {
         if (disposing)
         {
+            // 缓存的回调捕获当前组件，行或列可能由外部长期持有。
+            _rowEventCache.Clear();
+            _headerEvents.Clear();
+            _columnListClicks.Clear();
+
             if (IsDataTableDynamicContext)
             {
                 ChangeDetectionCleanTask.UnRegister(this);
