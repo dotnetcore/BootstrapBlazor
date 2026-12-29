@@ -188,6 +188,29 @@ public class TableTest : BootstrapBlazorTestBase
         }
     }
 
+    [Fact]
+    public async Task AddInCell_RecreatesValidationFormOnlyWhenRowKeyChangesAsync()
+    {
+        var item = new Foo { Id = 1 };
+        var table = Context.Render<Table<Foo>>(pb =>
+        {
+            pb.Add(a => a.RenderMode, TableRenderMode.Table);
+            pb.Add(a => a.EditMode, EditMode.InCell);
+            pb.Add(a => a.Items, [new Foo { Id = 2 }]);
+            pb.Add(a => a.OnAddAsync, () => Task.FromResult(item));
+            pb.Add(a => a.OnSetRowKeyCallback, row => row.Id);
+        });
+
+        await table.InvokeAsync(table.Instance.AddAsync);
+        var form = table.FindComponent<ValidateForm>().Instance;
+        table.Render();
+        Assert.Same(form, table.FindComponent<ValidateForm>().Instance);
+
+        item.Id = 3;
+        table.Render();
+        Assert.NotSame(form, table.FindComponent<ValidateForm>().Instance);
+    }
+
     [Theory]
     [InlineData(InsertRowMode.First)]
     [InlineData(InsertRowMode.Last)]
@@ -5028,6 +5051,57 @@ public class TableTest : BootstrapBlazorTestBase
             Assert.Equal(items.Select(item => item == items[i]), table.FindAll(selector).Select(row => row.ClassList.Contains("active")));
             Assert.True(rendered.SetEquals([items[i - 1], items[i]]));
         }
+    }
+
+    [Fact]
+    public async Task RowClick_ReportsExceptionWithoutRerenderingAsync()
+    {
+        var error = new InvalidOperationException("Row click failed");
+        var errors = new List<Exception>();
+        var logger = Context.Render<ErrorLogger>(pb =>
+        {
+            pb.Add(a => a.EnableILogger, false);
+            pb.Add(a => a.OnErrorHandleAsync, (_, ex) =>
+            {
+                errors.Add(ex);
+                return Task.CompletedTask;
+            });
+        });
+        var table = Context.Render<Table<Foo>>(pb =>
+        {
+            pb.AddCascadingValue<IErrorLogger>(logger.Instance);
+            pb.Add(a => a.RenderMode, TableRenderMode.Table);
+            pb.Add(a => a.Items, [new Foo { Id = 1 }, new Foo { Id = 2 }]);
+            pb.Add(a => a.OnClickRowCallback, _ => Task.FromException(error));
+        });
+        var renderCount = table.RenderCount;
+
+        await table.FindAll("tbody tr")[1].ClickAsync(new());
+
+        Assert.Same(error, Assert.Single(errors));
+        Assert.Equal(renderCount, table.RenderCount);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RowClick_RethrowsExceptionWithoutEnabledLoggerAsync(bool supplyDisabledLogger)
+    {
+        var error = new InvalidOperationException("Row click failed");
+        var logger = supplyDisabledLogger ? Context.Render<ErrorLogger>(pb => pb.Add(a => a.EnableErrorLogger, false)) : null;
+        var table = Context.Render<Table<Foo>>(pb =>
+        {
+            if (logger != null)
+            {
+                pb.AddCascadingValue<IErrorLogger>(logger.Instance);
+            }
+            pb.Add(a => a.RenderMode, TableRenderMode.Table);
+            pb.Add(a => a.Items, [new Foo()]);
+            pb.Add(a => a.OnClickRowCallback, _ => Task.FromException(error));
+        });
+
+        var thrown = await Assert.ThrowsAsync<InvalidOperationException>(() => table.Find("tbody tr").ClickAsync(new()));
+        Assert.Same(error, thrown);
     }
 
     [Fact]
