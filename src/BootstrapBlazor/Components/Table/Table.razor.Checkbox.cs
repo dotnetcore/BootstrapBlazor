@@ -125,7 +125,7 @@ public partial class Table<TItem>
         var rows = Rows;
         if (SelectedRows.Count > 0 && rows.Count > 0)
         {
-            var lookup = new TableSelectedRowLookup<TItem>(this, rows.Intersect(SelectedRows).ToList());
+            var lookup = new TableSelectedRowLookup<TItem>(this, [.. rows.Intersect(SelectedRows)]);
             SelectedRows.RemoveAll(item => lookup.Contains(item));
         }
         if (state == CheckboxState.Checked)

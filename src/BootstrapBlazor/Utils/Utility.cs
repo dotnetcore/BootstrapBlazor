@@ -377,7 +377,7 @@ public static class Utility
     public static void Reset<TModel>(TModel source, TModel model) where TModel : class
     {
         var modelType = model.GetType();
-        foreach (var pi in source.GetType().GetRuntimeProperties().Where(p => p.IsCanWrite()))
+        foreach (var pi in source.GetType().GetRuntimeProperties().Where(static p => p.IsCanWrite()))
         {
             var pInfo = modelType.GetPropertyByName(pi.Name);
             if (pInfo != null)
@@ -566,9 +566,9 @@ public static class Utility
     }
 
     internal static IEnumerable<ITableColumn> OrderFunc(this IEnumerable<ITableColumn> cols) => cols
-        .Where(a => a.Order > 0).OrderBy(a => a.Order)
-        .Concat(cols.Where(a => a.Order == 0))
-        .Concat(cols.Where(a => a.Order < 0).OrderBy(a => a.Order));
+        .Where(static a => a.Order > 0).OrderBy(static a => a.Order)
+        .Concat(cols.Where(static a => a.Order == 0))
+        .Concat(cols.Where(static a => a.Order < 0).OrderBy(static a => a.Order));
 
     /// <summary>
     /// <para lang="zh">通过指定 Model 获得 IEditorItem 集合方法</para>
@@ -582,7 +582,7 @@ public static class Utility
     ///  <para lang="zh">筛选条件</para>
     ///  <para lang="en">Filter condition</para>
     /// </param>
-    public static IEnumerable<ITableColumn> GenerateColumns<TModel>(Func<ITableColumn, bool> predicate) => GetTableColumns<TModel>().Where(predicate).ToList();
+    public static IEnumerable<ITableColumn> GenerateColumns<TModel>(Func<ITableColumn, bool> predicate) => [.. GetTableColumns<TModel>().Where(predicate)];
 
     /// <summary>
     /// <para lang="zh">RenderTreeBuilder 扩展方法 通过 IEditorItem 与 model 创建 Display 组件</para>
@@ -838,7 +838,7 @@ public static class Utility
         return ret;
     }
 
-    private static List<SelectedItem> Clone(this IEnumerable<SelectedItem> source) => [.. source.Select(d => new SelectedItem(d.Value, d.Text)
+    private static List<SelectedItem> Clone(this IEnumerable<SelectedItem> source) => [.. source.Select(static d => new SelectedItem(d.Value, d.Text)
     {
         Active = d.Active,
         IsDisabled = d.IsDisabled,
@@ -983,7 +983,7 @@ public static class Utility
         return ret;
     }
 
-    private static bool IsValidComponent(Type componentType) => Array.Find(componentType.GetProperties(), p => p.Name == nameof(IEditorItem.SkipValidate)) != null;
+    private static bool IsValidComponent(Type componentType) => Array.Find(componentType.GetProperties(), static p => p.Name == nameof(IEditorItem.SkipValidate)) != null;
 
     /// <summary>
     /// <para lang="zh">通过模型与指定数据类型生成组件参数集合</para>
