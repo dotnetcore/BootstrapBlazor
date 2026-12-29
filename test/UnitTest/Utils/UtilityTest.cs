@@ -910,15 +910,27 @@ public class UtilityTest : BootstrapBlazorTestBase
     {
         var actual = Utility.Format(new Cat() { Name = "test" }, CultureInfo.CurrentCulture);
         Assert.Equal("test", actual);
+
+        Assert.Equal(string.Empty, Utility.Format(null, CultureInfo.CurrentCulture));
+
+        var dt = new DateTime(2026, 12, 30, 1, 2, 3);
+        Assert.Equal(dt.ToString(CultureInfo.InvariantCulture.DateTimeFormat), Utility.Format(dt, CultureInfo.InvariantCulture.DateTimeFormat));
+        Assert.Equal("True", Utility.Format(true, CultureInfo.InvariantCulture));
+        Assert.Equal("custom-iv", Utility.Format(new CustomProviderModel(), CultureInfo.InvariantCulture));
     }
 
     [Fact]
     public void Format_Format()
     {
+        Assert.Equal(string.Empty, Utility.Format(null, "D2"));
+
         var actual = Utility.Format(1, "D2");
         Assert.Equal("01", actual);
 
         actual = Utility.Format(new Cat(), "D2");
+        Assert.Equal("", actual);
+
+        actual = Utility.Format(new NullToStringModel(), "D2");
         Assert.Equal("", actual);
 
         actual = Utility.Format(new Dummy() { Id = 1 }, "D2");
@@ -1181,5 +1193,15 @@ public class UtilityTest : BootstrapBlazorTestBase
     private class CatKeyAttribute : Attribute
     {
 
+    }
+
+    private class CustomProviderModel
+    {
+        public string ToString(IFormatProvider? provider) => provider == CultureInfo.InvariantCulture ? "custom-iv" : "custom";
+    }
+
+    private class NullToStringModel
+    {
+        public override string? ToString() => null;
     }
 }
