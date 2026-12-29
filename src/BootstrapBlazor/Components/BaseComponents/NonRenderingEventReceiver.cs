@@ -19,13 +19,8 @@ internal sealed class NonRenderingEventReceiver(Func<IErrorLogger?> errorLoggerF
         catch (OperationCanceledException)
         {
         }
-        catch (Exception ex)
+        catch (Exception ex) when (errorLoggerFactory() is { EnableErrorLogger: true } logger)
         {
-            if (errorLoggerFactory() is not { EnableErrorLogger: true } logger)
-            {
-                throw;
-            }
-
             await logger.HandlerExceptionAsync(ex);
         }
     }
