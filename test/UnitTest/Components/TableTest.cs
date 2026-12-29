@@ -188,6 +188,29 @@ public class TableTest : BootstrapBlazorTestBase
         }
     }
 
+    [Fact]
+    public async Task AddInCell_RecreatesValidationFormOnlyWhenRowKeyChangesAsync()
+    {
+        var item = new Foo { Id = 1 };
+        var table = Context.Render<Table<Foo>>(pb =>
+        {
+            pb.Add(a => a.RenderMode, TableRenderMode.Table);
+            pb.Add(a => a.EditMode, EditMode.InCell);
+            pb.Add(a => a.Items, [new Foo { Id = 2 }]);
+            pb.Add(a => a.OnAddAsync, () => Task.FromResult(item));
+            pb.Add(a => a.OnSetRowKeyCallback, row => row.Id);
+        });
+
+        await table.InvokeAsync(table.Instance.AddAsync);
+        var form = table.FindComponent<ValidateForm>().Instance;
+        table.Render();
+        Assert.Same(form, table.FindComponent<ValidateForm>().Instance);
+
+        item.Id = 3;
+        table.Render();
+        Assert.NotSame(form, table.FindComponent<ValidateForm>().Instance);
+    }
+
     [Theory]
     [InlineData(InsertRowMode.First)]
     [InlineData(InsertRowMode.Last)]
@@ -290,6 +313,41 @@ public class TableTest : BootstrapBlazorTestBase
 
         // 检查宽度设置
         Assert.Contains("<col style=\"width: 120px;\" />", table.Markup);
+    }
+
+    [Fact]
+    public async Task ResetVisibleColumns_PreservesRowComponentsWithBoundSelectionAsync()
+    {
+        var items = Enumerable.Range(1, 30).Select(id => new Foo { Id = id, Name = $"Row {id}" }).ToList();
+        var table = Context.Render<Table<Foo>>(pb =>
+        {
+            pb.Add(a => a.RenderMode, TableRenderMode.Table);
+            pb.Add(a => a.Items, items);
+            pb.Add(a => a.SelectedRowsChanged, _ => { });
+            pb.Add(a => a.AutoGenerateColumns, true);
+            pb.Add(a => a.OnColumnCreating, columns =>
+            {
+                columns.Single(c => c.GetFieldName() == nameof(Foo.Name)).Template = row => builder =>
+                {
+                    builder.OpenComponent<BootstrapLabel>(0);
+                    builder.AddAttribute(1, nameof(BootstrapLabel.Value), ((Foo)row).Name);
+                    builder.CloseComponent();
+                };
+                return Task.CompletedTask;
+            });
+        });
+        var before = GetRowLabels(table);
+        Assert.Equal(items.Count, before.Count);
+
+        await table.InvokeAsync(() => table.Instance.ResetVisibleColumns(
+            [new TableColumnState { Name = nameof(Foo.Address), Visible = false }]));
+
+        Assert.DoesNotContain(table.Instance.GetVisibleColumns(), c => c.GetFieldName() == nameof(Foo.Address));
+        var after = GetRowLabels(table);
+        foreach (var (name, label) in before)
+        {
+            Assert.Same(label, after[name]);
+        }
     }
 
     [Fact]
@@ -2911,6 +2969,7 @@ public class TableTest : BootstrapBlazorTestBase
             {
                 pb.Add(a => a.RenderMode, renderMode);
                 pb.Add(a => a.Items, Foo.GenerateFoo(localizer, 2));
+                pb.Add(a => a.SelectedRowsChanged, _ => { });
                 pb.Add(a => a.TableColumns, foo => builder =>
                 {
                     builder.OpenComponent<TableColumn<Foo, string>>(0);
@@ -4964,14 +5023,16 @@ public class TableTest : BootstrapBlazorTestBase
     }
 
 
-    [Fact]
-    public async Task ClickToSelect_OnlyRendersPreviousAndCurrentRowsAsync()
+    [Theory]
+    [InlineData(TableRenderMode.Table, "tbody tr")]
+    [InlineData(TableRenderMode.CardView, ".table-row")]
+    public async Task ClickToSelect_OnlyRendersPreviousAndCurrentRowsAsync(TableRenderMode mode, string selector)
     {
         var items = Foo.GenerateFoo(Context.Services.GetRequiredService<IStringLocalizer<Foo>>(), 3);
         var rendered = new HashSet<Foo>();
         var table = Context.Render<Table<Foo>>(pb =>
         {
-            pb.Add(a => a.RenderMode, TableRenderMode.Table);
+            pb.Add(a => a.RenderMode, mode);
             pb.Add(a => a.ClickToSelect, true);
             pb.Add(a => a.Items, items);
             pb.Add(a => a.SelectedRows, [items[0]]);
@@ -4982,11 +5043,65 @@ public class TableTest : BootstrapBlazorTestBase
             });
         });
 
-        rendered.Clear();
-        await table.InvokeAsync(() => table.FindAll("tbody tr")[1].Click());
-        Assert.Same(items[1], Assert.Single(table.Instance.SelectedRows));
-        Assert.Equal([false, true, false], table.FindAll("tbody tr").Select(row => row.ClassList.Contains("active")));
-        Assert.True(rendered.SetEquals([items[0], items[1]]));
+        for (var i = 1; i < items.Count; i++)
+        {
+            rendered.Clear();
+            await table.InvokeAsync(() => table.FindAll(selector)[i].Click());
+            Assert.Same(items[i], Assert.Single(table.Instance.SelectedRows));
+            Assert.Equal(items.Select(item => item == items[i]), table.FindAll(selector).Select(row => row.ClassList.Contains("active")));
+            Assert.True(rendered.SetEquals([items[i - 1], items[i]]));
+        }
+    }
+
+    [Fact]
+    public async Task RowClick_ReportsExceptionWithoutRerenderingAsync()
+    {
+        var error = new InvalidOperationException("Row click failed");
+        var errors = new List<Exception>();
+        var logger = Context.Render<ErrorLogger>(pb =>
+        {
+            pb.Add(a => a.EnableILogger, false);
+            pb.Add(a => a.OnErrorHandleAsync, (_, ex) =>
+            {
+                errors.Add(ex);
+                return Task.CompletedTask;
+            });
+        });
+        var table = Context.Render<Table<Foo>>(pb =>
+        {
+            pb.AddCascadingValue<IErrorLogger>(logger.Instance);
+            pb.Add(a => a.RenderMode, TableRenderMode.Table);
+            pb.Add(a => a.Items, [new Foo { Id = 1 }, new Foo { Id = 2 }]);
+            pb.Add(a => a.OnClickRowCallback, _ => Task.FromException(error));
+        });
+        var renderCount = table.RenderCount;
+
+        await table.FindAll("tbody tr")[1].ClickAsync(new());
+
+        Assert.Same(error, Assert.Single(errors));
+        Assert.Equal(renderCount, table.RenderCount);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RowClick_RethrowsExceptionWithoutEnabledLoggerAsync(bool supplyDisabledLogger)
+    {
+        var error = new InvalidOperationException("Row click failed");
+        var logger = supplyDisabledLogger ? Context.Render<ErrorLogger>(pb => pb.Add(a => a.EnableErrorLogger, false)) : null;
+        var table = Context.Render<Table<Foo>>(pb =>
+        {
+            if (logger != null)
+            {
+                pb.AddCascadingValue<IErrorLogger>(logger.Instance);
+            }
+            pb.Add(a => a.RenderMode, TableRenderMode.Table);
+            pb.Add(a => a.Items, [new Foo()]);
+            pb.Add(a => a.OnClickRowCallback, _ => Task.FromException(error));
+        });
+
+        var thrown = await Assert.ThrowsAsync<InvalidOperationException>(() => table.Find("tbody tr").ClickAsync(new()));
+        Assert.Same(error, thrown);
     }
 
     [Fact]
@@ -10528,7 +10643,11 @@ public class TableTest : BootstrapBlazorTestBase
         insertRow.Name = "InsertedRow";
         var newItems = items.ToList();
         newItems.Insert(1, insertRow);
-        cut.Render(pb => pb.Add(a => a.Items, newItems));
+        cut.Render(pb =>
+        {
+            pb.Add(a => a.SelectedRowsChanged, _ => { });
+            pb.Add(a => a.Items, newItems);
+        });
 
         var newRows = GetRowLabels(cut);
         Assert.Equal(4, newRows.Count);

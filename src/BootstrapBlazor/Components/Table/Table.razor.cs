@@ -111,11 +111,25 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         .Build();
 
     private bool _renderSelectionRowsOnly;
-    private List<TItem> _selectionChangedRows = [];
+    private readonly List<TItem> _selectionChangedRows = [];
 
-    private bool ShouldRenderTableRow(TItem item) => !_renderSelectionRowsOnly
-        || RowTemplate != null
-        || _selectionChangedRows.Any(row => Equals(row, item));
+    internal bool ShouldRenderTableRow(TItem item)
+    {
+        if (!_renderSelectionRowsOnly || RowTemplate != null)
+        {
+            return true;
+        }
+
+        for (var i = 0; i < _selectionChangedRows.Count; i++)
+        {
+            if (Equals(_selectionChangedRows[i], item))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private void RenderSelectionRows(IEnumerable<TItem> items)
     {
@@ -125,7 +139,8 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
             return;
         }
 
-        _selectionChangedRows = [.. items];
+        _selectionChangedRows.Clear();
+        _selectionChangedRows.AddRange(items);
         _renderSelectionRowsOnly = true;
     }
 
@@ -2562,11 +2577,122 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         return cache;
     }
 
-    private RenderFragment RenderDefaultRow(TItem item) => builder => RenderDefaultRowCore(builder, item);
+    private static readonly object BoxedTrue = true;
 
-    private void RenderDefaultRowCore(RenderTreeBuilder builder, TItem item)
+    private RenderFragment? _renderTableBodyRows;
+    private RenderFragment RenderTableBodyRows => _renderTableBodyRows ??= RenderTableBodyRowsCore;
+
+    private RenderFragment? _renderCardViewRows;
+    private RenderFragment RenderCardViewRows => _renderCardViewRows ??= RenderCardViewRowsCore;
+
+    private RenderFragment<TItem> RenderRow => item => builder => RenderDefaultRowCore(builder, item, GetKeyByITem(item));
+
+    private bool CanRenderGroupedTableRows => SelectedRowsChanged.HasDelegate
+        && RowTemplate == null
+        && DetailRowTemplate == null
+        && EditMode != EditMode.EditForm
+        && OnBeforeRenderRow == null
+        && OnSetRowKeyCallback == null
+        && SortableList == null;
+
+    private int? _rowGroupSize;
+
+    private void RenderTableBodyRowsCore(RenderTreeBuilder builder)
+    {
+        var rows = Rows;
+        if (rows.Count > 0 && CanRenderGroupedTableRows)
+        {
+            // Target ~1,024 frames per group. Keep boundaries stable so column changes don't move cell state between rows.
+            var groupSize = _rowGroupSize ??= Math.Clamp(960 / (16 + Columns.Count * 4), 1, 24);
+            for (var start = 0; start < rows.Count; start += groupSize)
+            {
+                builder.OpenComponent<TableRowRenderer<TItem>>(0);
+                builder.AddAttribute(1, TableRowRenderer<TItem>.TableParameter, this);
+                builder.AddAttribute(2, TableRowRenderer<TItem>.StartIndexParameter, start);
+                builder.AddAttribute(3, TableRowRenderer<TItem>.CountParameter, Math.Min(groupSize, rows.Count - start));
+                builder.CloseComponent();
+            }
+            return;
+        }
+
+        _rowGroupSize = null;
+        foreach (var item in rows)
+        {
+            OnBeforeRenderRow?.Invoke(item);
+            builder.OpenComponent<TableRowRenderer<TItem>>(10);
+            builder.AddAttribute(11, TableRowRenderer<TItem>.TableParameter, this);
+            builder.AddAttribute(12, TableRowRenderer<TItem>.ItemParameter, item);
+            builder.SetKey(GetKeyByITem(item));
+            builder.CloseComponent();
+        }
+    }
+
+    private void RenderCardViewRowsCore(RenderTreeBuilder builder)
+    {
+        foreach (var item in Rows)
+        {
+            OnBeforeRenderRow?.Invoke(item);
+            var key = GetKeyByITem(item);
+            builder.OpenComponent<TableRowRenderer<TItem>>(0);
+            builder.AddAttribute(1, TableRowRenderer<TItem>.TableParameter, this);
+            builder.AddAttribute(2, TableRowRenderer<TItem>.ItemParameter, item);
+            builder.AddAttribute(3, TableRowRenderer<TItem>.RowKeyParameter, key);
+            builder.AddAttribute(4, TableRowRenderer<TItem>.IsCardViewParameter, BoxedTrue);
+            builder.SetKey(key);
+            builder.CloseComponent();
+        }
+    }
+
+    internal void RenderDefaultRowRangeCore(RenderTreeBuilder builder, int startIndex, int count)
+    {
+        var rows = Rows;
+        var end = Math.Min(startIndex + count, rows.Count);
+        for (var i = startIndex; i < end; i++)
+        {
+            RenderDefaultRowCore(builder, rows[i]);
+        }
+    }
+
+    internal void RenderTableBodyRowCore(RenderTreeBuilder builder, TItem item)
+    {
+        if (RowTemplate != null)
+        {
+            builder.AddContent(60, RowTemplate(new(item, GetVisibleColumns(), ActiveRenderMode)));
+        }
+        else
+        {
+            RenderDefaultRowCore(builder, item);
+            if (ShowDetails())
+            {
+                builder.AddContent(100, RenderDetailRow(item));
+            }
+        }
+
+        if (!IsExcel && EditMode == EditMode.EditForm && ShowEditForm && SelectedRows.LastOrDefault() == item)
+        {
+            builder.AddContent(200, RenderEditForm((EditModel, ItemChangedType.Update)));
+        }
+    }
+
+    internal void RenderCardViewRowCore(RenderTreeBuilder builder, TItem item, object? key)
+    {
+        if (RowTemplate != null)
+        {
+            builder.AddContent(0, RowTemplate(new(item, GetVisibleColumns(), ActiveRenderMode)));
+        }
+        else
+        {
+            builder.AddContent(10, RenderCardViewRow(item, key));
+        }
+    }
+
+    internal void RenderDefaultRowCore(RenderTreeBuilder builder, TItem item, object? key = null)
     {
         builder.OpenElement(0, "tr");
+        if (key != null)
+        {
+            builder.SetKey(key);
+        }
         builder.AddAttribute(1, "class", GetRowClassString(item));
         builder.AddAttribute(2, "style", GetRowStyleString(item));
 

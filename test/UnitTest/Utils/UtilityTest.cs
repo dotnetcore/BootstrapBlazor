@@ -89,10 +89,14 @@ public class UtilityTest : BootstrapBlazorTestBase
         Assert.Equal("First", Utility.GetPropertyValue<object, string>(first, "Name"));
         Assert.Equal(((DynamicObject)first).DynamicObjectPrimaryKey, Utility.GetPropertyValue(first, nameof(DynamicObject.DynamicObjectPrimaryKey)));
         Assert.Null(Utility.GetPropertyValue(first, "name"));
+
         Assert.Null(Utility.GetPropertyValue(first, "Missing"));
+        Assert.Throws<InvalidOperationException>(() => Utility.GetPropertyValue<object, string>(first, "Missing"));
+        Assert.Throws<InvalidOperationException>(() => Utility.SetPropertyValue(first, "Missing", "Changed"));
+
         Assert.Null(Utility.GetPropertyValue(first, null!));
-        Assert.Throws<InvalidOperationException>(() => Utility.GetPropertyValue<object, string>(first, null!));
-        Assert.Throws<InvalidOperationException>(() => Utility.SetPropertyValue(first, null!, "Changed"));
+        Assert.Throws<ArgumentNullException>(() => Utility.GetPropertyValue<object, string>(first, null!));
+        Assert.Throws<ArgumentNullException>(() => Utility.SetPropertyValue(first, null!, "Changed"));
         Assert.Equal("First", Utility.GetPropertyValue(first, "Name"));
 
         var otherType = DynamicObjectHelper.CreateDynamicType("GetPropertyValueTest");

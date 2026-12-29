@@ -221,22 +221,36 @@ public class ITableColumnExtensionsTest
 
         // bool
         filters = cols.ToSearches("true");
-        Assert.Equal(2, filters.Count(f => f.GetFilterConditions().FieldValue is bool));
+        Assert.Equal(2, filters.Count(static f => f.GetFilterConditions().FieldValue is bool));
 
         // Enum
         filters = cols.ToSearches("Asc");
-        Assert.Equal(2, filters.Count(f => f.GetFilterConditions().FieldValue is SortOrder));
+        Assert.Equal(2, filters.Count(static f => f.GetFilterConditions().FieldValue is SortOrder));
 
         // Number
         filters = cols.ToSearches("1");
-        Assert.Equal(2, filters.Count(f => f.GetFilterConditions().FieldValue?.GetType() == typeof(int)));
-        Assert.Equal(2, filters.Count(f => f.GetFilterConditions().FieldValue?.GetType() == typeof(short)));
-        Assert.Equal(2, filters.Count(f => f.GetFilterConditions().FieldValue?.GetType() == typeof(long)));
+        Assert.Equal(2, filters.Count(static f => f.GetFilterConditions().FieldValue?.GetType() == typeof(int)));
+        Assert.Equal(2, filters.Count(static f => f.GetFilterConditions().FieldValue?.GetType() == typeof(short)));
+        Assert.Equal(2, filters.Count(static f => f.GetFilterConditions().FieldValue?.GetType() == typeof(long)));
 
         filters = cols.ToSearches("2.1");
-        Assert.Equal(2, filters.Count(f => f.GetFilterConditions().FieldValue?.GetType() == typeof(float)));
-        Assert.Equal(2, filters.Count(f => f.GetFilterConditions().FieldValue?.GetType() == typeof(double)));
-        Assert.Equal(2, filters.Count(f => f.GetFilterConditions().FieldValue?.GetType() == typeof(decimal)));
+        Assert.Equal(2, filters.Count(static f => f.GetFilterConditions().FieldValue?.GetType() == typeof(float)));
+        Assert.Equal(2, filters.Count(static f => f.GetFilterConditions().FieldValue?.GetType() == typeof(double)));
+        Assert.Equal(2, filters.Count(static f => f.GetFilterConditions().FieldValue?.GetType() == typeof(decimal)));
+    }
+
+    [Fact]
+    public async Task RenderValue_FragmentReadsCurrentValueAndEscapesTextAsync()
+    {
+        await using var context = new BunitContext();
+        var column = new InternalTableColumn(nameof(Foo.Name), typeof(string));
+        var item = new Foo { Name = "<b>Alice</b>" };
+        var fragment = column.RenderValue(item);
+
+        Assert.Equal("&lt;b&gt;Alice&lt;/b&gt;", context.Render(fragment).Markup);
+
+        item.Name = null;
+        Assert.Empty(context.Render(fragment).Markup);
     }
 
     class LookupService : LookupServiceBase

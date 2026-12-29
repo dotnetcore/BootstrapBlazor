@@ -221,6 +221,24 @@ public class TableSelectedRowLookupTest : BootstrapBlazorTestBase
     }
 
     [Fact]
+    public async Task BoundSelection_ReorderedAndShortenedRowsUseCurrentCheckboxHandlersAsync()
+    {
+        var items = Rows(53);
+        var selected = items[^1];
+        List<Row>? notified = null;
+        var table = RenderTable(items, [selected], pb => pb.Add(a => a.SelectedRowsChanged, rows => notified = rows));
+        AssertRows(table, items.Select(row => row == selected).ToArray());
+
+        items.Reverse();
+        items.RemoveRange(29, items.Count - 29);
+        await table.InvokeAsync(() => table.Instance.QueryAsync());
+        AssertRows(table, items.Select(row => row == selected).ToArray());
+
+        await table.InvokeAsync(() => table.FindAll("tbody " + RowCheckbox)[^1].Change(true));
+        Assert.Equal([selected, items[^1]], notified);
+    }
+
+    [Fact]
     public async Task Query_RebindsInstancesAndNotifiesOnlyForChangedSelectionAsync()
     {
         var items = Rows(6);
