@@ -1105,18 +1105,71 @@ public class TableTest : BootstrapBlazorTestBase
         cut.InvokeAsync(() => table.Instance.ResetFilters());
     }
 
+    private static RenderFragment<Foo> CreateNameAndAddressColumns(bool nameVisible = true, string? addressText = null) => foo => builder =>
+    {
+        builder.OpenComponent<TableColumn<Foo, string>>(0);
+        builder.AddAttribute(1, "FieldExpression", foo.GenerateValueExpression(nameof(Foo.Name), typeof(string)));
+        builder.AddAttribute(2, "Visible", nameVisible);
+        builder.CloseComponent();
+
+        builder.OpenComponent<TableColumn<Foo, string>>(3);
+        builder.AddAttribute(4, "FieldExpression", foo.GenerateValueExpression(nameof(Foo.Address), typeof(string)));
+        builder.AddAttribute(5, "Text", addressText);
+        builder.CloseComponent();
+    };
+
+    [Fact]
+    public async Task ShowHeaderContextMenu_UsesCurrentContext()
+    {
+        var row = new Foo();
+        var contexts = new List<object?>();
+        var cut = Context.Render<ContextMenuZone>(pb =>
+        {
+            pb.AddChildContent<Table<Foo>>(pb =>
+            {
+                pb.Add(a => a.RenderMode, TableRenderMode.Table);
+                pb.Add(a => a.ShowHeaderContextMenu, true);
+                pb.Add(a => a.Items, [row]);
+                pb.Add(a => a.TableColumns, CreateNameAndAddressColumns());
+            });
+            pb.AddChildContent<ContextMenu>(pb => pb.Add(a => a.OnBeforeShowCallback, value =>
+            {
+                contexts.Add(value);
+                return Task.CompletedTask;
+            }));
+        });
+
+        var table = cut.FindComponent<Table<Foo>>();
+        var columns = table.Instance.GetVisibleColumns().ToArray();
+        const string nameHeader = "thead th[data-bb-field='Name']";
+        await table.Find(nameHeader).ContextMenuAsync();
+        await table.Find("tbody tr").ContextMenuAsync();
+        table.Render();
+        await table.Find("thead th[data-bb-field='Address']").ContextMenuAsync();
+        await table.Find(nameHeader).ContextMenuAsync();
+
+        // 模拟已绑定的右键事件到达时，级联菜单区域已被移除。
+        var zone = typeof(Table<Foo>).GetProperty(nameof(ContextMenuZone), BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(zone);
+        zone.SetValue(table.Instance, null);
+        await table.Find(nameHeader).ContextMenuAsync();
+        Assert.Equal<object?>([columns[0], row, columns[1], columns[0]], contexts, ReferenceEqualityComparer.Instance);
+    }
+
     [Fact]
     public async Task ShowColumnList_Ok()
     {
         // 设置客户端存储
-        var state = new TableColumnClientStatus();
-        state.TableWidth = 500;
-        state.Columns = new List<TableColumnState>()
+        var state = new TableColumnClientStatus
         {
-            new TableColumnState() { Name = nameof(Foo.Name), Visible = false },
-            new TableColumnState() { Name = nameof(Foo.Address), Visible = true, Width = 120 },
-            // 增加一列 Columns 中不存在的列
-            new TableColumnState() { Name = nameof(Foo.Count), Visible = true, Width = 120 }
+            TableWidth = 500,
+            Columns =
+            [
+                new() { Name = nameof(Foo.Name), Visible = false },
+                new() { Name = nameof(Foo.Address), Visible = true, Width = 120 },
+                // 增加一列 Columns 中不存在的列
+                new() { Name = nameof(Foo.Count), Visible = true, Width = 120 }
+            ]
         };
 
         Context.JSInterop.Setup<TableColumnClientStatus>("getColumnStates", "test").SetResult(state);
@@ -1140,49 +1193,23 @@ public class TableTest : BootstrapBlazorTestBase
                     show = visible;
                     return Task.CompletedTask;
                 });
-                pb.Add(a => a.TableColumns, foo => builder =>
-                {
-                    builder.OpenComponent<TableColumn<Foo, string>>(0);
-                    builder.AddAttribute(1, "Field", "Name");
-                    builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, "Name", typeof(string)));
-                    builder.AddAttribute(3, "Visible", false);
-                    builder.CloseComponent();
-
-                    builder.OpenComponent<TableColumn<Foo, string>>(0);
-                    builder.AddAttribute(1, "Field", "Address");
-                    builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, "Address", typeof(string)));
-                    builder.CloseComponent();
-                });
+                pb.Add(a => a.TableColumns, CreateNameAndAddressColumns(nameVisible: false));
                 pb.Add(a => a.ClientTableName, "test");
             });
         });
         cut.Contains("Test_Column_List");
         cut.DoesNotContain("dropdown-menu-popover");
 
-        // 过滤掉 Count 列只显示 Name 和 Address 列
-        var labels = cut.FindAll(".form-check-label");
-        Assert.Equal(2, labels.Count);
-        Assert.Equal("姓名", labels[0].TextContent);
-        Assert.Equal("地址", labels[1].TextContent);
-
-        var item = cut.FindComponents<Checkbox<bool>>()[0];
-        await cut.InvokeAsync(item.Instance.OnToggleClick);
-        Assert.True(show);
-
-        await cut.InvokeAsync(item.Instance.OnToggleClick);
-        Assert.False(show);
-
         var table = cut.FindComponent<Table<Foo>>();
-        table.Render(pb =>
-        {
-            pb.Add(a => a.IsPopoverToolbarDropdownButton, true);
-        });
+        AssertLabels();
+        await ToggleNameAsync(true);
+        await ToggleNameAsync(false);
+
+        table.Render(pb => pb.Add(a => a.IsPopoverToolbarDropdownButton, true));
         table.Contains("dropdown-menu-popover");
 
         state.Columns[0].Width = 100;
-        await cut.InvokeAsync(item.Instance.OnToggleClick);
-        Assert.True(show);
-
+        await ToggleNameAsync(true);
         cut.Contains("style=\"width: 220px;\"");
 
         table.Render(pb =>
@@ -1192,20 +1219,90 @@ public class TableTest : BootstrapBlazorTestBase
             pb.Add(a => a.IsDetails, true);
             pb.Add(a => a.DetailRowTemplate, foo => builder => builder.AddContent(0, "test_DetailRowTemplate"));
         });
-        await cut.InvokeAsync(item.Instance.OnToggleClick);
-        Assert.False(show);
+        await ToggleNameAsync(false);
         cut.Contains("style=\"width: 240px;\"");
 
-        await cut.InvokeAsync(item.Instance.OnToggleClick);
-        Assert.True(show);
+        await ToggleNameAsync(true);
         cut.Contains("style=\"width: 340px;\"");
+        AssertLabels();
 
-        // 检查 ShowColumnList 中的 DisplayName 是否正确
-        labels = table.FindAll(".form-check-label");
-        Assert.Equal(2, labels.Count);
-        Assert.Equal("姓名", labels[0].TextContent);
-        Assert.Equal("地址", labels[1].TextContent);
+        void AssertLabels() => Assert.Equal(["姓名", "地址"], table.FindAll(".dropdown-column label").Select(label => label.TextContent));
+
+        async Task ToggleNameAsync(bool expected)
+        {
+            await table.Find(".dropdown-column input").ClickAsync(new());
+            Assert.Equal(expected, show);
+        }
     }
+
+    [Fact]
+    public async Task ShowColumnList_LabelAndDisabledState_Ok()
+    {
+        var table = RenderColumnList(new TableColumnClientStatus());
+        const string selector = ".dropdown-column .dropdown-item .form-check";
+        var checks = table.FindAll(selector);
+        Assert.Equal("form-check is-label", checks[0].ClassName);
+        Assert.Equal("form-check", checks[1].ClassName);
+        var label = Assert.Single(table.FindAll(".dropdown-column label"));
+        Assert.Equal("姓名", label.TextContent);
+        Assert.Equal(table.Find($"{selector} input").Id, label.GetAttribute("for"));
+
+        await table.FindAll($"{selector} input")[0].ClickAsync(new());
+        Assert.Equal("form-check disabled", table.FindAll(selector)[1].ClassName);
+        Assert.True(table.FindAll($"{selector} input")[1].HasAttribute("disabled"));
+
+        await table.FindAll($"{selector} input")[0].ClickAsync(new());
+        await table.FindAll($"{selector} input")[1].ClickAsync(new());
+        Assert.Equal("form-check is-label disabled", table.FindAll(selector)[0].ClassName);
+        Assert.False(table.FindAll($"{selector} input")[1].HasAttribute("disabled"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ShowColumnList_IgnoresStaleClick(bool replaceColumn)
+    {
+        var state = new TableColumnClientStatus();
+        var changes = 0;
+        var table = RenderColumnList(state, (_, _) =>
+        {
+            changes++;
+            return Task.CompletedTask;
+        });
+        const string selector = ".dropdown-column .form-check-input";
+        var input = table.Find(selector);
+        var column = state.Columns[0];
+
+        // 模拟点击已发出，但处理前列状态发生变化。
+        if (replaceColumn)
+        {
+            state.Columns[0] = new TableColumnState { Name = column.Name, Visible = false };
+        }
+        else
+        {
+            state.Columns[1].Visible = false;
+        }
+
+        await input.ClickAsync(new());
+
+        Assert.Equal(0, changes);
+        Assert.True(column.Visible);
+        var current = table.Find(selector);
+        Assert.Equal(!replaceColumn, current.HasAttribute("checked"));
+        Assert.Equal(!replaceColumn, current.HasAttribute("disabled"));
+        Assert.Equal(replaceColumn ? nameof(Foo.Address) : nameof(Foo.Name), Assert.Single(table.Instance.GetVisibleColumns()).GetFieldName());
+    }
+
+    private IRenderedComponent<Table<Foo>> RenderColumnList(TableColumnClientStatus state, Func<string, bool, Task>? onChanged = null) =>
+        Context.Render<Table<Foo>>(pb =>
+        {
+            pb.Add(a => a.RenderMode, TableRenderMode.Table);
+            pb.Add(a => a.ShowToolbar, true);
+            pb.Add(a => a.ShowColumnList, true);
+            pb.Add(a => a.OnLoadTableColumnClientStatus, () => Task.FromResult(state));
+            pb.Add(a => a.OnColumnVisibleChanged, onChanged);
+            pb.Add(a => a.TableColumns, CreateNameAndAddressColumns(addressText: string.Empty));
+        });
 
     [Fact]
     public void ShowCardView_Ok()
@@ -10779,18 +10876,7 @@ public class TableTest : BootstrapBlazorTestBase
         var cut = Context.Render<Table<Foo>>(pb =>
         {
             pb.AddCascadingValue<ISortableList>(new SortableList());
-            pb.Add(a => a.TableColumns, foo => builder =>
-            {
-                builder.OpenComponent<TableColumn<Foo, string>>(0);
-                builder.AddAttribute(1, "Field", "Name");
-                builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, "Name", typeof(string)));
-                builder.CloseComponent();
-
-                builder.OpenComponent<TableColumn<Foo, string>>(0);
-                builder.AddAttribute(1, "Field", "Address");
-                builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, "Address", typeof(string)));
-                builder.CloseComponent();
-            });
+            pb.Add(a => a.TableColumns, CreateNameAndAddressColumns());
             pb.Add(a => a.RenderMode, TableRenderMode.Table);
             pb.Add(a => a.Items, Foo.GenerateFoo(localizer));
             pb.Add(a => a.ShowToolbar, true);

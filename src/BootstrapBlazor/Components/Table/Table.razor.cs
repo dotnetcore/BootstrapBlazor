@@ -260,8 +260,6 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
             _ => UnsetText
         };
 
-    private static string GetHeaderTooltipText(string? headerTooltip, string displayName) => headerTooltip ?? displayName;
-
     private static string? GetColSpan(int colSpan) => colSpan > 1 ? colSpan.ToString() : null;
 
     private bool IsShowFooter => ShowFooter && (Rows.Count > 0 || !IsHideFooterWhenNoData);
@@ -2275,21 +2273,8 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
 
     private bool CanTriggerContextMenu => ContextMenuZone != null;
 
-    private async Task OnContextHeaderMenu(MouseEventArgs e, ITableColumn column)
-    {
-        if (ContextMenuZone != null)
-        {
-            await ContextMenuZone.OnContextMenu(e, column);
-        }
-    }
-
-    private async Task OnContextMenu(MouseEventArgs e, TItem item)
-    {
-        if (ContextMenuZone != null)
-        {
-            await ContextMenuZone.OnContextMenu(e, item);
-        }
-    }
+    private Task OnContextMenuAsync(MouseEventArgs e, object item) =>
+        ContextMenuZone?.OnContextMenu(e, item) ?? Task.CompletedTask;
 
     /// <summary>
     /// <para lang="zh">获得/设置 是否允许拖放标题栏更改栏位顺序，默认为 false</para>
@@ -2522,7 +2507,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
                     ScreenY = e.Touches[0].ScreenY,
                 };
                 // 弹出关联菜单
-                await OnContextMenu(args, item);
+                await OnContextMenuAsync(args, item);
 
                 //延时防止重复激活菜单功能
                 await Task.Delay(delay);
@@ -2538,10 +2523,10 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     }
 
     private readonly ConditionalWeakTable<TItem, TableRowEventCache> _rowEventCache = [];
-    private NonRenderingEventReceiver? _rowEventReceiver;
+    private NonRenderingEventReceiver? _eventReceiver;
     private EventCallback<TouchEventArgs>? _onRowTouchEndCallback;
 
-    private NonRenderingEventReceiver RowEventReceiver => _rowEventReceiver ??= new(() => ErrorLogger);
+    private NonRenderingEventReceiver EventReceiver => _eventReceiver ??= new(() => ErrorLogger);
 
     private TableRowEventCache? AddRowEventAttributes(RenderTreeBuilder builder, TItem item)
     {
@@ -2549,28 +2534,28 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         if (ClickToSelect || OnClickRowCallback != null)
         {
             cache ??= _rowEventCache.GetOrCreateValue(item);
-            cache.OnClick ??= RowEventReceiver.CreateCallback<MouseEventArgs>(_ => ClickRow(item));
+            cache.OnClick ??= EventReceiver.CreateCallback<MouseEventArgs>(_ => ClickRow(item));
             builder.AddAttribute(3, "onclick", cache.OnClick.Value);
         }
 
         if (DoubleClickToEdit || OnDoubleClickRowCallback != null)
         {
             cache ??= _rowEventCache.GetOrCreateValue(item);
-            cache.OnDoubleClick ??= RowEventReceiver.CreateCallback<MouseEventArgs>(_ => DoubleClickRow(item));
+            cache.OnDoubleClick ??= EventReceiver.CreateCallback<MouseEventArgs>(_ => DoubleClickRow(item));
             builder.AddAttribute(4, "ondblclick", cache.OnDoubleClick.Value);
         }
 
         if (CanTriggerContextMenu)
         {
             cache ??= _rowEventCache.GetOrCreateValue(item);
-            cache.OnContextMenu ??= RowEventReceiver.CreateCallback<MouseEventArgs>(e => OnContextMenu(e, item));
+            cache.OnContextMenu ??= EventReceiver.CreateCallback<MouseEventArgs>(e => OnContextMenuAsync(e, item));
             builder.AddAttribute(5, "oncontextmenu", cache.OnContextMenu.Value);
             builder.AddEventPreventDefaultAttribute(6, "oncontextmenu", true);
 
-            cache.OnTouchStart ??= RowEventReceiver.CreateCallback<TouchEventArgs>(e => OnTouchStart(e, item));
+            cache.OnTouchStart ??= EventReceiver.CreateCallback<TouchEventArgs>(e => OnTouchStart(e, item));
             builder.AddAttribute(7, "ontouchstart", cache.OnTouchStart.Value);
 
-            _onRowTouchEndCallback ??= RowEventReceiver.CreateCallback<TouchEventArgs>(OnTouchEnd);
+            _onRowTouchEndCallback ??= EventReceiver.CreateCallback<TouchEventArgs>(OnTouchEnd);
             builder.AddAttribute(8, "ontouchend", _onRowTouchEndCallback.Value);
         }
 
@@ -2767,7 +2752,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     private void RenderRowCheckboxCore(RenderTreeBuilder builder, TItem item, ref TableRowEventCache? cache, bool stopClickOnWrapper = false)
     {
         cache ??= _rowEventCache.GetOrCreateValue(item);
-        cache.OnCheck ??= RowEventReceiver.CreateCallback<ChangeEventArgs>(e => OnRowCheckboxChangedAsync(item, e));
+        cache.OnCheck ??= EventReceiver.CreateCallback<ChangeEventArgs>(e => OnRowCheckboxChangedAsync(item, e));
 
         builder.OpenElement(25, "div");
         builder.AddAttribute(26, "class", "form-check");
@@ -2831,13 +2816,81 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         return string.IsNullOrEmpty(key) || _duplicateColumnKeys.Contains(key) ? null : key;
     }
 
-    private RenderFragment RenderColumnList() => builder =>
+    private sealed class HeaderEventCache
     {
-        for (int index = 0; index < _tableColumnStates.Count; index++)
+        internal EventCallback<MouseEventArgs>? OnClick;
+        internal EventCallback<MouseEventArgs>? OnContextMenu;
+    }
+
+    private readonly ConditionalWeakTable<ITableColumn, HeaderEventCache> _headerEvents = [];
+
+    private EventCallback<MouseEventArgs> GetHeaderClick(ITableColumn col) =>
+        _headerEvents.GetOrCreateValue(col).OnClick ??= new EventCallback<MouseEventArgs>(EventReceiver, OnClickHeader(col));
+
+    private EventCallback<MouseEventArgs> GetHeaderContextMenu(ITableColumn col) =>
+        _headerEvents.GetOrCreateValue(col).OnContextMenu ??= CreateHeaderContextMenuCallback(col);
+
+    private EventCallback<MouseEventArgs> CreateHeaderContextMenuCallback(ITableColumn col) =>
+        EventReceiver.CreateCallback<MouseEventArgs>(e => OnContextMenuAsync(e, col));
+
+    private readonly ConditionalWeakTable<TableColumnState, Func<Task>> _columnListClicks = [];
+    private ConditionalWeakTable<TableColumnState, Func<Task>>.CreateValueCallback? _createColumnListClick;
+    private RenderFragment? _renderColumnList;
+
+    private RenderFragment RenderColumnList => _renderColumnList ??= builder =>
+    {
+        var onlyVisibleName = GetOnlyVisibleColumnName();
+        for (var index = 0; index < _tableColumnStates.Count; index++)
         {
             var column = _tableColumnStates[index];
-            builder.AddContent(index, RenderColumnListItem(column));
+            var isDisabled = column.Name == onlyVisibleName;
+            var hasLabel = !string.IsNullOrEmpty(column.DisplayName);
+            var inputId = $"{Id}_col_{index}";
+            var onClick = _columnListClicks.GetValue(column, _createColumnListClick ??= CreateColumnListClick);
+
+            builder.OpenElement(0, "div");
+            builder.AddAttribute(1, "class", "dropdown-item");
+            builder.OpenElement(2, "div");
+            builder.AddAttribute(3, "class", GetColumnListCheckClass(hasLabel, isDisabled));
+            builder.OpenElement(4, "input");
+            builder.AddAttribute(5, "type", "checkbox");
+            builder.AddAttribute(6, "id", inputId);
+            builder.AddAttribute(7, "class", isDisabled ? "form-check-input disabled" : "form-check-input");
+            builder.AddAttribute(8, "disabled", isDisabled);
+            builder.AddAttribute(9, "checked", column.Visible);
+            builder.AddAttribute(10, "onclick", new EventCallback<MouseEventArgs>(EventReceiver, onClick));
+            builder.SetUpdatesAttributeName("checked");
+            builder.CloseElement();
+            if (hasLabel)
+            {
+                builder.OpenElement(11, "label");
+                builder.AddAttribute(12, "class", "form-check-label");
+                builder.AddAttribute(13, "for", inputId);
+                builder.AddContent(14, column.DisplayName);
+                builder.CloseElement();
+            }
+            builder.CloseElement();
+            builder.CloseElement();
         }
+    };
+
+    private static string GetColumnListCheckClass(bool hasLabel, bool isDisabled) => (hasLabel, isDisabled) switch
+    {
+        (true, true) => "form-check is-label disabled",
+        (true, false) => "form-check is-label",
+        (false, true) => "form-check disabled",
+        _ => "form-check"
+    };
+
+    private Func<Task> CreateColumnListClick(TableColumnState column) => () =>
+    {
+        if (column.Name == GetOnlyVisibleColumnName() || !_tableColumnStates.Contains(column))
+        {
+            // 连续点击时，恢复浏览器已切换的勾选状态。
+            StateHasChanged();
+            return Task.CompletedTask;
+        }
+        return OnToggleColumnVisible(column, !column.Visible);
     };
 
     /// <summary>
@@ -2848,6 +2901,11 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     {
         if (disposing)
         {
+            // 缓存的回调捕获当前组件，行或列可能由外部长期持有。
+            _rowEventCache.Clear();
+            _headerEvents.Clear();
+            _columnListClicks.Clear();
+
             if (IsDataTableDynamicContext)
             {
                 ChangeDetectionCleanTask.UnRegister(this);

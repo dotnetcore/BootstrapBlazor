@@ -1,5 +1,5 @@
 export { getResponsive } from '../../modules/responsive.js'
-import { copy, drag, getDescribedElement, getOuterHeight, getWidth, isVisible } from '../../modules/utility.js'
+import { copy, drag, getDescribedElement, getOuterHeight, getWidth, hackTooltip, isVisible } from '../../modules/utility.js'
 import browser from '../../modules/browser.min.mjs'
 import Data from '../../modules/data.js'
 import EventHandler from '../../modules/event-handler.js'
@@ -17,6 +17,7 @@ export async function init(id, invoke, options) {
         handlers: {}
     }
     Data.set(id, table)
+    setHeaderTooltip(table)
     await reset(id)
 }
 
@@ -141,6 +142,7 @@ export function dispose(id) {
     const table = Data.get(id)
     Data.remove(id);
 
+    table?.handlers.disposeHeaderTooltips()
     destroyTable(table);
 }
 
@@ -1276,6 +1278,49 @@ const setAutoColWidths = (table, apply) => {
             }
         });
     });
+}
+
+const setHeaderTooltip = table => {
+    const tips = new Map();
+    const observer = new MutationObserver(() => {
+        for (const [target, tip] of tips) {
+            if (!table.el.contains(target)) {
+                tip.dispose();
+                tips.delete(target);
+            }
+        }
+    });
+
+    const showTooltip = e => {
+        const target = e.target.closest('[data-bb-header-tooltip]');
+        if (!target || tips.has(target) || target.closest('.table-container') !== table.el) {
+            return;
+        }
+
+        // 只观察表头到表格容器的父节点，避免监听表体行更新。
+        for (let node = target.parentElement; node; node = node.parentElement) {
+            observer.observe(node, { childList: true });
+            if (node === table.el) {
+                break;
+            }
+        }
+
+        hackTooltip();
+        const tip = new bootstrap.Tooltip(target, {
+            title: () => target.getAttribute('data-bs-original-title'),
+            fallbackPlacements: ['top', 'right', 'bottom', 'left']
+        });
+        tips.set(target, tip);
+        tip.show();
+    };
+
+    table.el.addEventListener('mouseover', showTooltip);
+    table.handlers.disposeHeaderTooltips = () => {
+        table.el.removeEventListener('mouseover', showTooltip);
+        observer.disconnect();
+        tips.forEach(tip => tip.dispose());
+        tips.clear();
+    };
 }
 
 const updateSortTooltip = table => {
