@@ -239,6 +239,20 @@ public class ITableColumnExtensionsTest
         Assert.Equal(2, filters.Count(f => f.GetFilterConditions().FieldValue?.GetType() == typeof(decimal)));
     }
 
+    [Fact]
+    public async Task RenderValue_FragmentReadsCurrentValueAndEscapesTextAsync()
+    {
+        await using var context = new BunitContext();
+        var column = new InternalTableColumn(nameof(Foo.Name), typeof(string));
+        var item = new Foo { Name = "<b>Alice</b>" };
+        var fragment = column.RenderValue(item);
+
+        Assert.Equal("&lt;b&gt;Alice&lt;/b&gt;", context.Render(fragment).Markup);
+
+        item.Name = null;
+        Assert.Empty(context.Render(fragment).Markup);
+    }
+
     class LookupService : LookupServiceBase
     {
         public override IEnumerable<SelectedItem>? GetItemsByKey(string? key, object? data) => null;
