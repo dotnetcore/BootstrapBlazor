@@ -1943,18 +1943,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
 
         if (context.IsFirstColOfTree)
         {
-            builder.OpenComponent<DynamicElement>(20);
-            builder.AddAttribute(21, nameof(DynamicElement.TagName), "div");
-            builder.AddAttribute(22, nameof(DynamicElement.TriggerClick), context.HasTreeChildren);
-            builder.AddAttribute(23, nameof(DynamicElement.OnClick), context.HasTreeChildren ? ToggleTreeRow(context.Item) : null);
-            builder.AddAttribute(24, nameof(DynamicElement.StopPropagation), true);
-            builder.AddAttribute(25, "class", context.HasTreeChildren || context.IsInCell
-                ? GetCellClassString(context.Col, context.HasTreeChildren, context.IsInCell)
-                : style.CellClass);
-            builder.AddAttribute(26, "style", style.CellStyle);
-            var cellContext = context;
-            builder.AddAttribute(27, nameof(DynamicElement.ChildContent), (RenderFragment)(b => RenderContentCellBody(b, cellContext)));
-            builder.CloseComponent();
+            RenderTreeContentCell(builder, context, style);
         }
         else
         {
@@ -1968,6 +1957,22 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         }
 
         builder.CloseElement();
+    }
+
+    private void RenderTreeContentCell(RenderTreeBuilder builder, in TableContentCellContext<TItem> context, in TableColumnRenderStyle style)
+    {
+        builder.OpenComponent<DynamicElement>(20);
+        builder.AddAttribute(21, nameof(DynamicElement.TagName), "div");
+        builder.AddAttribute(22, nameof(DynamicElement.TriggerClick), context.HasTreeChildren);
+        builder.AddAttribute(23, nameof(DynamicElement.OnClick), context.HasTreeChildren ? ToggleTreeRow(context.Item) : null);
+        builder.AddAttribute(24, nameof(DynamicElement.StopPropagation), true);
+        builder.AddAttribute(25, "class", context.HasTreeChildren || context.IsInCell
+            ? GetCellClassString(context.Col, context.HasTreeChildren, context.IsInCell)
+            : style.CellClass);
+        builder.AddAttribute(26, "style", style.CellStyle);
+        var cellContext = context;
+        builder.AddAttribute(27, nameof(DynamicElement.ChildContent), (RenderFragment)(b => RenderContentCellBody(b, cellContext)));
+        builder.CloseComponent();
     }
 
     private void RenderContentCellBody(RenderTreeBuilder builder, in TableContentCellContext<TItem> context)
@@ -1996,21 +2001,26 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         }
         else if (OnDoubleClickCellCallback != null)
         {
-            builder.OpenComponent<DynamicElement>(30);
-            builder.AddAttribute(31, nameof(DynamicElement.TagName), "div");
-            builder.AddAttribute(32, nameof(DynamicElement.TriggerDoubleClick), true);
-            builder.AddAttribute(33, nameof(DynamicElement.GenerateElement), false);
-            builder.AddAttribute(34, nameof(DynamicElement.OnDoubleClick), TriggerDoubleClickCell(context.Col, context.Item));
-            builder.AddAttribute(35, nameof(DynamicElement.StopPropagation), true);
-            builder.AddAttribute(36, "class", GetDoubleClickCellClassString(true));
-            var cellContext = context;
-            builder.AddAttribute(37, nameof(DynamicElement.ChildContent), (RenderFragment)(b => RenderContentCellValue(b, cellContext)));
-            builder.CloseComponent();
+            RenderDoubleClickContentCell(builder, context);
         }
         else
         {
             RenderContentCellValue(builder, context);
         }
+    }
+
+    private void RenderDoubleClickContentCell(RenderTreeBuilder builder, in TableContentCellContext<TItem> context)
+    {
+        builder.OpenComponent<DynamicElement>(30);
+        builder.AddAttribute(31, nameof(DynamicElement.TagName), "div");
+        builder.AddAttribute(32, nameof(DynamicElement.TriggerDoubleClick), true);
+        builder.AddAttribute(33, nameof(DynamicElement.GenerateElement), false);
+        builder.AddAttribute(34, nameof(DynamicElement.OnDoubleClick), TriggerDoubleClickCell(context.Col, context.Item));
+        builder.AddAttribute(35, nameof(DynamicElement.StopPropagation), true);
+        builder.AddAttribute(36, "class", GetDoubleClickCellClassString(true));
+        var cellContext = context;
+        builder.AddAttribute(37, nameof(DynamicElement.ChildContent), (RenderFragment)(b => RenderContentCellValue(b, cellContext)));
+        builder.CloseComponent();
     }
 
     private static void RenderContentCellValue(RenderTreeBuilder builder, in TableContentCellContext<TItem> context)
@@ -2534,25 +2544,25 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         if (ClickToSelect || OnClickRowCallback != null)
         {
             cache ??= _rowEventCache.GetOrCreateValue(item);
-            cache.OnClick ??= EventReceiver.CreateCallback<MouseEventArgs>(_ => ClickRow(item));
+            cache.OnClick ??= CreateRowClickCallback(item);
             builder.AddAttribute(3, "onclick", cache.OnClick.Value);
         }
 
         if (DoubleClickToEdit || OnDoubleClickRowCallback != null)
         {
             cache ??= _rowEventCache.GetOrCreateValue(item);
-            cache.OnDoubleClick ??= EventReceiver.CreateCallback<MouseEventArgs>(_ => DoubleClickRow(item));
+            cache.OnDoubleClick ??= CreateRowDoubleClickCallback(item);
             builder.AddAttribute(4, "ondblclick", cache.OnDoubleClick.Value);
         }
 
         if (CanTriggerContextMenu)
         {
             cache ??= _rowEventCache.GetOrCreateValue(item);
-            cache.OnContextMenu ??= EventReceiver.CreateCallback<MouseEventArgs>(e => OnContextMenuAsync(e, item));
+            cache.OnContextMenu ??= CreateRowContextMenuCallback(item);
             builder.AddAttribute(5, "oncontextmenu", cache.OnContextMenu.Value);
             builder.AddEventPreventDefaultAttribute(6, "oncontextmenu", true);
 
-            cache.OnTouchStart ??= EventReceiver.CreateCallback<TouchEventArgs>(e => OnTouchStart(e, item));
+            cache.OnTouchStart ??= CreateRowTouchStartCallback(item);
             builder.AddAttribute(7, "ontouchstart", cache.OnTouchStart.Value);
 
             _onRowTouchEndCallback ??= EventReceiver.CreateCallback<TouchEventArgs>(OnTouchEnd);
@@ -2561,6 +2571,24 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
 
         return cache;
     }
+
+    private EventCallback<MouseEventArgs> CreateRowClickCallback(TItem item) =>
+        EventReceiver.CreateCallback<MouseEventArgs>(_ => ClickRow(item));
+
+    private EventCallback<MouseEventArgs> CreateRowDoubleClickCallback(TItem item) =>
+        EventReceiver.CreateCallback<MouseEventArgs>(_ => DoubleClickRow(item));
+
+    private EventCallback<MouseEventArgs> CreateRowContextMenuCallback(TItem item) =>
+        EventReceiver.CreateCallback<MouseEventArgs>(e => OnContextMenuAsync(e, item));
+
+    private EventCallback<TouchEventArgs> CreateRowTouchStartCallback(TItem item) =>
+        EventReceiver.CreateCallback<TouchEventArgs>(e => OnTouchStart(e, item));
+
+    private EventCallback<MouseEventArgs> CreateExpandDetailCallback(TItem item) =>
+        EventCallback.Factory.Create<MouseEventArgs>(this, () => ExpandDetailRow(item));
+
+    private EventCallback<ChangeEventArgs> CreateRowCheckCallback(TItem item) =>
+        EventReceiver.CreateCallback<ChangeEventArgs>(e => OnRowCheckboxChangedAsync(item, e));
 
     private static readonly object BoxedTrue = true;
 
@@ -2693,7 +2721,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
             if (ShowDetailRow == null || ShowDetailRow(item))
             {
                 cache ??= _rowEventCache.GetOrCreateValue(item);
-                cache.OnExpandDetail ??= EventCallback.Factory.Create<MouseEventArgs>(this, () => ExpandDetailRow(item));
+                cache.OnExpandDetail ??= CreateExpandDetailCallback(item);
                 builder.OpenElement(15, "i");
                 builder.AddAttribute(16, "class", GetDetailCaretClassString(item));
                 builder.AddAttribute(17, "onclick", cache.OnExpandDetail.Value);
@@ -2752,7 +2780,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
     private void RenderRowCheckboxCore(RenderTreeBuilder builder, TItem item, ref TableRowEventCache? cache, bool stopClickOnWrapper = false)
     {
         cache ??= _rowEventCache.GetOrCreateValue(item);
-        cache.OnCheck ??= EventReceiver.CreateCallback<ChangeEventArgs>(e => OnRowCheckboxChangedAsync(item, e));
+        cache.OnCheck ??= CreateRowCheckCallback(item);
 
         builder.OpenElement(25, "div");
         builder.AddAttribute(26, "class", "form-check");
