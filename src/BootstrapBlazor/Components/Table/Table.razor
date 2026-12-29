@@ -56,22 +56,7 @@
                     }
                     else
                     {
-                        foreach (var item in Rows)
-                        {
-                            OnBeforeRenderRow?.Invoke(item);
-                            var key = GetKeyByITem(item);
-                            <RenderTemplate @key="key" ShouldRenderCallback="@(() => ShouldRenderTableRow(item))">
-                                @if (RowTemplate != null)
-                                {
-                                    var columns = GetVisibleColumns();
-                                    @RowTemplate(new(item, columns, ActiveRenderMode))
-                                }
-                                else
-                                {
-                                    @RenderCardViewRow(item, key)
-                                }
-                            </RenderTemplate>
-                        }
+                        @RenderCardViewRows
                         @if (IsShowFooter)
                         {
                             @RenderCardViewFooter
@@ -145,53 +130,7 @@
                         }
                     }
 
-                    foreach (var item in Rows)
-                    {
-                        OnBeforeRenderRow?.Invoke(item);
-                        var key = GetKeyByITem(item);
-                        <RenderTemplate @key="key" ShouldRenderCallback="@(() => ShouldRenderTableRow(item))">
-                            @if (RowTemplate != null)
-                            {
-                                var columns = GetVisibleColumns();
-                                @RowTemplate(new (item, columns, ActiveRenderMode))
-                            }
-                            else
-                            {
-                                @RenderDefaultRow(item)
-                                @if (ShowDetails())
-                                {
-                                    <tr class="@GetDetailRowClassString(item)">
-                                        <td>&nbsp;</td>
-                                        <td colspan="@GetColumnCount()">
-                                            <div class="table-cell is-wrap">
-                                                @if (DetailRows.Contains(item))
-                                                {
-                                                    @DetailRowTemplate!(item)
-                                                }
-                                                else
-                                                {
-                                                    <div class="table-loading">
-                                                        @if (LoadingTemplate is not null)
-                                                        {
-                                                            @LoadingTemplate
-                                                        }
-                                                        else
-                                                        {
-                                                            <Spinner Color="Color.Primary"></Spinner>
-                                                        }
-                                                    </div>
-                                                }
-                                            </div>
-                                        </td>
-                                    </tr>
-                                }
-                            }
-                            @if (!IsExcel && EditMode == EditMode.EditForm && ShowEditForm && SelectedRows.LastOrDefault() == item)
-                            {
-                                @RenderEditForm((EditModel, ItemChangedType.Update))
-                            }
-                        </RenderTemplate>
-                    }
+                    @RenderTableBodyRows
 
                     if (InsertRowMode == InsertRowMode.Last)
                     {
@@ -460,10 +399,31 @@
             }
         </thead>;
 
-    RenderFragment<TItem> RenderRow => item =>
-        @<RenderTemplate @key="GetKeyByITem(item)">
-            @RenderDefaultRow(item)
-        </RenderTemplate>;
+    RenderFragment RenderDetailRow(TItem item) =>
+        @<tr class="@GetDetailRowClassString(item)">
+            <td>&nbsp;</td>
+            <td colspan="@GetColumnCount()">
+                <div class="table-cell is-wrap">
+                    @if (DetailRows.Contains(item))
+                    {
+                        @DetailRowTemplate!(item)
+                    }
+                    else
+                    {
+                        <div class="table-loading">
+                            @if (LoadingTemplate is not null)
+                            {
+                                @LoadingTemplate
+                            }
+                            else
+                            {
+                                <Spinner Color="Color.Primary"></Spinner>
+                            }
+                        </div>
+                    }
+                </div>
+            </td>
+        </tr>;
 
     RenderFragment<PlaceholderContext> RenderPlaceholderRow => context =>
         @<tr>
