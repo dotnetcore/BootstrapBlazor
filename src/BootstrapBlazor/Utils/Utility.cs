@@ -1107,7 +1107,8 @@ public static class Utility
     public static string Format(object? source, string format, IFormatProvider? provider = null) => source switch
     {
         null => string.Empty,
-        IFormattable formattable => formattable.ToString(format, provider),
+        IFormattable formattable when IsFastFormattable(source) => formattable.ToString(format, provider),
+        IFormattable => CacheManager.GetFormatInvoker(source.GetType())(source, format, provider),
         _ => source.ToString() ?? string.Empty
     };
 
@@ -1126,10 +1127,12 @@ public static class Utility
     public static string Format(object? source, IFormatProvider provider) => source switch
     {
         null => string.Empty,
-        IFormattable formattable => formattable.ToString(null, provider),
-        IConvertible convertible => convertible.ToString(provider),
+        IFormattable formattable when IsFastFormattable(source) => formattable.ToString(null, provider),
+        string or bool or char => ((IConvertible)source).ToString(provider),
         _ => CacheManager.GetFormatProviderInvoker(source.GetType())(source, provider)
     };
+
+    private static bool IsFastFormattable(object source) => source is DateTime or DateTimeOffset || source.GetType().IsNumber();
     #endregion
 
     /// <summary>

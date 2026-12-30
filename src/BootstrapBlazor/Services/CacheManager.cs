@@ -696,6 +696,25 @@ internal class CacheManager : ICacheManager
     #endregion
 
     #region Format
+    private static readonly ConditionalWeakTable<Type, Func<object, string, IFormatProvider?, string>> FormatInvokers = [];
+
+    public static Func<object, string, IFormatProvider?, string> GetFormatInvoker(Type type) =>
+        FormatInvokers.GetValue(type, static t =>
+        {
+            var method = t.GetMethod(nameof(ToString), [typeof(string), typeof(IFormatProvider)]);
+            if (method == null)
+            {
+                // Explicit IFormattable implementations do not expose a public formatting overload.
+                return static (source, _, _) => source.ToString() ?? string.Empty;
+            }
+
+            var source = Expression.Parameter(typeof(object));
+            var format = Expression.Parameter(typeof(string));
+            var provider = Expression.Parameter(typeof(IFormatProvider));
+            var body = Expression.Call(Expression.Convert(source, t), method, format, provider);
+            return Expression.Lambda<Func<object, string, IFormatProvider?, string>>(body, source, format, provider).Compile();
+        });
+
     private static readonly ConditionalWeakTable<Type, Func<object, IFormatProvider?, string>> FormatProviderInvokers = [];
 
     public static Func<object, IFormatProvider?, string> GetFormatProviderInvoker(Type type) =>

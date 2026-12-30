@@ -915,8 +915,16 @@ public class UtilityTest : BootstrapBlazorTestBase
 
         var dt = new DateTime(2026, 12, 30, 1, 2, 3);
         Assert.Equal(dt.ToString(CultureInfo.InvariantCulture.DateTimeFormat), Utility.Format(dt, CultureInfo.InvariantCulture.DateTimeFormat));
+        var dto = new DateTimeOffset(dt, TimeSpan.Zero);
+        Assert.Equal(dto.ToString(CultureInfo.InvariantCulture.DateTimeFormat), Utility.Format(dto, CultureInfo.InvariantCulture.DateTimeFormat));
+        Assert.Equal("abc", Utility.Format("abc", CultureInfo.InvariantCulture));
         Assert.Equal("True", Utility.Format(true, CultureInfo.InvariantCulture));
+        Assert.Equal("a", Utility.Format('a', CultureInfo.InvariantCulture));
         Assert.Equal("custom-iv", Utility.Format(new CustomProviderModel(), CultureInfo.InvariantCulture));
+
+        // 实现了 IFormattable 但无公开 ToString(IFormatProvider) 时回退到无参 ToString()
+        var dummy = new Dummy() { Id = 1 };
+        Assert.Equal(dummy.ToString(), Utility.Format(dummy, CultureInfo.InvariantCulture));
     }
 
     [Fact]
@@ -935,6 +943,16 @@ public class UtilityTest : BootstrapBlazorTestBase
 
         actual = Utility.Format(new Dummy() { Id = 1 }, "D2");
         Assert.Equal("01", actual);
+    }
+
+    [Fact]
+    public void Format_ExplicitIFormattable_FallsBackToToString()
+    {
+        FormattableString value = $"{1234.5m:N2}";
+        var provider = new NumberFormatInfo { NumberDecimalSeparator = "|" };
+
+        Assert.Equal(value.ToString(), Utility.Format(value, "G", provider));
+        Assert.Equal(string.Empty, Utility.Format(new ExplicitFormattableNullToStringModel(), "G", provider));
     }
 
     [Fact]
@@ -1202,6 +1220,13 @@ public class UtilityTest : BootstrapBlazorTestBase
 
     private class NullToStringModel
     {
+        public override string? ToString() => null;
+    }
+
+    private class ExplicitFormattableNullToStringModel : IFormattable
+    {
+        string IFormattable.ToString(string? format, IFormatProvider? formatProvider) => "ignored";
+
         public override string? ToString() => null;
     }
 }
