@@ -1104,16 +1104,13 @@ public static class Utility
     /// <param name="source"></param>
     /// <param name="format"></param>
     /// <param name="provider"></param>
-    public static string Format(object? source, string format, IFormatProvider? provider = null)
+    public static string Format(object? source, string format, IFormatProvider? provider = null) => source switch
     {
-        var ret = string.Empty;
-        if (source != null)
-        {
-            var invoker = CacheManager.GetFormatInvoker(source.GetType());
-            ret = invoker(source, format, provider);
-        }
-        return ret;
-    }
+        null => string.Empty,
+        IFormattable formattable when IsFastFormattable(source) => formattable.ToString(format, provider),
+        IFormattable => CacheManager.GetFormatInvoker(source.GetType())(source, format, provider),
+        _ => source.ToString() ?? string.Empty
+    };
 
     /// <summary>
     /// <para lang="zh">任意类型格式化方法</para>
@@ -1127,16 +1124,15 @@ public static class Utility
     ///  <para lang="zh">格式化提供者</para>
     ///  <para lang="en">Format provider</para>
     /// </param>
-    public static string Format(object? source, IFormatProvider provider)
+    public static string Format(object? source, IFormatProvider provider) => source switch
     {
-        var ret = string.Empty;
-        if (source != null)
-        {
-            var invoker = CacheManager.GetFormatProviderInvoker(source.GetType());
-            ret = invoker(source, provider);
-        }
-        return ret;
-    }
+        null => string.Empty,
+        IFormattable formattable when IsFastFormattable(source) => formattable.ToString(null, provider),
+        string or bool or char => ((IConvertible)source).ToString(provider),
+        _ => CacheManager.GetFormatProviderInvoker(source.GetType())(source, provider)
+    };
+
+    private static bool IsFastFormattable(object source) => source is DateTime or DateTimeOffset || source.GetType().IsNumber();
     #endregion
 
     /// <summary>

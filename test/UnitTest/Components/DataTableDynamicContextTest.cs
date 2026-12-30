@@ -35,4 +35,24 @@ public class DataTableDynamicContextTest : BootstrapBlazorTestBase
         data2 = context.GetItems();
         Assert.Equal(3, data2.Count());
     }
+
+    [Fact]
+    public void EnumColumn_DisplayName_Ok()
+    {
+        var table = new DataTable();
+        table.Columns.Add(nameof(Foo.Education), typeof(EnumEducation));
+        table.Rows.Add(EnumEducation.Primary);
+        table.Rows.Add(EnumEducation.Middle);
+        table.AcceptChanges();
+
+        var context = new DataTableDynamicContext(table);
+        var cut = Context.Render<Table<DynamicObject>>(pb =>
+        {
+            pb.Add(a => a.RenderMode, TableRenderMode.Table);
+            pb.Add(a => a.DynamicContext, context);
+        });
+
+        var cells = cut.FindAll("tbody td .table-cell").Select(c => c.TextContent).ToArray();
+        Assert.Equal(["小学", "中学"], cells);
+    }
 }

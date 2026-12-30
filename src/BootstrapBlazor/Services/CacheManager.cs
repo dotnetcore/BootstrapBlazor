@@ -10,6 +10,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Linq.Expressions;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace BootstrapBlazor.Components;
 
@@ -104,6 +105,7 @@ internal class CacheManager : ICacheManager
         else if (Cache is MemoryCache c)
         {
             c.Compact(100);
+            _displayNameTypeKeys.Clear();
         }
     }
 
@@ -348,6 +350,7 @@ internal class CacheManager : ICacheManager
         if (forceLoad)
         {
             Instance.Cache.Remove(key);
+            Instance._displayNameTypeKeys.Clear();
         }
 
         var index = Instance.GetOrCreate(key, entry =>
@@ -373,6 +376,11 @@ internal class CacheManager : ICacheManager
     #endregion
 
     #region DisplayName
+    private readonly record struct DisplayNameCacheKey(object TypeKey, string CultureName, string FieldName);
+
+    // Clearing the weak keys invalidates cached names without retaining collectible types.
+    private readonly ConditionalWeakTable<Type, object> _displayNameTypeKeys = [];
+
     /// <summary>
     /// <para lang="zh">获得类型属性的描述信息</para>
     /// <para lang="en">Get Description of Type Property</para>
@@ -380,6 +388,30 @@ internal class CacheManager : ICacheManager
     /// <param name="modelType"></param>
     /// <param name="fieldName"></param>
     public static string GetDisplayName(Type modelType, string fieldName)
+    {
+        if (modelType.Assembly.IsDynamic)
+        {
+            return ResolveDisplayName(modelType, fieldName) ?? fieldName;
+        }
+
+        var typeKey = Instance._displayNameTypeKeys.GetOrCreateValue(modelType);
+        object key = new DisplayNameCacheKey(typeKey, CultureInfo.CurrentUICulture.Name, fieldName);
+        if (Instance.TryGetValue<string>(key, out var dn))
+        {
+            return dn;
+        }
+
+        dn = ResolveDisplayName(modelType, fieldName);
+        if (dn == null)
+        {
+            return fieldName;
+        }
+
+        Instance.Cache.Set(key, dn, Options.CacheManagerOptions.SlidingExpiration);
+        return dn;
+    }
+
+    private static string? ResolveDisplayName(Type modelType, string fieldName)
     {
         string? dn = null;
         // <para lang="zh">显示名称为空时通过资源文件查找 FieldName 项</para>
@@ -395,14 +427,14 @@ internal class CacheManager : ICacheManager
             var info = modelType.GetFieldByName(fieldName);
             if (info != null)
             {
-                dn = FindDisplayAttribute(modelType, info);
+                dn = FindDisplayAttribute(modelType, info) ?? fieldName;
             }
         }
         else if (TryGetProperty(modelType, fieldName, out var propertyInfo))
         {
-            dn = FindDisplayAttribute(modelType, propertyInfo);
+            dn = FindDisplayAttribute(modelType, propertyInfo) ?? fieldName;
         }
-        return dn ?? fieldName;
+        return dn;
     }
 
     private static string? FindDisplayAttribute(Type modelType, MemberInfo memberInfo)
@@ -669,69 +701,39 @@ internal class CacheManager : ICacheManager
     #endregion
 
     #region Format
-    public static Func<object, string, IFormatProvider?, string> GetFormatInvoker(Type type)
-    {
-        var cacheKey = $"{CacheKeyPrefix}-Lambda-{nameof(GetFormatInvoker)}-{type.GetUniqueTypeName()}";
-        return Instance.GetOrCreate(cacheKey, entry => GetFormatLambda(type).Compile());
+    private static readonly ConditionalWeakTable<Type, Func<object, string, IFormatProvider?, string>> FormatInvokers = [];
 
-        static Expression<Func<object, string, IFormatProvider?, string>> GetFormatLambda(Type type)
+    public static Func<object, string, IFormatProvider?, string> GetFormatInvoker(Type type) =>
+        FormatInvokers.GetValue(type, static t =>
         {
-            var exp_p1 = Expression.Parameter(typeof(object));
-            var exp_p2 = Expression.Parameter(typeof(string));
-            var exp_p3 = Expression.Parameter(typeof(IFormatProvider));
-            Expression? body = null;
-            if (type.IsAssignableTo(typeof(IFormattable)))
+            var method = t.GetMethod(nameof(ToString), [typeof(string), typeof(IFormatProvider)]);
+            if (method == null)
             {
-                // 通过 IFormattable 接口格式化
-                var mi = type.GetMethod("ToString", [typeof(string), typeof(IFormatProvider)]);
-                if (mi != null)
-                {
-                    body = Expression.Call(Expression.Convert(exp_p1, type), mi, exp_p2, exp_p3);
-                }
+                // Explicit IFormattable implementations do not expose a public formatting overload.
+                return static (source, _, _) => source.ToString() ?? string.Empty;
             }
-            else
-            {
-                // 通过 ToString() 方法格式化
-                var mi = type.GetMethod("ToString", []);
-                if (mi != null)
-                {
-                    body = Expression.Call(Expression.Convert(exp_p1, type), mi);
-                }
-            }
-            return BuildExpression();
 
-            [ExcludeFromCodeCoverage]
-            Expression<Func<object, string, IFormatProvider?, string>> BuildExpression() => body == null
-                ? (s, f, provider) => s.ToString() ?? ""
-                : Expression.Lambda<Func<object, string, IFormatProvider?, string>>(body, exp_p1, exp_p2, exp_p3);
-        }
-    }
+            var source = Expression.Parameter(typeof(object));
+            var format = Expression.Parameter(typeof(string));
+            var provider = Expression.Parameter(typeof(IFormatProvider));
+            var body = Expression.Call(Expression.Convert(source, t), method, format, provider);
+            return Expression.Lambda<Func<object, string, IFormatProvider?, string>>(body, source, format, provider).Compile();
+        });
 
-    public static Func<object, IFormatProvider?, string> GetFormatProviderInvoker(Type type)
+    private static readonly ConditionalWeakTable<Type, Func<object, IFormatProvider?, string>> FormatProviderInvokers = [];
+
+    public static Func<object, IFormatProvider?, string> GetFormatProviderInvoker(Type type) =>
+        FormatProviderInvokers.GetValue(type, static t => GetFormatProviderLambda(t).Compile());
+
+    private static Expression<Func<object, IFormatProvider?, string>> GetFormatProviderLambda(Type type)
     {
-        var cacheKey = $"{CacheKeyPrefix}-Lambda-{nameof(GetFormatProviderInvoker)}-{type.GetUniqueTypeName()}";
-        return Instance.GetOrCreate(cacheKey, entry => GetFormatProviderLambda(type).Compile());
-
-        static Expression<Func<object, IFormatProvider?, string>> GetFormatProviderLambda(Type type)
-        {
-            var exp_p1 = Expression.Parameter(typeof(object));
-            var exp_p2 = Expression.Parameter(typeof(IFormatProvider));
-            Expression? body;
-
-            var mi = type.GetMethod("ToString", [typeof(IFormatProvider)]);
-            if (mi != null)
-            {
-                // 通过 ToString(IFormatProvider? provider) 接口格式化
-                body = Expression.Call(Expression.Convert(exp_p1, type), mi, exp_p2);
-            }
-            else
-            {
-                // 通过 ToString() 方法格式化
-                mi = type.GetMethod("ToString");
-                body = Expression.Call(Expression.Convert(exp_p1, type), mi!);
-            }
-            return Expression.Lambda<Func<object, IFormatProvider?, string>>(body, exp_p1, exp_p2);
-        }
+        var exp_p1 = Expression.Parameter(typeof(object));
+        var exp_p2 = Expression.Parameter(typeof(IFormatProvider));
+        var mi = type.GetMethod("ToString", [typeof(IFormatProvider)]);
+        Expression body = mi != null
+            ? Expression.Call(Expression.Convert(exp_p1, type), mi, exp_p2)
+            : Expression.Call(Expression.Convert(exp_p1, type), type.GetMethod("ToString", Type.EmptyTypes)!);
+        return Expression.Lambda<Func<object, IFormatProvider?, string>>(body, exp_p1, exp_p2);
     }
 
     public static object GetFormatterInvoker(Type type, Func<object, Task<string?>> formatter)

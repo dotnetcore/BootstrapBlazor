@@ -505,15 +505,30 @@ public class UtilityTest : BootstrapBlazorTestBase
         var attr = pi!.GetCustomAttribute<DescriptionAttribute>();
         Assert.Equal("Test-Desc", attr!.Description);
 
+        // 动态类未命中字段名
+        dn = Utility.GetDisplayName(context.GetItems().First(), "NotExists");
+        Assert.Equal("NotExists", dn);
+
         // 类 Desc
         dn = Utility.GetDisplayName(new Cat(), nameof(Cat.Name));
         Assert.Equal("Cat-Desc", dn);
+
+        // 静态类未命中字段名（不写入缓存）
+        dn = Utility.GetDisplayName<Cat>("NotExists");
+        Assert.Equal("NotExists", dn);
 
         dn = Utility.GetDisplayName<TestEnum>(nameof(TestEnum.Name));
         Assert.Equal("Test-Enum-Name", dn);
 
         dn = Utility.GetDisplayName<TestEnum>(nameof(TestEnum.Address));
         Assert.Equal("Test-Enum-Address", dn);
+
+        // 无显示特性标注的枚举成员 & 未定义枚举值
+        dn = Utility.GetDisplayName<TestEnum>(nameof(TestEnum.Plain));
+        Assert.Equal(nameof(TestEnum.Plain), dn);
+
+        dn = Utility.GetDisplayName<TestEnum>("NotExists");
+        Assert.Equal("NotExists", dn);
 
         dn = Utility.GetDisplayName<TestEnum?>(nameof(TestEnum.Name));
         Assert.Equal("Test-Enum-Name", dn);
@@ -910,19 +925,49 @@ public class UtilityTest : BootstrapBlazorTestBase
     {
         var actual = Utility.Format(new Cat() { Name = "test" }, CultureInfo.CurrentCulture);
         Assert.Equal("test", actual);
+
+        Assert.Equal(string.Empty, Utility.Format(null, CultureInfo.CurrentCulture));
+
+        var dt = new DateTime(2026, 12, 30, 1, 2, 3);
+        Assert.Equal(dt.ToString(CultureInfo.InvariantCulture.DateTimeFormat), Utility.Format(dt, CultureInfo.InvariantCulture.DateTimeFormat));
+        var dto = new DateTimeOffset(dt, TimeSpan.Zero);
+        Assert.Equal(dto.ToString(CultureInfo.InvariantCulture.DateTimeFormat), Utility.Format(dto, CultureInfo.InvariantCulture.DateTimeFormat));
+        Assert.Equal("abc", Utility.Format("abc", CultureInfo.InvariantCulture));
+        Assert.Equal("True", Utility.Format(true, CultureInfo.InvariantCulture));
+        Assert.Equal("a", Utility.Format('a', CultureInfo.InvariantCulture));
+        Assert.Equal("custom-iv", Utility.Format(new CustomProviderModel(), CultureInfo.InvariantCulture));
+
+        // 实现了 IFormattable 但无公开 ToString(IFormatProvider) 时回退到无参 ToString()
+        var dummy = new Dummy() { Id = 1 };
+        Assert.Equal(dummy.ToString(), Utility.Format(dummy, CultureInfo.InvariantCulture));
     }
 
     [Fact]
     public void Format_Format()
     {
+        Assert.Equal(string.Empty, Utility.Format(null, "D2"));
+
         var actual = Utility.Format(1, "D2");
         Assert.Equal("01", actual);
 
         actual = Utility.Format(new Cat(), "D2");
         Assert.Equal("", actual);
 
+        actual = Utility.Format(new NullToStringModel(), "D2");
+        Assert.Equal("", actual);
+
         actual = Utility.Format(new Dummy() { Id = 1 }, "D2");
         Assert.Equal("01", actual);
+    }
+
+    [Fact]
+    public void Format_ExplicitIFormattable_FallsBackToToString()
+    {
+        FormattableString value = $"{1234.5m:N2}";
+        var provider = new NumberFormatInfo { NumberDecimalSeparator = "|" };
+
+        Assert.Equal(value.ToString(), Utility.Format(value, "G", provider));
+        Assert.Equal(string.Empty, Utility.Format(new ExplicitFormattableNullToStringModel(), "G", provider));
     }
 
     [Fact]
@@ -1174,12 +1219,31 @@ public class UtilityTest : BootstrapBlazorTestBase
         Name,
 
         [Display(Name = "Test-Enum-Address")]
-        Address
+        Address,
+
+        Plain
     }
 
     [AttributeUsage(AttributeTargets.Property)]
     private class CatKeyAttribute : Attribute
     {
 
+    }
+
+    private class CustomProviderModel
+    {
+        public string ToString(IFormatProvider? provider) => provider == CultureInfo.InvariantCulture ? "custom-iv" : "custom";
+    }
+
+    private class NullToStringModel
+    {
+        public override string? ToString() => null;
+    }
+
+    private class ExplicitFormattableNullToStringModel : IFormattable
+    {
+        string IFormattable.ToString(string? format, IFormatProvider? formatProvider) => "ignored";
+
+        public override string? ToString() => null;
     }
 }
