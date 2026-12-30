@@ -17,7 +17,7 @@ export async function init(id, invoke, options) {
         handlers: {}
     }
     Data.set(id, table)
-    setHeaderTooltip(table)
+    setTooltip(table)
     await reset(id)
 }
 
@@ -142,7 +142,7 @@ export function dispose(id) {
     const table = Data.get(id)
     Data.remove(id);
 
-    table?.handlers.disposeHeaderTooltips()
+    table?.handlers.disposeTooltips()
     destroyTable(table);
 }
 
@@ -1280,24 +1280,37 @@ const setAutoColWidths = (table, apply) => {
     });
 }
 
-const setHeaderTooltip = table => {
+const setTooltip = table => {
     const tips = new Map();
+    const disposeTip = target => {
+        const entry = tips.get(target);
+        if (!entry) {
+            return;
+        }
+        tips.delete(target);
+        target.removeEventListener('hidden.bs.tooltip', entry.onHidden);
+        entry.tip.dispose();
+        if (tips.size === 0) {
+            observer.disconnect();
+        }
+    };
+
     const observer = new MutationObserver(() => {
-        for (const [target, tip] of tips) {
+        for (const target of [...tips.keys()]) {
             if (!table.el.contains(target)) {
-                tip.dispose();
-                tips.delete(target);
+                disposeTip(target);
             }
         }
     });
 
     const showTooltip = e => {
-        const target = e.target.closest('[data-bb-header-tooltip]');
-        if (!target || tips.has(target) || target.closest('.table-container') !== table.el) {
+        const selector = e.type === 'focusin' ? '[data-bb-cell-tooltip]' : '[data-bb-header-tooltip], [data-bb-cell-tooltip]';
+        const target = e.target.closest?.(selector);
+        if (!target || tips.has(target) || target.closest('.table-container') !== table.el || !target.getAttribute('data-bs-original-title')) {
             return;
         }
 
-        // 只观察表头到表格容器的父节点，避免监听表体行更新。
+        // 只在 Tooltip 展示期间观察父链，隐藏或节点移除后立即释放并断开观察器。
         for (let node = target.parentElement; node; node = node.parentElement) {
             observer.observe(node, { childList: true });
             if (node === table.el) {
@@ -1307,19 +1320,26 @@ const setHeaderTooltip = table => {
 
         hackTooltip();
         const tip = new bootstrap.Tooltip(target, {
+            sanitize: target.getAttribute('data-bs-sanitize') !== 'false',
+            placement: () => target.getAttribute('data-bs-placement') || 'top',
             title: () => target.getAttribute('data-bs-original-title'),
             fallbackPlacements: ['top', 'right', 'bottom', 'left']
         });
-        tips.set(target, tip);
+        const onHidden = () => disposeTip(target);
+        tips.set(target, { tip, onHidden });
+        target.addEventListener('hidden.bs.tooltip', onHidden, { once: true });
         tip.show();
     };
 
     table.el.addEventListener('mouseover', showTooltip);
-    table.handlers.disposeHeaderTooltips = () => {
+    table.el.addEventListener('focusin', showTooltip);
+    table.handlers.disposeTooltips = () => {
         table.el.removeEventListener('mouseover', showTooltip);
+        table.el.removeEventListener('focusin', showTooltip);
+        for (const target of [...tips.keys()]) {
+            disposeTip(target);
+        }
         observer.disconnect();
-        tips.forEach(tip => tip.dispose());
-        tips.clear();
     };
 }
 
