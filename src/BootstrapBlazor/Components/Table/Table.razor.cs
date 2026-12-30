@@ -2610,13 +2610,24 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
 
     private int? _rowGroupSize;
 
+    private int GetRowGroupSize()
+    {
+        var framesPerRow = 16;
+        for (var i = 0; i < Columns.Count; i++)
+        {
+            var col = Columns[i];
+            framesPerRow += col.GetShowTips() && col.GetTooltipTextCallback == null ? 10 : 4;
+        }
+        return Math.Clamp(960 / framesPerRow, 1, 24);
+    }
+
     private void RenderTableBodyRowsCore(RenderTreeBuilder builder)
     {
         var rows = Rows;
         if (rows.Count > 0 && CanRenderGroupedTableRows)
         {
             // Target ~1,024 frames per group. Keep boundaries stable so column changes don't move cell state between rows.
-            var groupSize = _rowGroupSize ??= Math.Clamp(960 / (16 + Columns.Count * 4), 1, 24);
+            var groupSize = _rowGroupSize ??= GetRowGroupSize();
             for (var start = 0; start < rows.Count; start += groupSize)
             {
                 builder.OpenComponent<TableRowRenderer<TItem>>(0);
