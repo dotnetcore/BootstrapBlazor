@@ -267,15 +267,6 @@ public static class IEditItemExtensions
         return searches;
     }
 
-    /// <summary>
-    /// <para lang="zh">当前单元格方法</para>
-    /// <para lang="en">Render cell method</para>
-    /// </summary>
-    /// <typeparam name="TItem"></typeparam>
-    /// <param name="col"></param>
-    /// <param name="item"></param>
-    public static RenderFragment RenderValue<TItem>(this ITableColumn col, TItem item) => builder => col.RenderValue(builder, item);
-
     internal static void RenderValue<TItem>(this ITableColumn col, RenderTreeBuilder builder, TItem item)
     {
         var val = col.GetItemValue(item);
@@ -289,8 +280,6 @@ public static class IEditItemExtensions
         }
         else if (col.Formatter != null)
         {
-            // <para lang="zh">格式化回调委托</para>
-            // <para lang="en">Format callback delegate</para>
             builder.OpenComponent<TableFormatContent>(80);
             builder.AddAttribute(81, nameof(TableFormatContent.Formatter), col.Formatter);
             builder.AddAttribute(82, nameof(TableFormatContent.Item),
@@ -302,8 +291,6 @@ public static class IEditItemExtensions
             string? content;
             if (!string.IsNullOrEmpty(col.FormatString))
             {
-                // <para lang="zh">格式化字符串</para>
-                // <para lang="en">Format string</para>
                 content = Utility.Format(val, col.FormatString);
             }
             else if (col.PropertyType.IsDateTime())
@@ -356,16 +343,31 @@ public static class IEditItemExtensions
 
     private static void RenderTooltip<TItem>(this ITableColumn col, RenderTreeBuilder builder, string? text, TItem item)
     {
-        builder.OpenComponent<Tooltip>(90);
-        builder.SetKey(item);
         if (col.GetTooltipTextCallback != null)
         {
-            builder.AddAttribute(91, nameof(Tooltip.GetTitleCallback), new Func<Task<string?>>(() => col.GetTooltipTextCallback(item)));
+            RenderTooltipComponent(builder, col, text, item);
+            return;
         }
-        else
+
+        builder.OpenElement(90, "span");
+        builder.AddAttribute(91, "class", "bb-tooltip text-truncate d-block");
+        builder.AddAttribute(92, "tabindex", "0");
+        builder.AddAttribute(93, "data-bb-cell-tooltip", string.Empty);
+        builder.AddAttribute(94, "data-bs-toggle", "tooltip");
+        builder.AddAttribute(95, "data-bs-original-title", text);
+        if (col.IsMarkupString)
         {
-            builder.AddAttribute(92, nameof(Tooltip.Title), text);
+            builder.AddAttribute(98, "data-bs-html", "true");
         }
+        col.RenderContent(builder, text);
+        builder.CloseElement();
+    }
+
+    private static void RenderTooltipComponent<TItem>(RenderTreeBuilder builder, ITableColumn col, string? text, TItem item)
+    {
+        builder.OpenComponent<Tooltip>(90);
+        builder.SetKey(item);
+        builder.AddAttribute(91, nameof(Tooltip.GetTitleCallback), new Func<Task<string?>>(() => col.GetTooltipTextCallback!(item)));
         if (col.IsMarkupString)
         {
             builder.AddAttribute(93, nameof(Tooltip.IsHtml), true);
