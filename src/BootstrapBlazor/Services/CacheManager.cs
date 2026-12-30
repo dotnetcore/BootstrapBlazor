@@ -6,7 +6,6 @@
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
-using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Globalization;
 using System.Linq.Expressions;
@@ -106,7 +105,7 @@ internal class CacheManager : ICacheManager
         else if (Cache is MemoryCache c)
         {
             c.Compact(100);
-            _displayNames.Clear();
+            _displayNameTypeKeys.Clear();
         }
     }
 
@@ -351,7 +350,7 @@ internal class CacheManager : ICacheManager
         if (forceLoad)
         {
             Instance.Cache.Remove(key);
-            Instance._displayNames.Clear();
+            Instance._displayNameTypeKeys.Clear();
         }
 
         var index = Instance.GetOrCreate(key, entry =>
@@ -377,9 +376,10 @@ internal class CacheManager : ICacheManager
     #endregion
 
     #region DisplayName
-    private readonly record struct DisplayNameCacheKey(string CultureName, string FieldName);
+    private readonly record struct DisplayNameCacheKey(object TypeKey, string CultureName, string FieldName);
 
-    private readonly ConditionalWeakTable<Type, ConcurrentDictionary<DisplayNameCacheKey, string>> _displayNames = [];
+    // Clearing the weak keys invalidates cached names without retaining collectible types.
+    private readonly ConditionalWeakTable<Type, object> _displayNameTypeKeys = [];
 
     /// <summary>
     /// <para lang="zh">获得类型属性的描述信息</para>
@@ -391,22 +391,27 @@ internal class CacheManager : ICacheManager
     {
         if (modelType.Assembly.IsDynamic)
         {
-            return ResolveDisplayName(modelType, fieldName);
+            return ResolveDisplayName(modelType, fieldName) ?? fieldName;
         }
 
-        var cache = Instance._displayNames.GetOrCreateValue(modelType);
-        var key = new DisplayNameCacheKey(CultureInfo.CurrentUICulture.Name, fieldName);
-        if (cache.TryGetValue(key, out var dn))
+        var typeKey = Instance._displayNameTypeKeys.GetOrCreateValue(modelType);
+        object key = new DisplayNameCacheKey(typeKey, CultureInfo.CurrentUICulture.Name, fieldName);
+        if (Instance.TryGetValue<string>(key, out var dn))
         {
             return dn;
         }
 
         dn = ResolveDisplayName(modelType, fieldName);
-        cache.TryAdd(key, dn);
+        if (dn == null)
+        {
+            return fieldName;
+        }
+
+        Instance.Cache.Set(key, dn, Options.CacheManagerOptions.SlidingExpiration);
         return dn;
     }
 
-    private static string ResolveDisplayName(Type modelType, string fieldName)
+    private static string? ResolveDisplayName(Type modelType, string fieldName)
     {
         string? dn = null;
         // <para lang="zh">显示名称为空时通过资源文件查找 FieldName 项</para>
@@ -422,14 +427,14 @@ internal class CacheManager : ICacheManager
             var info = modelType.GetFieldByName(fieldName);
             if (info != null)
             {
-                dn = FindDisplayAttribute(modelType, info);
+                dn = FindDisplayAttribute(modelType, info) ?? fieldName;
             }
         }
         else if (TryGetProperty(modelType, fieldName, out var propertyInfo))
         {
-            dn = FindDisplayAttribute(modelType, propertyInfo);
+            dn = FindDisplayAttribute(modelType, propertyInfo) ?? fieldName;
         }
-        return dn ?? fieldName;
+        return dn;
     }
 
     private static string? FindDisplayAttribute(Type modelType, MemberInfo memberInfo)
