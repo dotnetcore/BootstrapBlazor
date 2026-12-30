@@ -6172,6 +6172,48 @@ public class TableTest : BootstrapBlazorTestBase
     }
 
     [Fact]
+    public void GroupedRows_ShowTips_Ok()
+    {
+        var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
+        var items = Foo.GenerateFoo(localizer, 2);
+        var selectedRows = new List<Foo>();
+        var cut = Context.Render<BootstrapBlazorRoot>(pb =>
+        {
+            pb.AddChildContent<Table<Foo>>(pb =>
+            {
+                pb.Add(a => a.RenderMode, TableRenderMode.Table);
+                pb.Add(a => a.Items, items);
+                pb.Add(a => a.SelectedRows, selectedRows);
+                pb.Add(a => a.SelectedRowsChanged, EventCallback.Factory.Create<List<Foo>>(this, v => selectedRows = v));
+                pb.Add(a => a.TableColumns, foo => builder =>
+                {
+                    builder.OpenComponent<TableColumn<Foo, string>>(0);
+                    builder.AddAttribute(1, nameof(TableColumn<Foo, string>.Field), foo.Name);
+                    builder.AddAttribute(2, nameof(TableColumn<Foo, string>.FieldExpression), Utility.GenerateValueExpression(foo, nameof(Foo.Name), typeof(string)));
+                    builder.CloseComponent();
+
+                    builder.OpenComponent<TableColumn<Foo, string>>(10);
+                    builder.AddAttribute(11, nameof(TableColumn<Foo, string>.Field), foo.Address);
+                    builder.AddAttribute(12, nameof(TableColumn<Foo, string>.FieldExpression), Utility.GenerateValueExpression(foo, nameof(Foo.Address), typeof(string)));
+                    builder.AddAttribute(13, nameof(TableColumn<Foo, string>.ShowTips), true);
+                    builder.CloseComponent();
+
+                    builder.OpenComponent<TableColumn<Foo, int>>(20);
+                    builder.AddAttribute(21, nameof(TableColumn<Foo, int>.Field), foo.Count);
+                    builder.AddAttribute(22, nameof(TableColumn<Foo, int>.FieldExpression), Utility.GenerateValueExpression(foo, nameof(Foo.Count), typeof(int)));
+                    builder.AddAttribute(23, nameof(TableColumn<Foo, int>.ShowTips), true);
+                    builder.AddAttribute(24, nameof(TableColumn<Foo, int>.GetTooltipTextCallback), new Func<object, Task<string?>>(_ => Task.FromResult<string?>("grouped-tips-callback")));
+                    builder.CloseComponent();
+                });
+            });
+        });
+
+        Assert.Equal(2, cut.FindAll("tbody > tr").Count);
+        Assert.Equal(2, cut.FindAll("tbody span[data-bb-cell-tooltip]").Count);
+        Assert.Equal(2, cut.FindComponents<Tooltip>().Count);
+    }
+
+    [Fact]
     public void TableColumn_Property()
     {
         var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
