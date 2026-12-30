@@ -505,15 +505,30 @@ public class UtilityTest : BootstrapBlazorTestBase
         var attr = pi!.GetCustomAttribute<DescriptionAttribute>();
         Assert.Equal("Test-Desc", attr!.Description);
 
+        // 动态类未命中字段名
+        dn = Utility.GetDisplayName(context.GetItems().First(), "NotExists");
+        Assert.Equal("NotExists", dn);
+
         // 类 Desc
         dn = Utility.GetDisplayName(new Cat(), nameof(Cat.Name));
         Assert.Equal("Cat-Desc", dn);
+
+        // 静态类未命中字段名（不写入缓存）
+        dn = Utility.GetDisplayName<Cat>("NotExists");
+        Assert.Equal("NotExists", dn);
 
         dn = Utility.GetDisplayName<TestEnum>(nameof(TestEnum.Name));
         Assert.Equal("Test-Enum-Name", dn);
 
         dn = Utility.GetDisplayName<TestEnum>(nameof(TestEnum.Address));
         Assert.Equal("Test-Enum-Address", dn);
+
+        // 无显示特性标注的枚举成员 & 未定义枚举值
+        dn = Utility.GetDisplayName<TestEnum>(nameof(TestEnum.Plain));
+        Assert.Equal(nameof(TestEnum.Plain), dn);
+
+        dn = Utility.GetDisplayName<TestEnum>("NotExists");
+        Assert.Equal("NotExists", dn);
 
         dn = Utility.GetDisplayName<TestEnum?>(nameof(TestEnum.Name));
         Assert.Equal("Test-Enum-Name", dn);
@@ -1204,7 +1219,9 @@ public class UtilityTest : BootstrapBlazorTestBase
         Name,
 
         [Display(Name = "Test-Enum-Address")]
-        Address
+        Address,
+
+        Plain
     }
 
     [AttributeUsage(AttributeTargets.Property)]
