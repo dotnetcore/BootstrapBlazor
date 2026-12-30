@@ -403,27 +403,21 @@ public static class IEditItemExtensions
     internal static object? GetItemValue<TItem>(this ITableColumn col, TItem item)
     {
         var fieldName = col.GetFieldName();
-        object? ret;
-        if (item is IDynamicObject dynamicObject)
-        {
-            ret = dynamicObject.GetValue(fieldName);
-        }
-        else
-        {
-            ret = Utility.GetPropertyValue<TItem, object?>(item, fieldName);
+        var ret = item is IDynamicObject dynamicObject
+            ? dynamicObject.GetValue(fieldName)
+            : Utility.GetPropertyValue<TItem, object?>(item, fieldName);
 
-            if (ret != null)
+        if (ret != null)
+        {
+            var t = ret.GetType();
+            if (t.IsEnum)
             {
-                var t = ret.GetType();
-                if (t.IsEnum)
+                // <para lang="zh">如果是枚举这里返回 枚举的描述信息</para>
+                // <para lang="en">If it is an enumeration, return the description information of the enumeration here</para>
+                var itemName = ret.ToString();
+                if (!string.IsNullOrEmpty(itemName))
                 {
-                    // <para lang="zh">如果是枚举这里返回 枚举的描述信息</para>
-                    // <para lang="en">If it is an enumeration, return the description information of the enumeration here</para>
-                    var itemName = ret.ToString();
-                    if (!string.IsNullOrEmpty(itemName))
-                    {
-                        ret = Utility.GetDisplayName(t, itemName);
-                    }
+                    ret = Utility.GetDisplayName(t, itemName);
                 }
             }
         }
