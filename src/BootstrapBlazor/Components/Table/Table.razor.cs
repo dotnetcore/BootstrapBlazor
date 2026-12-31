@@ -1584,6 +1584,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
                 }
             }
 
+            var columnsChanged = false;
             var stateMap = new Dictionary<string, TableColumnState>(_tableColumnStates.Count, StringComparer.Ordinal);
             for (var i = _tableColumnStates.Count - 1; i >= 0; i--)
             {
@@ -1593,6 +1594,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
                 if (string.IsNullOrEmpty(item.Name))
                 {
                     _tableColumnStates.RemoveAt(i);
+                    columnsChanged = true;
                     continue;
                 }
 
@@ -1603,6 +1605,7 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
                 else
                 {
                     _tableColumnStates.RemoveAt(i);
+                    columnsChanged = true;
                 }
             }
 
@@ -1627,7 +1630,13 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
                     item = CreateTableColumnState(col);
                     _tableColumnStates.Insert(insertIndex, item);
                     insertIndex++;
+                    columnsChanged = true;
                 }
+            }
+
+            if (columnsChanged && _tableColumnStateCache.TableWidth > 0)
+            {
+                RecalculateTableWidth();
             }
 
             // 根据 _tableColumnStates 顺序重建可见列顺序
@@ -1729,17 +1738,38 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
 
         // 计算实际宽度
         var width = _tableColumnStateCache.TableWidth;
-        if (_tableColumnStates.Any(col => col.Visible && col.Width is not > 0))
+        var hasAutoColumn = false;
+        var visibleColsWidth = 0;
+        var minColumnWidth = Math.Max(0, ColumnMinWidth ?? Options.CurrentValue.TableSettings.ColumnMinWidth);
+        foreach (var col in _tableColumnStates)
         {
-            var minColumnWidth = Math.Max(0, ColumnMinWidth ?? Options.CurrentValue.TableSettings.ColumnMinWidth);
-            var minWidth = _tableColumnStates.Where(col => col.Visible).Sum(col => col.Width is > 0 ? col.Width.Value : minColumnWidth);
-            if (IsMultipleSelect) minWidth += MultiColumnWidth;
-            if (ShowLineNo) minWidth += LineNoColumnWidth;
-            if (ShowDetails()) minWidth += DetailColumnWidth;
-            if (ShowExtendButtons) minWidth += ExtendButtonColumnWidth;
-            if (IsFixedHeader) minWidth += ActualScrollWidth;
-            width = Math.Max(width, minWidth);
+            if (!col.Visible)
+            {
+                continue;
+            }
+
+            if (col.Width is > 0)
+            {
+                visibleColsWidth += col.Width.Value;
+            }
+            else
+            {
+                hasAutoColumn = true;
+                visibleColsWidth += minColumnWidth;
+            }
         }
+
+        var totalWidth = visibleColsWidth + GetExtraColumnsWidth();
+        if (hasAutoColumn)
+        {
+            width = Math.Max(width, totalWidth);
+        }
+        else if (visibleColsWidth > 0 && width > totalWidth)
+        {
+            // 所有可见列均设置了固定列宽时，表宽不能超过列宽总和，避免 table-layout: fixed 按比例拉伸 fixed-scroll 导致表头与表体错位
+            width = totalWidth;
+        }
+
         var tableWidth = hasHeader ? width : width - ActualScrollWidth;
 
         return $"width: {tableWidth}px;";
@@ -1764,6 +1794,11 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
                     column.Width = col.Width;
                 }
             }
+        }
+
+        if (_tableColumnStateCache.TableWidth > 0)
+        {
+            RecalculateTableWidth();
         }
 
         _resetColumns = true;
@@ -2464,25 +2499,63 @@ public partial class Table<TItem> : ITable, IModelEqualityComparer<TItem> where 
         _tableColumnStateCache.TableWidth = columnState.TableWidth;
     }
 
-    private void UpdateTableWidth()
+    private int GetExtraColumnsWidth()
     {
-        if (_tableColumnStateCache.TableWidth > 0)
+        var width = 0;
+        if (IsMultipleSelect)
         {
-            if (IsMultipleSelect)
-            {
-                _tableColumnStateCache.TableWidth += MultiColumnWidth;
-            }
-
-            if (ShowLineNo)
-            {
-                _tableColumnStateCache.TableWidth += LineNoColumnWidth;
-            }
-
-            if (ShowDetails())
-            {
-                _tableColumnStateCache.TableWidth += DetailColumnWidth;
-            }
+            width += MultiColumnWidth;
         }
+
+        if (ShowLineNo)
+        {
+            width += LineNoColumnWidth;
+        }
+
+        if (ShowDetails())
+        {
+            width += DetailColumnWidth;
+        }
+
+        if (ShowExtendButtons)
+        {
+            width += ExtendButtonColumnWidth;
+        }
+
+        if (IsFixedHeader)
+        {
+            width += ActualScrollWidth;
+        }
+
+        return width;
+    }
+
+    private void RecalculateTableWidth(bool resetAutoWidth = false)
+    {
+        var tableWidth = 0;
+        foreach (var column in _tableColumnStates)
+        {
+            if (!column.Visible)
+            {
+                continue;
+            }
+
+            if (column.Width is not > 0)
+            {
+                // 单列切换时恢复自适应，其他场景保留持久化宽度用于计算最小表宽
+                if (resetAutoWidth)
+                {
+                    _tableColumnStateCache.TableWidth = 0;
+                }
+                return;
+            }
+
+            tableWidth += column.Width.Value;
+        }
+
+        _tableColumnStateCache.TableWidth = tableWidth > 0
+            ? tableWidth + GetExtraColumnsWidth()
+            : 0;
     }
 
     /// <summary>
