@@ -10342,16 +10342,22 @@ public class TableTest : BootstrapBlazorTestBase
     [InlineData(100, 0, 80, true, 436)]
     // 持久化表格宽度大于最小宽度时保持持久化宽度
     [InlineData(1000, null, 80, true, 1000)]
+    [InlineData(1000, null, 80, true, 1000, true)]
+    [InlineData(100, null, 80, true, 436, true)]
     // ColumnMinWidth 为负数时按 0 计算
     [InlineData(50, null, -10, false, 100)]
     // ColumnMinWidth 未设置时使用全局配置
     [InlineData(50, null, null, false, null)]
-    public async Task TableStyle_ColumnWithoutWidth_MinWidth_Ok(int tableWidth, int? addressWidth, int? columnMinWidth, bool showExtraColumns, int? expected)
+    public async Task TableStyle_ColumnWithoutWidth_MinWidth_Ok(int tableWidth, int? addressWidth, int? columnMinWidth, bool showExtraColumns, int? expected, bool includeRemovedColumn = false)
     {
         var state = new TableColumnClientStatus() { TableWidth = tableWidth };
         state.Columns.Add(new TableColumnState() { Name = nameof(Foo.Name), Visible = true, Width = 100 });
         state.Columns.Add(new TableColumnState() { Name = nameof(Foo.Address), Visible = true, Width = addressWidth });
         state.Columns.Add(new TableColumnState() { Name = nameof(Foo.Count), Visible = false });
+        if (includeRemovedColumn)
+        {
+            state.Columns.Add(new TableColumnState() { Name = "RemovedColumn", Visible = false });
+        }
 
         expected ??= 100 + Context.Services.GetRequiredService<IOptionsMonitor<BootstrapBlazorOptions>>().CurrentValue.TableSettings.ColumnMinWidth;
 
@@ -10409,6 +10415,157 @@ public class TableTest : BootstrapBlazorTestBase
                 Assert.Equal($"width: {expected}px;", cut.Find(".table-shim > table").GetAttribute("style"));
             }
         });
+    }
+
+    [Theory]
+    [InlineData(2437, true, true, 225)]
+    [InlineData(2437, true, false, 225)]
+    [InlineData(220, true, false, 220)]
+    [InlineData(2437, false, false, 2437)]
+    public async Task TableStyle_FixedColumns_PersistedWidth_Ok(int tableWidth, bool visible, bool includeRemovedColumn, int expected)
+    {
+        var state = new TableColumnClientStatus() { TableWidth = tableWidth };
+        state.Columns.Add(new TableColumnState() { Name = nameof(Foo.Name), Visible = visible, Width = 100 });
+        state.Columns.Add(new TableColumnState() { Name = nameof(Foo.Address), Visible = visible, Width = 120 });
+        if (includeRemovedColumn)
+        {
+            state.Columns.Add(new TableColumnState() { Name = "RemovedColumn", Visible = true, Width = 500 });
+        }
+
+        var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
+        var cut = Context.Render<BootstrapBlazorRoot>(pb =>
+        {
+            pb.AddChildContent<Table<Foo>>(pb =>
+            {
+                pb.Add(a => a.RenderMode, TableRenderMode.Table);
+                pb.Add(a => a.Items, Foo.GenerateFoo(localizer, 2));
+                pb.Add(a => a.IsFixedHeader, true);
+                pb.Add(a => a.ScrollWidth, 5);
+                pb.Add(a => a.OnLoadTableColumnClientStatus, () => Task.FromResult(state));
+                pb.Add(a => a.TableColumns, foo => builder =>
+                {
+                    builder.OpenComponent<TableColumn<Foo, string>>(0);
+                    builder.AddAttribute(1, "Field", "Name");
+                    builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, "Name", typeof(string)));
+                    builder.CloseComponent();
+
+                    builder.OpenComponent<TableColumn<Foo, string>>(0);
+                    builder.AddAttribute(1, "Field", "Address");
+                    builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, "Address", typeof(string)));
+                    builder.CloseComponent();
+                });
+            });
+        });
+
+        await cut.WaitForAssertionAsync(() =>
+        {
+            Assert.Equal($"width: {expected}px;", cut.Find(".table-fixed-header > table").GetAttribute("style"));
+            Assert.Equal($"width: {expected - 5}px;", cut.Find(".table-fixed-body > table").GetAttribute("style"));
+        });
+    }
+
+    private IRenderedComponent<BootstrapBlazorRoot> RenderTableWithColumnList(TableColumnClientStatus state)
+    {
+        var localizer = Context.Services.GetRequiredService<IStringLocalizer<Foo>>();
+        return Context.Render<BootstrapBlazorRoot>(pb =>
+        {
+            pb.AddChildContent<Table<Foo>>(pb =>
+            {
+                pb.Add(a => a.RenderMode, TableRenderMode.Table);
+                pb.Add(a => a.Items, Foo.GenerateFoo(localizer, 2));
+                pb.Add(a => a.IsFixedHeader, true);
+                pb.Add(a => a.ScrollWidth, 6);
+                pb.Add(a => a.ShowToolbar, true);
+                pb.Add(a => a.ShowColumnList, true);
+                pb.Add(a => a.ShowColumnListControls, true);
+                pb.Add(a => a.ShowExtendButtons, true);
+                pb.Add(a => a.ExtendButtonColumnWidth, 130);
+                pb.Add(a => a.OnLoadTableColumnClientStatus, () => Task.FromResult(state));
+                pb.Add(a => a.TableColumns, foo => builder =>
+                {
+                    builder.OpenComponent<TableColumn<Foo, string>>(0);
+                    builder.AddAttribute(1, "Field", "Name");
+                    builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, "Name", typeof(string)));
+                    builder.CloseComponent();
+
+                    builder.OpenComponent<TableColumn<Foo, string>>(0);
+                    builder.AddAttribute(1, "Field", "Address");
+                    builder.AddAttribute(2, "FieldExpression", Utility.GenerateValueExpression(foo, "Address", typeof(string)));
+                    builder.CloseComponent();
+                });
+            });
+        });
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    public async Task OnToggleColumnVisible_AutoColumn_ClearsTableWidth(int? addressWidth)
+    {
+        var state = new TableColumnClientStatus()
+        {
+            TableWidth = 1000,
+            Columns =
+            [
+                new() { Name = nameof(Foo.Name), Visible = true, Width = 100 },
+                new() { Name = nameof(Foo.Address), Visible = true, Width = addressWidth }
+            ]
+        };
+        var cut = RenderTableWithColumnList(state);
+        await cut.WaitForAssertionAsync(() => Assert.Equal("width: 1000px;", cut.Find(".table-fixed-header > table").GetAttribute("style")));
+
+        await cut.Find(".dropdown-column input").ClickAsync(new());
+
+        Assert.True(state.Columns.Single(c => c.Name == nameof(Foo.Address)).Visible);
+        Assert.Equal(0, state.TableWidth);
+        Assert.Null(cut.Find(".table-fixed-header > table").GetAttribute("style"));
+        Assert.Null(cut.Find(".table-fixed-body > table").GetAttribute("style"));
+    }
+
+    [Fact]
+    public async Task OnToggleColumnVisible_FixedHeaderAndExtendButtons_TableWidth_Ok()
+    {
+        var state = new TableColumnClientStatus()
+        {
+            TableWidth = 356,
+            Columns =
+            [
+                new() { Name = nameof(Foo.Name), Visible = true, Width = 100 },
+                new() { Name = nameof(Foo.Address), Visible = true, Width = 120 }
+            ]
+        };
+        var cut = RenderTableWithColumnList(state);
+        await cut.WaitForAssertionAsync(() =>
+        {
+            Assert.Equal("width: 356px;", cut.Find(".table-fixed-header > table").GetAttribute("style"));
+            Assert.Equal("width: 350px;", cut.Find(".table-fixed-body > table").GetAttribute("style"));
+        });
+
+        var table = cut.FindComponent<Table<Foo>>();
+        // 隐藏 Name 列后: Address(120) + ExtendButtons(130) + Scroll(6) = 256 / 250
+        await table.Find(".dropdown-column input").ClickAsync(new());
+        Assert.Equal("width: 256px;", cut.Find(".table-fixed-header > table").GetAttribute("style"));
+        Assert.Equal("width: 250px;", cut.Find(".table-fixed-body > table").GetAttribute("style"));
+
+        // 反选列后: Name(100) + ExtendButtons(130) + Scroll(6) = 236 / 230
+        await table.FindAll(".column-list-controls button")[1].ClickAsync(new());
+        Assert.Equal("width: 236px;", cut.Find(".table-fixed-header > table").GetAttribute("style"));
+        Assert.Equal("width: 230px;", cut.Find(".table-fixed-body > table").GetAttribute("style"));
+
+        // 全选列后: Name(100) + Address(120) + ExtendButtons(130) + Scroll(6) = 356 / 350
+        await table.FindAll(".column-list-controls button")[0].ClickAsync(new());
+        Assert.Equal("width: 356px;", cut.Find(".table-fixed-header > table").GetAttribute("style"));
+        Assert.Equal("width: 350px;", cut.Find(".table-fixed-body > table").GetAttribute("style"));
+
+        // ResetVisibleColumns 隐藏 Address 列后: Name(100) + ExtendButtons(130) + Scroll(6) = 236 / 230
+        await cut.InvokeAsync(() => table.Instance.ResetVisibleColumns([new TableColumnState() { Name = nameof(Foo.Address), Visible = false }]));
+        Assert.Equal("width: 236px;", cut.Find(".table-fixed-header > table").GetAttribute("style"));
+        Assert.Equal("width: 230px;", cut.Find(".table-fixed-body > table").GetAttribute("style"));
+
+        await cut.InvokeAsync(() => table.Instance.ResetVisibleColumns([new TableColumnState() { Name = nameof(Foo.Name), Visible = false }]));
+        Assert.Equal(0, state.TableWidth);
+        Assert.Null(cut.Find(".table-fixed-header > table").GetAttribute("style"));
+        Assert.Null(cut.Find(".table-fixed-body > table").GetAttribute("style"));
     }
 
     [Theory]
