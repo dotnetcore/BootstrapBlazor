@@ -71,6 +71,7 @@ export async function reset(id) {
                     table.minWidthRaf = requestAnimationFrame(() => {
                         table.minWidthRaf = null;
                         applyColumnMinWidth(table);
+                        syncFixedScrollWidth(table);
                     });
                 });
                 table.minWidthObserver.observe(table.body);
@@ -547,6 +548,7 @@ const setResizeListener = table => {
                         });
                     }
                 })
+                syncFixedScrollWidth(table);
             },
             () => {
                 eff(col, false)
@@ -670,6 +672,7 @@ const autoFitColumnWidths = async (table, cols, field) => {
     });
 
     if (resized) {
+        syncFixedScrollWidth(table);
         const state = getColumnStateObject(table);
         saveColumnStateToLocalstorage(table, state);
         await table.invoke.invokeMethodAsync(table.options.resizeColumnCallback, field, state);
@@ -1104,7 +1107,7 @@ const getTableWidth = table => {
     let tableWidth = 0;
     const colgroup = [...table.children].find(i => i.nodeName === 'COLGROUP');
     for (const col of colgroup.children) {
-        const width = parseInt(col.style.width);
+        const width = parseInt(col.dataset.bbScrollWidth ?? col.style.width);
         if (isNaN(width)) {
             tableWidth = null;
             break;
@@ -1238,6 +1241,7 @@ const setColSize = (table, options) => {
         return { colIndex, minWidth: Math.max(headerWidth + iconsWidth, bodyWidth, columnMinWidth) | 0 };
     });
     applyColumnMinWidth(table);
+    syncFixedScrollWidth(table);
 }
 
 const stopAutoColumnWidth = table => {
@@ -1278,6 +1282,45 @@ const setAutoColWidths = (table, apply) => {
             }
         });
     });
+}
+
+const syncFixedScrollWidth = table => {
+    if (!table.thead || !table.body || !table.tables || table.tables.length < 2) {
+        return;
+    }
+    const scrollWidth = parseFloat(table.body.style.getPropertyValue('--bb-scroll-width'));
+    if (!(scrollWidth >= 0)) {
+        return;
+    }
+    table.scrollWidth = scrollWidth;
+    const headerTable = table.tables[0];
+    const bodyTable = table.tables[1];
+    const headerCols = headerTable.querySelectorAll(':scope > colgroup > col');
+    const bodyCols = bodyTable.querySelectorAll(':scope > colgroup > col');
+    if (headerCols.length !== bodyCols.length + 1) {
+        return;
+    }
+    const scrollCol = headerCols[headerCols.length - 1];
+    let colsWidth = 0;
+    let allFixed = bodyCols.length > 0;
+    for (const col of bodyCols) {
+        const w = parseFloat(col.style.width);
+        if (!(w > 0)) {
+            allFixed = false;
+            break;
+        }
+        colsWidth += w;
+    }
+    const headerWidth = getWidth(headerTable);
+    if (scrollWidth > 0 && allFixed && headerWidth > colsWidth + scrollWidth + 0.5) {
+        const compensated = (scrollWidth * colsWidth) / (headerWidth - scrollWidth);
+        scrollCol.style.width = `${compensated}px`;
+        scrollCol.dataset.bbScrollWidth = `${scrollWidth}`;
+    }
+    else if (scrollCol.dataset.bbScrollWidth !== void 0) {
+        scrollCol.style.width = `${scrollWidth}px`;
+        delete scrollCol.dataset.bbScrollWidth;
+    }
 }
 
 const setTooltip = table => {

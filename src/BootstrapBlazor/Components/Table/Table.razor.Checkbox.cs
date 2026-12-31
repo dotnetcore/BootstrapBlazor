@@ -178,37 +178,7 @@ public partial class Table<TItem>
         // 设置可见性
         item.Visible = visible;
 
-        // 设置列状态缓存中可见状态
-        var tableWidth = 0;
-        var useTableWidth = true;
-        for (var index = 0; index < _tableColumnStateCache.Columns.Count; index++)
-        {
-            var column = _tableColumnStateCache.Columns[index];
-            if (column.Name == item.Name)
-            {
-                column.Visible = visible;
-            }
-
-            if (!column.Visible)
-            {
-                continue;
-            }
-
-            // 重新计算表格宽度
-            if (column.Width.HasValue)
-            {
-                tableWidth += column.Width.Value;
-            }
-            else
-            {
-                // 未设置列宽表格自适应
-                useTableWidth = false;
-            }
-        }
-
-        _tableColumnStateCache.TableWidth = useTableWidth ? tableWidth : 0;
-
-        UpdateTableWidth();
+        RecalculateTableWidth(resetAutoWidth: true);
 
         // 触发 OnColumnVisibleChanged 回调
         if (OnColumnVisibleChanged != null)
@@ -228,6 +198,11 @@ public partial class Table<TItem>
         {
             column.Visible = true;
         }
+
+        if (_tableColumnStateCache.TableWidth > 0)
+        {
+            RecalculateTableWidth();
+        }
     }
 
     private void TriggerSelectInvertColumnList()
@@ -241,6 +216,11 @@ public partial class Table<TItem>
         if (_tableColumnStates.All(static i => i.Visible == false))
         {
             _tableColumnStates.First().Visible = true;
+        }
+
+        if (_tableColumnStateCache.TableWidth > 0)
+        {
+            RecalculateTableWidth();
         }
     }
 }
