@@ -17,4 +17,10 @@ public interface IRecognizerProvider
     /// <para><version>11.2.1</version></para>
     /// </summary>
     IRecognizerService CreateRecognizer();
+
+    /// <summary>
+    /// <para lang="zh">识别语音回调方法</para>
+    /// <para lang="en">Recognize Speech Callback Method</para>
+    /// </summary>
+    Task InvokeAsync(RecognizerOption option);
 }
