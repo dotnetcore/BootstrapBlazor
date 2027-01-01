@@ -22,5 +22,6 @@ public interface IRecognizerProvider
     /// <para lang="zh">识别语音回调方法</para>
     /// <para lang="en">Recognize Speech Callback Method</para>
     /// </summary>
+    [Obsolete]
     Task InvokeAsync(RecognizerOption option);
 }

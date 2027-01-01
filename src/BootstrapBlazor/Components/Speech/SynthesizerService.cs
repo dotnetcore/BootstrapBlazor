@@ -10,6 +10,8 @@ namespace BootstrapBlazor.Components;
 /// <para lang="en">Speech Synthesis Service</para>
 /// </summary>
 /// <param name="provider"></param>
+[Obsolete]
+[ExcludeFromCodeCoverage]
 public class SynthesizerService(ISynthesizerProvider provider)
 {
     /// <summary>

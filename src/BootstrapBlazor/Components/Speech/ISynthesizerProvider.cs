@@ -22,5 +22,6 @@ public interface ISynthesizerProvider
     /// <para lang="zh">语音合成回调方法</para>
     /// <para lang="en">Speech Synthesis Callback Method</para>
     /// </summary>
+    [Obsolete]
     Task InvokeAsync(SynthesizerOption option);
 }

@@ -9,6 +9,8 @@ namespace BootstrapBlazor.Components;
 /// <para lang="zh">语音识别服务</para>
 /// <para lang="en">Speech Recognition Service</para>
 /// </summary>
+[Obsolete]
+[ExcludeFromCodeCoverage]
 public class RecognizerService(IRecognizerProvider provider)
 {
     /// <summary>
