@@ -17,4 +17,11 @@ public interface ISynthesizerProvider
     /// <para><version>11.2.1</version></para>
     /// </summary>
     ISynthesizerService CreateSynthesizer();
+
+    /// <summary>
+    /// <para lang="zh">语音合成回调方法</para>
+    /// <para lang="en">Speech Synthesis Callback Method</para>
+    /// </summary>
+    [Obsolete]
+    Task InvokeAsync(SynthesizerOption option);
 }
