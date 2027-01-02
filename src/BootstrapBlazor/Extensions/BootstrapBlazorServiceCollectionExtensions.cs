@@ -128,6 +128,9 @@ public static class BootstrapBlazorServiceCollectionExtensions
 
         services.AddTabItemBindOptions();
         services.AddIconTheme();
+
+        // 增加公共脚本 loader 服务
+        services.TryAddScoped<SharedModuleLoaderService>();
         return services;
     }
 
