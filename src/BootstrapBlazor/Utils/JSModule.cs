@@ -13,6 +13,13 @@ namespace BootstrapBlazor.Components;
 public class JSModule(IJSObjectReference? jSObjectReference) : IAsyncDisposable
 {
     /// <summary>
+    /// <para lang="zh">获得/设置 是否为共享模块实例，默认为 false</para>
+    /// <para lang="en">Gets or sets whether this is a shared module instance. Default is false</para>
+    /// <para><version>11.3.1</version></para>
+    /// </summary>
+    public bool IsShared { get; init; }
+
+    /// <summary>
     /// <para lang="zh">InvokeVoidAsync 方法</para>
     /// <para lang="en">InvokeVoidAsync method</para>
     /// </summary>
